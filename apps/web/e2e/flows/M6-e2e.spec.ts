@@ -19,6 +19,7 @@ import {
 } from '../helpers/booking';
 import { TECH_WORDS, visibleText } from '../helpers/dom';
 import { saveScreenshot } from '../helpers/screens';
+import pg from 'pg';
 
 /**
  * E2E-перевірка M6 «Сповіщення» (e2e-tester, коло 1): те, чого немає в M6-notifications.spec.ts і F-02.spec.ts.
@@ -27,7 +28,8 @@ import { saveScreenshot } from '../helpers/screens';
  * - лист клієнту: номер, філія, адреса, час; «Переглянути запис» — клік у HTML листа відкриває запис;
  * - повтори (D-650, D-651): FAILED → SENT після повтору, без дублів у скриньці;
  * - екранування: <script>/HTML у полях клієнта — текстом у листі, без виконання;
- * - HTML листів на 360 і 1440: прокрутка, зони, axe, розмір шрифту.
+ * - HTML листів на 360 і 1440: прокрутка, зони, axe, розмір шрифту;
+ * - коло 2: найдовший email (48 символів) і довга адреса філії, tel:-посилання в обох листах.
  */
 
 /** Звичайна адреса на 25 символів — уже ширша за колонку значення в листі філії на 360 px. */
@@ -362,6 +364,74 @@ test.describe('M6 e2e', () => {
         expect(box?.height ?? 0, `«${b}» висота`).toBeGreaterThanOrEqual(48);
         expect(box?.width ?? 0, `«${b}» ширина`).toBeGreaterThanOrEqual(48);
       }
+    }
+  });
+  test('M6 найгірший випадок: email на 48 символів і довга адреса філії — листи без прокрутки вбік, tel: крупні', async ({
+    page,
+    readMail,
+  }, testInfo) => {
+    // Довга адреса з неподільним «словом» — напряму в тестовій базі (сід поверне beforeEach наступного тесту).
+    const longAddress =
+      'просп. Степана Бандери, 15-А, корпус 4, секція 2, ТЦ «Автомобільний», ' +
+      'в’їзд-з-боку-Північного-мосту-через-шлагбаум-№3';
+    const db = new pg.Client({
+      connectionString:
+        process.env.TEST_DATABASE_URL ?? 'postgresql://autohex:autohex@localhost:5432/autohex_test',
+    });
+    await db.connect();
+    try {
+      const upd = await db.query('UPDATE "Branch" SET address = $1 WHERE slug = $2', [
+        longAddress,
+        'obolon',
+      ]);
+      expect(upd.rowCount).toBe(1);
+    } finally {
+      await db.end();
+    }
+    const email = 'oleksandra.viktoriia.kostiantynivna@example.com';
+    const res = await page.request.post(`${API_URL}/bookings`, {
+      headers: { [TEST_NOW_HEADER]: TEST_NOW },
+      data: {
+        branchSlug: 'obolon',
+        serviceSlugs: ['pdr-dent-removal', 'oil-change'],
+        startsAt: '2027-01-14T10:00:00+02:00',
+        customer: { name: 'Олександра-Вікторія Шевченко-Квітка', phone: '0671234567', email },
+        car: { make: 'Mercedes-Benz', model: 'GLE-Coupe-AMG-63S-4MATIC+', year: 2021 },
+        consent: true,
+      },
+    });
+    expect(res.status(), await res.text()).toBe(201);
+    await expect.poll(async () => (await readMail()).length).toBe(2);
+    const mails = await readMail();
+
+    for (const [to, name, phone] of [
+      ['obolon@autohex.local', 'M6-mail-admin-worst', '+380 67 123 45 67'],
+      [email, 'M6-mail-customer-worst', null],
+    ] as const) {
+      const mail = mails.find((m) => m.to === to);
+      await openMail(page, mail);
+      await checkMailLayout(page, testInfo, name);
+      const body = plain(await visibleText(page.locator('body')));
+      if (to === email) expect(body.replace(/\s+/g, ' ')).toContain(longAddress);
+      else expect(body.replace(/\s+/g, '')).toContain(email);
+      // Сума з видимим пробілом перед «₴» (D-661): у HTML — не U+202F.
+      expect(mail?.html).not.toContain(' ₴');
+      // tel: — одне крупне посилання в кожному листі, з правильним номером.
+      const tel = page.locator('a[href^="tel:"]');
+      await expect(tel).toHaveCount(1);
+      await expect(tel).toHaveAttribute(
+        'href',
+        to === email ? /^tel:\+380\d{9}$/ : 'tel:+380671234567',
+      );
+      if (phone) await expect(tel).toHaveText(phone);
+      const box = await tel.boundingBox();
+      testInfo.annotations.push({
+        type: `${name}: tel:`,
+        description: `${Math.round(box?.width ?? 0)}×${Math.round(box?.height ?? 0)}`,
+      });
+      expect(box?.height ?? 0, 'tel: висота ≥ 44').toBeGreaterThanOrEqual(44);
+      const vw = page.viewportSize()?.width ?? 0;
+      expect((box?.x ?? 0) + (box?.width ?? 0), 'tel: у межах екрана').toBeLessThanOrEqual(vw);
     }
   });
 });
