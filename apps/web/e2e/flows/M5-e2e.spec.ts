@@ -269,10 +269,31 @@ test.describe('M5 e2e-приймання', () => {
     });
     // Відкривача більше немає (статус кінцевий) — фокус має лишитися в розділі «Статус», а не на <body>.
     expect(where, 'фокус після підтвердження скасування').not.toBe('body');
-    // Tab з цього місця не повертає користувача на лого в шапці.
+    // Фокус — на заголовку «Статус» (D-525, fallbackFocus); видима рамка фокуса не обов'язкова (tabIndex=-1).
+    await expect(page.getByRole('heading', { level: 2, name: 'Статус' })).toBeFocused();
+    // Tab веде далі по картці (у <main>, після розділу «Статус»), а не в шапку.
     await page.keyboard.press('Tab');
-    const next = await page.evaluate(() => document.activeElement?.closest('header') !== null);
-    expect(next, 'Tab після скасування веде в шапку').toBe(false);
+    const next = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      const status = document.getElementById('status-title')?.closest('section');
+      return {
+        inMain: Boolean(el?.closest('main')),
+        inHeader: Boolean(el?.closest('header')),
+        afterStatus: Boolean(
+          el &&
+          status &&
+          status.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING &&
+          !status.contains(el),
+        ),
+        label: `${el?.tagName.toLowerCase()} ${(el?.getAttribute('aria-label') ?? el?.textContent ?? '').trim().slice(0, 30)}`,
+      };
+    });
+    expect(next.inHeader, `Tab після скасування веде в шапку: ${next.label}`).toBe(false);
+    expect(next.inMain, `Tab після скасування — поза карткою: ${next.label}`).toBe(true);
+    expect(next.afterStatus, `Tab після скасування — не далі по картці: ${next.label}`).toBe(true);
+    // Shift+Tab назад — повертає до розділу перед «Статус» (не на <body>).
+    await page.keyboard.press('Shift+Tab');
+    expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
   });
 
   test('F-11 усі дозволені переходи в інтерфейсі: «Підтверджена» → скасувати, «В роботі» → скасувати; кнопки — лише наступні статуси', async ({
