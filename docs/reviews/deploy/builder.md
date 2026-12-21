@@ -43,3 +43,20 @@
 - **M6:** mock-пошта в production не надсилає листи; повідомлення у setup.md відповідає назвам змінних з `.env.example`.
 - Повторний сід перезаписує філії (`upsert … update: data`) — у setup.md попереджено; якщо M9 додасть редагування філій, сід варто
   зробити `update: {}` для філій.
+
+## Коло 2 (зауваження reviewer-r1 і рішення координатора)
+
+| №   | Зауваження                  | Що зроблено                                                                                                                                               |
+| --- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | mock-провайдери для M10/M11 | `AUTH_GOOGLE_PROVIDER`, `SMS_PROVIDER` прибрано з `render.yaml`; тест забороняє `value: mock` і інші `*_PROVIDER` (D-604)                                 |
+| 2   | пошта mock у production     | `MAIL_PROVIDER=real`, `RESEND_API_KEY` і `MAIL_FROM` — `sync: false`; setup.md описує M6 як вимогу «після M6»; крок перевірки листа (D-607)               |
+| 3   | обхід лімітів через XFF     | ризик прийнято, варіанти на потім — D-608 і setup.md «Обмеження»                                                                                          |
+| 4   | неперевірені умови тарифів  | блок «Перевірити перед деплоєм» у setup.md; позначки в D-602, D-603 і коментарях `render.yaml`                                                            |
+| 5   | TLS для сиду                | `?sslmode=require` у кроці 2                                                                                                                              |
+| 6   | `ADMIN_*` в Environment     | прибрано; сід і зміна пароля — лише з комп’ютера власника                                                                                                 |
+| 7   | `API_PORT`/`WEB_PORT`       | окреме застереження в setup.md і коментар у `render.yaml`                                                                                                 |
+| 8   | фільтри збірки              | `tsconfig.base.json` і `.nvmrc` у `buildFilter` і `ignoreCommand`; тести                                                                                  |
+| 9   | `NEXT_PUBLIC_SITE_URL`      | позначено «код поки не читає — не задавати»                                                                                                               |
+| 10  | збірка без `API_URL`        | `resolveApiUrl` кидає помилку при `VERCEL_ENV=production` (D-609), `apps/web/src/lib/api-url.test.ts`; `VERCEL_ENV=production next build` падає з текстом |
+
+`npm run check`, `npm run build`, `npm run format:check` — зелені.
