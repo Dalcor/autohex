@@ -29,7 +29,8 @@ const carMakes = Object.keys(modelExample).map((m) => ({ value: m, label: m }));
  * Марка й модель показані в стані помилки після невдалої відправки.
  */
 export function FormDemo() {
-  const [make, setMake] = useState<string>();
+  // '' а не undefined: Radix Select лишається контрольованим від першого рендера (порожньо = плейсхолдер).
+  const [make, setMake] = useState('');
   const [consent, setConsent] = useState(false);
   return (
     <div className="grid max-w-3xl gap-6 sm:grid-cols-2">
@@ -43,7 +44,7 @@ export function FormDemo() {
       />
       <TextField
         label="Модель"
-        placeholder={`Напр. ${modelExample[make ?? ''] ?? 'Octavia'}`}
+        placeholder={`Напр. ${modelExample[make] ?? 'Octavia'}`}
         error="Вкажіть модель авто"
       />
       <Select

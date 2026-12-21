@@ -60,4 +60,10 @@ describe('QueryProvider', () => {
     expect(opts.queries?.retry).toBe(1);
     expect(opts.mutations?.retry).toBe(0);
   });
+
+  it('без мережі запити й мутації не стають на паузу, а падають з помилкою (D-042)', () => {
+    const opts = makeQueryClient().getDefaultOptions();
+    expect(opts.queries?.networkMode).toBe('always');
+    expect(opts.mutations?.networkMode).toBe('always');
+  });
 });
