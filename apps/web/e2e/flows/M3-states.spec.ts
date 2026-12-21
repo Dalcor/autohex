@@ -8,6 +8,7 @@ import {
   draftOf,
   expectStep,
   fillSlots,
+  plain,
   primary,
   walkToReview,
 } from '../helpers/booking';
@@ -361,7 +362,7 @@ test.describe('M3 дані філій і послуг з API (D-043)', () => {
     await form.getByText('Гальмівні колодки').click();
     await form.getByText('Заміна оливи').click();
     await expect
-      .poll(async () => (await form.innerText()).replace(/[  ]/g, ' '))
+      .poll(async () => plain(await form.innerText()))
       .toContain('Робота від 1 250 ₴, близько 1 год 15 хв');
   });
 
