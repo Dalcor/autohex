@@ -60,7 +60,7 @@ test.describe('Дизайн-проба', () => {
     await form.getByText('Позняки', { exact: true }).click();
     await form.getByText('Гальмівні колодки').click();
     await form.getByText('Заміна оливи').click();
-    await expect(form).toContainText('Робота від 1\u202f150\u202f₴, близько 1 год 15 хв');
+    await expect(form).toContainText('Робота від 1\u00a0150\u202f₴, близько 1 год 15 хв');
     await expect(form.getByRole('link', { name: /Обрати час/ })).toHaveAttribute(
       'href',
       '/booking?branch=pozniaky&service=brake-pads-front&service=oil-change',

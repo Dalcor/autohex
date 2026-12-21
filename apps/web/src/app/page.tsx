@@ -146,10 +146,10 @@ export default function HomePage() {
                 Запис за хвилину
               </h2>
               <p className="text-lg">
-                Оберіть філію і що зробити з авто. Далі покажемо вільний час на 30 днів уперед.
+                Оберіть філію і що зробити з&nbsp;авто. Далі покажемо вільний час на 30 днів уперед.
               </p>
               <p className="text-ink-muted">
-                Реєстрація не потрібна: досить імені, телефону й авто.
+                Реєстрація не потрібна: досить імені, телефону й&nbsp;авто.
               </p>
             </div>
             <div className="lg:col-span-7 lg:col-start-6">
@@ -164,7 +164,7 @@ export default function HomePage() {
             <h2 className="text-2xl font-bold lg:text-[2rem]">Ціни на роботу</h2>
             <Link
               href="/services"
-              className="flex min-h-12 items-center gap-2 font-semibold underline underline-offset-4"
+              className="hidden min-h-12 items-center gap-2 font-semibold underline underline-offset-4 lg:flex"
             >
               Усі 20 послуг і ціни
             </Link>
@@ -180,10 +180,16 @@ export default function HomePage() {
               />
             ))}
           </div>
-          <p className="mt-6 text-sm text-ink-muted">
+          <p className="mt-6 max-w-[68ch] text-sm text-ink-muted">
             Ціна роботи, запчастини окремо. Гарантія на роботу 6&nbsp;місяців. Якщо знайдемо ще
             несправність, спершу погодимо ремонт і ціну телефоном.
           </p>
+          <Link
+            href="/services"
+            className="mt-4 flex min-h-12 items-center font-semibold underline underline-offset-4 lg:hidden"
+          >
+            Усі 20 послуг і ціни
+          </Link>
         </section>
 
         {/* Симптоми: запис на безкоштовний огляд з описом проблеми. Жовте — лише смуги-розмітка, як у цеху. */}
@@ -228,7 +234,7 @@ export default function HomePage() {
             <h2 className="text-2xl font-bold lg:text-[2rem]">Філії</h2>
             <Link
               href="/branches"
-              className="flex min-h-12 items-center gap-2 font-semibold underline underline-offset-4"
+              className="hidden min-h-12 items-center gap-2 font-semibold underline underline-offset-4 lg:flex"
             >
               Філії на карті
             </Link>
@@ -283,6 +289,12 @@ export default function HomePage() {
               </li>
             ))}
           </ul>
+          <Link
+            href="/branches"
+            className="mt-4 flex min-h-12 items-center font-semibold underline underline-offset-4 lg:hidden"
+          >
+            Філії на карті
+          </Link>
         </section>
       </main>
       <SiteFooter />

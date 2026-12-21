@@ -23,7 +23,7 @@ export type PopularService = {
 
 // prettier-ignore
 export const popularServices: PopularService[] = [
-  { slug: 'oil-change', name: 'Заміна моторної оливи і фільтра', short: 'Заміна оливи', priceUah: 450, from: true, durationMin: 30, durationLabel: '30 хв' },
+  { slug: 'oil-change', name: 'Заміна моторної оливи і\u00a0фільтра', short: 'Заміна оливи', priceUah: 450, from: true, durationMin: 30, durationLabel: '30 хв' },
   { slug: 'brake-pads-front', name: 'Заміна передніх гальмівних колодок', short: 'Гальмівні колодки', priceUah: 700, durationMin: 45, durationLabel: '45 хв' },
   { slug: 'wheel-alignment-3d', name: 'Розвал-сходження 3D', short: 'Розвал-сходження', priceUah: 900, durationMin: 45, durationLabel: '45 хв' },
   { slug: 'engine-diagnostics', name: "Комп’ютерна діагностика двигуна", short: 'Діагностика двигуна', priceUah: 600, durationMin: 30, durationLabel: '30 хв' },

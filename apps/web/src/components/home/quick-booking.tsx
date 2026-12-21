@@ -100,16 +100,17 @@ export function QuickBooking() {
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-lg font-semibold">Що зробити</legend>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        {/* Рядки, як у філій: прапорець, назва, ціна стовпцем праворуч. */}
+        <div className="grid gap-2 sm:grid-cols-2">
           {options.map((s) => {
             const active = selected.includes(s.slug);
             return (
               <label
                 key={s.slug}
                 className={cn(
-                  'flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-md border-2 px-4 py-2 leading-tight font-medium sm:w-auto',
+                  'flex min-h-12 cursor-pointer items-center gap-4 rounded-md border-2 px-4 py-2 leading-tight font-semibold',
                   'has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
-                  s.wide && 'col-span-2',
+                  s.wide && 'sm:col-span-2',
                   active
                     ? 'border-ink bg-ink text-paper'
                     : 'border-line-strong bg-surface hover:border-ink',
@@ -121,17 +122,23 @@ export function QuickBooking() {
                   checked={active}
                   onChange={() => toggle(s.slug)}
                 />
-                <Check aria-hidden className={cn('size-4 shrink-0', !active && 'invisible')} />
-                <span className="flex flex-col">
-                  <span>{s.name}</span>
-                  <span
-                    className={cn(
-                      'text-sm font-normal',
-                      active ? 'text-paper/80' : 'text-ink-muted',
-                    )}
-                  >
-                    {s.price}
-                  </span>
+                <span
+                  aria-hidden
+                  className={cn(
+                    'flex size-5 shrink-0 items-center justify-center rounded-sm border-2',
+                    active ? 'border-paper bg-paper text-ink' : 'border-line-strong',
+                  )}
+                >
+                  {active && <Check className="size-4" strokeWidth={3} />}
+                </span>
+                <span className="flex-1">{s.name}</span>
+                <span
+                  className={cn(
+                    'tabular shrink-0 text-sm font-medium',
+                    active ? 'text-paper/80' : 'text-ink-muted',
+                  )}
+                >
+                  {s.price}
                 </span>
               </label>
             );

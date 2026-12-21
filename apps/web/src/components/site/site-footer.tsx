@@ -11,7 +11,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-page gap-8 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:gap-6 lg:px-12 lg:py-16 xl:px-0">
         <div className="flex flex-col items-start gap-6 lg:col-span-4">
           <Logo />
-          <Button asChild size="lg">
+          <Button asChild size="lg" className="w-full sm:w-auto">
             <Link href={bookingUrl({})}>Записатися на ремонт</Link>
           </Button>
         </div>
