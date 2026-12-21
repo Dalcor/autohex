@@ -59,11 +59,27 @@ describe('render.yaml', () => {
   });
 
   it('секрети не мають значень у файлі', () => {
-    for (const key of ['WEB_ORIGIN', 'ADMIN_EMAIL', 'ADMIN_PASSWORD']) {
+    for (const key of ['WEB_ORIGIN', 'RESEND_API_KEY', 'MAIL_FROM']) {
       expect(render).toMatch(new RegExp(`key: ${key}\\s+sync: false`));
     }
     expect(render).toMatch(/key: SESSION_SECRET\s+generateValue: true/);
     expect(render).toMatch(/key: DATABASE_URL\s+fromDatabase:/);
+  });
+
+  it('пошта в production справжня, інших провайдерів і mock наперед немає (D-607)', () => {
+    expect(render).toMatch(/key: MAIL_PROVIDER\s+value: real/);
+    expect(render).not.toMatch(/value: mock/);
+    const providers = [...render.matchAll(/- key: ([A-Z_]+_PROVIDER)/g)].map((m) => m[1]);
+    expect(providers).toEqual(['MAIL_PROVIDER']);
+  });
+
+  it('ADMIN_*, API_PORT і WEB_PORT не задаються в Environment API', () => {
+    expect(render).not.toMatch(/- key: (ADMIN_[A-Z]+|API_PORT|WEB_PORT)\b/);
+  });
+
+  it('збірку перезапускають і спільні корені: tsconfig.base.json, .nvmrc', () => {
+    expect(render).toMatch(/- tsconfig\.base\.json/);
+    expect(render).toMatch(/- \.nvmrc/);
   });
 
   it('кожна змінна з render.yaml описана в apps/api/.env.example', () => {
@@ -83,5 +99,17 @@ describe('apps/web/vercel.json', () => {
       'cd ../.. && npm run build -w @autohex/contracts && npm run build -w @autohex/web',
     );
     expect(vercel.framework).toBe('nextjs');
+  });
+
+  it('ignoreCommand пропускає збірку, лише якщо не змінилися web, contracts і спільні корені', () => {
+    for (const path of [
+      ' . ',
+      '../../packages/contracts',
+      '../../package-lock.json',
+      '../../tsconfig.base.json',
+      '../../.nvmrc',
+    ]) {
+      expect(`${vercel.ignoreCommand} `, path).toContain(path);
+    }
   });
 });

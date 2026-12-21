@@ -1,6 +1,6 @@
 # Render Blueprint: API AutoHex (apps/api) + PostgreSQL. Покрокова інструкція — docs/setup.md, «Деплой».
 # Секретів тут немає: значення з `sync: false` власник вводить у Render під час створення Blueprint.
-# Рішення — docs/decisions.md, D-600…D-606.
+# Рішення — docs/decisions.md, D-600…D-609. API_PORT і WEB_PORT тут не задавати: вони перемагають PORT і WEB_ORIGIN (D-041).
 
 services:
   - type: web
@@ -30,6 +30,8 @@ services:
         - packages/contracts/**
         - package.json
         - package-lock.json
+        - tsconfig.base.json
+        - .nvmrc
         - render.yaml
     envVars:
       - key: NODE_VERSION
@@ -44,25 +46,21 @@ services:
       - key: WEB_ORIGIN
         sync: false
       # Render (балансувальник) + Vercel (rewrite /api/*) — rate limit бачить IP клієнта (D-035).
+      # Прямий запит на *.onrender.com з підробленим X-Forwarded-For обходить ліміти з IP — ризик прийнято у v1 (D-608).
       - key: TRUST_PROXY_HOPS
         value: '2'
       - key: SESSION_SECRET
         generateValue: true
-      # Перший адміністратор — лише для сиду (docs/setup.md, «Перший адміністратор»).
-      - key: ADMIN_EMAIL
-        sync: false
-      - key: ADMIN_PASSWORD
-        sync: false
-      - key: ADMIN_NAME
-        sync: false
-      # Зовнішні сервіси (D-017): mock працює без ключів. Ключі (RESEND_API_KEY, MAIL_FROM, TURBOSMS_TOKEN,
-      # GOOGLE_*) власник додає в Environment разом із перемиканням на real — docs/setup.md, «Ключі» (D-604).
+      # ADMIN_* тут немає: сід першого адміністратора власник запускає зі свого комп'ютера (docs/setup.md, крок 2).
+      # Пошта в production справжня (D-607): адаптер Resend додає M6, без ключа API не стартує (AC-M6-04).
+      # Інших *_PROVIDER немає: змінну додає модуль, який додає адаптер (Google — M10, SMS — M11).
       - key: MAIL_PROVIDER
-        value: mock
-      - key: SMS_PROVIDER
-        value: mock
-      - key: AUTH_GOOGLE_PROVIDER
-        value: mock
+        value: real
+      - key: RESEND_API_KEY
+        sync: false
+      # Адреса відправника на підтвердженому в Resend домені, напр. AutoHex <no-reply@autohex.com.ua>.
+      - key: MAIL_FROM
+        sync: false
 
 databases:
   - name: autohex-db
