@@ -1,0 +1,62 @@
+# M6 «Сповіщення» — звіт білдера
+
+Гілка `module/m6-notifications` (worktree `autohex-m6`, від `module/m3-booking`, D-045; злито `autohex-step1`).
+Статус для оркестратора: **готово до рев’ю** (progress.md не редагував, D-029).
+
+## Перевірки
+
+- `npm run check` — зелений: contracts 20, api 110 (нових для M6: `notifications.test.ts` 8, `templates.test.ts` 6,
+  `mail-config.test.ts` 4, `resend-mail-sender.test.ts` 2), web 75, scripts 15.
+- `npm run build` — зелений.
+- `npm run e2e` (`WEB_PORT=3106 API_PORT=4106 TEST_DATABASE_URL=…/autohex_m6_test`) — див. «Підсумок e2e» нижче.
+- Ручна перевірка AC-M6-04 на збірці: `MAIL_PROVIDER=real RESEND_API_KEY= node apps/api/dist/main.js` → у лог
+  `ERROR [Bootstrap] API не запущено: MAIL_PROVIDER=real потребує RESEND_API_KEY`, код виходу 1 (перед ним Nest друкує свій стек ініціалізації).
+
+## Що зроблено
+
+- **Контракти**: `packages/contracts/src/notifications.ts` (назви шаблонів, статуси, схеми тестових ендпоінтів);
+  `formatUAH` / `formatDuration` перенесено в `packages/contracts/src/format.ts`, `apps/web/src/lib/format.ts` реекспортує (D-653).
+- **БД**: `NotificationLog`, enum `NotificationChannel` / `NotificationStatus` точно за spec + індекс `bookingId`; окрема міграція
+  `apps/api/prisma/migrations/20261221212330_m6_notifications`. **Модель `Booking` не змінено** (журнал без FK, D-651).
+- **Адаптер пошти** `apps/api/src/mail/`: `MailSender` (абстрактний клас-токен), `MockMailSender` (у `MailOutbox` + лог;
+  `failNext(n)` для тестів), `ResendMailSender` (`fetch` на `https://api.resend.com/emails`, таймаут 10 с, не 2xx → помилка),
+  `resolveMailConfig` за D-607 (D-652), глобальний `MailModule` з фабрикою.
+- **Старт API** (`apps/api/src/main.ts`, `startup-error.ts`): `abortOnError: false` → «API не запущено: …» у лог і `exit 1`.
+- **Сповіщення** `apps/api/src/notifications/`: `NotificationsService` підписується на `BookingEvents.onCreated` (D-314), читає заявку
+  з БД, надсилає лист філії на `Branch.email` і (якщо є email) клієнту; повтори 1/5/30 с (D-650), журнал (D-651); `cancelPending()`
+  під час зупинки й `POST /__test__/reset`. `BookingsService` M3 не змінено.
+- **Шаблони** `templates.ts`: тема філії «Нова заявка AH-1 · Оболонь · чт 14.01 10:00», тіло — коли, філія, клієнт, телефон
+  (`tel:`), email, авто, коментар, послуги з цінами, разом, «Відкрити заявку» → `<сайт>/admin/bookings/<id>`. Тема клієнта
+  «Ви записані в AutoHex на чт, 14 січня, 10:00», номер, адреса, «Маршрут», телефон філії, послуги, «Деталі запису» → сторінка успіху.
+  HTML + текстова версія, без зображень і зовнішніх ресурсів, дані екрановані (D-654, D-656).
+- **Тестові ендпоінти** (лише `NODE_ENV=test`): `GET /__test__/notifications`, `POST /__test__/mail/fail { count }` (D-655).
+- **E2E**: F-02 крок 9 (лист філії), новий `apps/web/e2e/flows/M6-notifications.spec.ts`; хелпер `walkToReview`/`fillDetails`
+  приймає `email`.
+- **Документи**: D-650…D-656, `docs/setup.md` (пошта після M6, тестові ендпоінти), `apps/api/.env.example`, ідея листа про статус у `docs/ideas.md`.
+
+## AC → тести
+
+| AC       | Тести                                                                                                                                                                                                                               |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-M6-01 | `apps/api/src/notifications/notifications.test.ts:79`, `apps/api/src/notifications/templates.test.ts:52`, `apps/web/e2e/flows/F-02.spec.ts:28` (крок 9 — `:169`), `apps/web/e2e/flows/M6-notifications.spec.ts:32`                  |
+| AC-M6-02 | `apps/api/src/notifications/notifications.test.ts:102`, `apps/api/src/notifications/templates.test.ts:68`, `apps/api/src/notifications/templates.test.ts:85`, `apps/web/e2e/flows/M6-notifications.spec.ts:32`                      |
+| AC-M6-03 | `apps/api/src/notifications/notifications.test.ts:127` (201 + FAILED), `:143` (вдалий повтор → SENT), `:154` (4 спроби), `apps/web/e2e/flows/M6-notifications.spec.ts:73` (клієнт у браузері бачить «Ви записані», журнал — FAILED) |
+| AC-M6-04 | `apps/api/src/mail/mail-config.test.ts:14` (текст помилки), `apps/api/src/mail/mail-config.test.ts:57` (застосунок не створюється, рядок логу); ручна перевірка на збірці — вище                                                    |
+
+Додатково: Resend без справжніх запитів — `apps/api/src/mail/resend-mail-sender.test.ts:12`, `:31`; mock у production і `MAIL_FROM` —
+`apps/api/src/mail/mail-config.test.ts:25`, `:39`; HTML без зображень і з екрануванням — `apps/api/src/notifications/templates.test.ts:89`;
+скасування повторів — `apps/api/src/notifications/notifications.test.ts:164`; honeypot без листів — `:185`.
+
+## Скріншоти (`docs/screenshots/M6/`)
+
+UI сайту M6 не додає. Знімки HTML-листів (як їх показує браузер поштового клієнта) і сторінки успіху при збої пошти, mobile 360 і desktop 1440:
+`mail-booking-created-admin-*.png`, `mail-booking-created-customer-*.png`, `AC-M6-03-success-without-mail-*.png`.
+
+## Свідомо не зроблено
+
+- **Листи про зміну статусу** — spec M6 їх не описує; `BookingEvents.onStatusChanged` не додано (D-656, ідея — `docs/ideas.md`).
+  Якщо M5 додасть подію, підписка — в `NotificationsService.onModuleInit` за тим самим зразком.
+- **Повтори переживають перезапуск API** — ні: повтори в пам’яті (D-650); лист, що не дійшов, лишається `FAILED` у журналі.
+- **Відображення `NotificationLog` в адмінці** — spec не вимагає; поле `error` не показується ніде, крім БД і логу.
+- **Справжній Resend не викликався** — лише тест з підміненим `fetch` (реєстрація й листи заборонені). Перевірити з ключем власника
+  перед запуском (docs/setup.md, «Resend — як отримати ключ»).

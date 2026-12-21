@@ -192,7 +192,7 @@ describe('Сповіщення про нову заявку (API)', () => {
     expect(outbox.list()).toEqual([]);
   });
 
-  it('POST /__test__/mail/fail перевіряє тіло; reset вимикає збій', async () => {
+  it('POST /__test__/mail/fail перевіряє тіло; count: 0 вимикає збій', async () => {
     expect((await http().post('/__test__/mail/fail').send({ count: -1 })).status).toBe(400);
     expect((await http().post('/__test__/mail/fail').send({ count: 2 })).status).toBe(204);
     await expect(
