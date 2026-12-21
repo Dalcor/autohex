@@ -9,7 +9,7 @@ Stop-хук `.claude/hooks/stop-guard.sh` читає **лише** таблицю
 | M0  | Платформа і дизайн-система | done   | прийнято 2026-12-21 (r2) | прийнято 2026-12-21 (r2) | прийнято 2026-12-21 (r2) | хвиля 1; злито в autohex-step1; докази docs/reviews/M0/, docs/screenshots/M0/ |
 | M1  | Послуги і ціни             | review | прийнято 2026-12-21 (r2) |                          | прийнято 2026-12-21 (r2) | хвиля 2; ../autohex-m1; docs/reviews/M1/builder.md                            |
 | M2  | Філії                      | review | прийнято 2026-12-21 (r1) |                          | прийнято 2026-12-21 (r2) | хвиля 2; ../autohex-m2; docs/reviews/M2/builder.md                            |
-| M4  | Вхід адміністратора        | review | зауваження r1            |                          | прийнято 2026-12-21 (r2) | хвиля 2; ../autohex-m4; docs/reviews/M4/builder.md                            |
+| M4  | Вхід адміністратора        | review | прийнято 2026-12-21 (r2) |                          | прийнято 2026-12-21 (r2) | хвиля 2; ../autohex-m4; docs/reviews/M4/builder.md                            |
 | M3  | Онлайн-запис               | todo   |                          |                          |                          | хвиля 3, після M1, M2                                                         |
 | M5  | Адмінка: заявки            | todo   |                          |                          |                          | хвиля 4, після M3, M4                                                         |
 | M6  | Сповіщення                 | todo   |                          |                          |                          | хвиля 4, після M3                                                             |
@@ -36,6 +36,7 @@ Stop-хук `.claude/hooks/stop-guard.sh` читає **лише** таблицю
 - 2026-12-21 M2 коло 2: design-reviewer — ПРИЙНЯТО (дрібні; design-r2.md); перенесене в M3 записано як D-043 → e2e-tester.
 - 2026-12-21 M1 коло 2: reviewer — ПРИЙНЯТО (дрібні; reviewer-r2.md), design-reviewer — ПРИЙНЯТО (design-r2.md) → e2e-tester.
 - 2026-12-21 M4 коло 2: builder виправив (сід відмовляє з дефолтним паролем у prod, перший адмін у setup.md, ліміт на IP, стан «немає доступу» з діями; D-411…D-415; e2e 104/0/8) → reviewer і design-reviewer, коло 2.
+- 2026-12-21 M4 коло 2: reviewer — ПРИЙНЯТО (дрібні: devDeps на Render — перевірити при деплої), design-reviewer — ПРИЙНЯТО → e2e-tester.
 
 ## Затверджені модулі (Stop-хук їх не враховує, поки вони не в «Модулі в роботі»)
 
