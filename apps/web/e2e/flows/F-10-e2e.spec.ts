@@ -310,4 +310,68 @@ test.describe('F-10 e2e: вхід адміністратора очима люд
     await submit(adminPage, ADMIN.email, ADMIN.password);
     await expect(adminPage).toHaveURL(/\/admin\/bookings$/);
   });
+
+  test('F-10 «Виходимо…» лише на натиснутій кнопці: «Вийти» в шапці і «Спробувати ще раз» після збою; axe на помилці виходу', async ({
+    adminPage: page,
+  }, testInfo) => {
+    await page.goto('/admin/bookings');
+    await expect(page.getByRole('heading', { level: 1, name: 'Заявки' })).toBeVisible();
+    const banner = page.getByRole('banner');
+    const main = page.getByRole('main');
+
+    // 1. Вихід зі збоєм мережі → блок помилки з повтором.
+    await page.route('**/api/auth/logout', (route) => route.abort('internetdisconnected'));
+    await banner.getByRole('button', { name: 'Вийти' }).click();
+    const alert = main.getByRole('alert');
+    await expectHumanError(page, apiMessages.network);
+    expect.soft(await seriousAxe(page), 'помилка виходу').toEqual([]);
+    expect(await findSmallTapTargets(page)).toEqual([]);
+    await page.unroute('**/api/auth/logout');
+
+    // 2. Повтор у блоці: «Виходимо…» лише в блоці, шапкова «Вийти» неактивна й без цього тексту.
+    let release: () => void = () => undefined;
+    let gate = new Promise<void>((r) => (release = r));
+    await page.route('**/api/auth/logout', async (route) => {
+      await gate;
+      await route.abort('internetdisconnected');
+    });
+    await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    await expect(banner.getByRole('button', { name: 'Вийти' })).toBeDisabled();
+    // Що бачить людина, поки йде повтор (знімок до перевірок — щоб був і при падінні).
+    await saveScreenshot(page, testInfo, 'M4', 'F-10-e2e-logout-retrying');
+    await expect(page.getByText('Виходимо…')).toHaveCount(1);
+    await expect(alert).toContainText('Виходимо…');
+    await expect(banner).not.toContainText('Виходимо…');
+    await expect(banner.getByRole('button', { name: 'Вийти' })).toBeDisabled();
+    expect.soft(await seriousAxe(page), 'повтор виходу').toEqual([]);
+    release();
+    await expectHumanError(page, apiMessages.network);
+    await page.unroute('**/api/auth/logout');
+
+    // 3. «Вийти» в шапці: «Виходимо…» лише в шапці, кнопка повтору в блоці — без нього.
+    gate = new Promise<void>((r) => (release = r));
+    await page.route('**/api/auth/logout', async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await banner.getByRole('button', { name: 'Вийти' }).click();
+    await expect(page.getByText('Виходимо…')).toHaveCount(1);
+    await expect(banner).toContainText('Виходимо…');
+    await expect(main).not.toContainText('Виходимо…');
+    release();
+    await expect(page).toHaveURL(/\/admin\/login$/);
+  });
+
+  test('F-10 лого адмінки: доступне ім’я — видимий текст «AutoHex Адмінка», веде в адмінку', async ({
+    adminPage: page,
+  }) => {
+    await page.goto('/admin/bookings');
+    const logo = page
+      .getByRole('banner')
+      .getByRole('link', { name: 'AutoHex Адмінка', exact: true });
+    await expect(logo).toBeVisible();
+    await expect(logo).not.toHaveAttribute('aria-label');
+    await logo.click();
+    await expect(page).toHaveURL(/\/admin\/bookings$/);
+  });
 });
