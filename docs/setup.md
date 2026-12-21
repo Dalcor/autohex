@@ -75,7 +75,8 @@ WEB_PORT=3101 API_PORT=4101 TEST_DATABASE_URL=postgresql://autohex:autohex@local
 Якщо на цих портах уже щось слухає, Playwright його перевикористає (поза CI) — тоді API має бути запущений з `NODE_ENV=test`.
 `db:reset:test` відмовляється працювати з базою, чия назва не закінчується на `_test` (D-036).
 Фікстури (`apps/web/e2e/fixtures.ts`): `resetDb`, `freezeTime` (за замовчуванням ср 2027-01-13 09:10, Київ), `readMail`,
-`adminPage` (заготовка до M4). Тести йдуть в один потік, бо ділять тестову базу (D-037).
+`adminPage` (сторінка з увійденим адміністратором `admin@autohex.local`; вхід через `POST /api/auth/login`, M4),
+`loginAsAdmin(page)` і `ADMIN` для власних сценаріїв. `POST /__test__/customer-session` дає сесію клієнта (роль CUSTOMER) для перевірки 403. Тести йдуть в один потік, бо ділять тестову базу (D-037).
 
 ## Ключі зовнішніх сервісів
 
@@ -85,7 +86,7 @@ WEB_PORT=3101 API_PORT=4101 TEST_DATABASE_URL=postgresql://autohex:autohex@local
 | ----------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`                                                    | api                 | PostgreSQL                                                                                                                                      | Локально — docker compose. Прод: Render → New → PostgreSQL → _Internal Database URL_ (або Neon)                                                                                                                                                                                                      |
 | `SESSION_SECRET`                                                  | api                 | підпис службових токенів                                                                                                                        | `openssl rand -base64 48`                                                                                                                                                                                                                                                                            |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`                                   | api (лише для сиду) | перший адміністратор                                                                                                                            | придумати; після першого входу змінити                                                                                                                                                                                                                                                               |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`                     | api (лише для сиду) | перший адміністратор (`npm run db:seed`, див. «Перший адміністратор»); у production без них адміністратор не створюється                        | email власника і довгий випадковий пароль (`openssl rand -base64 24`); зміна пароля — новий `ADMIN_PASSWORD` + сід (D-401)                                                                                                                                                                           |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | api                 | вхід через Google (M10)                                                                                                                         | console.cloud.google.com → APIs & Services → OAuth consent screen (External, scopes `openid email profile`) → Credentials → Create OAuth client ID → _Web application_. Authorized redirect URI: `https://<домен-сайту>/api/auth/google/callback` і `http://localhost:3000/api/auth/google/callback` |
 | `RESEND_API_KEY`, `MAIL_FROM`                                     | api                 | листи (M6, M10)                                                                                                                                 | resend.com → Domains → додати домен і DNS-записи (SPF, DKIM) → API Keys → _Sending access_                                                                                                                                                                                                           |
 | `TURBOSMS_TOKEN`, `TURBOSMS_SENDER`                               | api                 | SMS (M11)                                                                                                                                       | turbosms.ua → кабінет → _Розробникам_ → API-токен; альфа-ім’я `AutoHex` реєструється окремо (кілька днів)                                                                                                                                                                                            |
@@ -98,8 +99,23 @@ WEB_PORT=3101 API_PORT=4101 TEST_DATABASE_URL=postgresql://autohex:autohex@local
 
 **API → Render.** New → Web Service → репозиторій, Root Directory: порожньо (монорепо),
 Build: `npm ci && npm run build -w @autohex/contracts && npm run build -w @autohex/api && npm run db:deploy -w @autohex/api`,
-Start: `npm run start -w @autohex/api`, Health Check Path: `/health`, Node 24. Env — з таблиці вище (`*_PROVIDER`, `DATABASE_URL`, `SESSION_SECRET`, `WEB_ORIGIN`, `TRUST_PROXY_HOPS=2`). `NODE_ENV=production` — тестових маршрутів `/__test__` тоді немає.
+Start: `npm run start -w @autohex/api`, Health Check Path: `/health`, Node 24. Env — з таблиці вище (`*_PROVIDER`, `DATABASE_URL`, `SESSION_SECRET`, `WEB_ORIGIN`, `TRUST_PROXY_HOPS=2`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`). `NODE_ENV=production` — тестових маршрутів `/__test__` тоді немає.
 Безкоштовний план Render «засинає» — перший запит після простою ~30–50 с (див. питання власнику).
+
+**Перший адміністратор (після першого деплою API).** Міграції Render запускає сам (`db:deploy` у Build), сід — ні.
+Адміністратора створює власник одним із двох способів, з **власними** `ADMIN_EMAIL` і `ADMIN_PASSWORD` (довгий випадковий пароль,
+напр. `openssl rand -base64 24`; локальний `admin-local-only` з `.env.example` сід у production і в нелокальну базу не пише — D-411):
+
+- Render → сервіс API → _Shell_ (змінні `ADMIN_*` уже задані в Environment): `npm run db:seed -w @autohex/api`;
+- або локально, без `apps/api/.env`:
+  `NODE_ENV=production DATABASE_URL='<External Database URL з Render>' ADMIN_EMAIL='<email>' ADMIN_PASSWORD='<пароль>' ADMIN_NAME='<ім’я>' npm run db:seed`.
+
+Сід ідемпотентний. **Змінити пароль:** новий `ADMIN_PASSWORD` в Environment → той самий сід; хеш оновиться, усі сесії цього
+адміністратора закриються (D-401). Зміна `ADMIN_EMAIL` створює ще одного адміністратора, старий запис лишається з роллю ADMIN —
+у v1 його прибирають вручну в БД (`DELETE FROM "User" WHERE email = '…'`; сесії видаляться каскадом).
+
+**Обмеження входу в адмінку:** змінювальні запити приймаються лише з origin `WEB_ORIGIN` (D-403). На preview-деплоях Vercel
+(`*-git-*.vercel.app`) вхід отримає 403 «Запит прийшов не зі сторінки AutoHex…» — адмінку перевіряють на основному домені.
 
 **Перед запуском сайту:** юрист перевіряє `/privacy` (`apps/web/src/app/privacy/page.tsx`), після цього власник прибирає
 примітку «Шаблон документа: потребує перевірки юристом» і оновлює дату редакції.

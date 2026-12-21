@@ -1,6 +1,6 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { cn } from '@/lib/cn';
-import { describedById, FieldLabel, FieldMessage } from './field-parts';
+import { describedById, FieldLabel, FieldMessage, inputClass } from './field-parts';
 
 export type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
@@ -42,12 +42,7 @@ export function TextField({
           id={inputId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedById(inputId, error, hint)}
-          className={cn(
-            'min-h-12 w-full min-w-0 rounded-md border-2 bg-surface px-4 text-base text-ink outline-none transition-colors',
-            'placeholder:text-ink-muted focus:border-ink',
-            error ? 'border-danger' : 'border-line-strong',
-            prefix ? 'pl-16' : undefined,
-          )}
+          className={inputClass(error, prefix ? 'pl-16' : undefined)}
           {...props}
         />
       </div>
