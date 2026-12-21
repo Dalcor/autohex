@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Disclosure } from '@/components/ui/disclosure';
 import { LinkCard } from '@/components/ui/link-card';
 import { Logo, LogoMark } from '@/components/ui/logo';
+import { PasswordField } from '@/components/ui/password-field';
 import { TextField } from '@/components/ui/text-field';
 import { formatUAH } from '@/lib/format';
 import { AnchorTabsDemo } from './anchor-tabs-demo';
@@ -115,6 +116,7 @@ export default function DesignSystemPage() {
               placeholder="67 123 45 67"
               hint="Адміністратор передзвонить для підтвердження"
             />
+            <PasswordField label="Пароль" autoComplete="off" hint="Вхід в адмінку" />
           </div>
           <FormDemo />
         </Section>

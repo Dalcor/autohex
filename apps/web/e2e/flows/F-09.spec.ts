@@ -13,8 +13,11 @@ test.describe('F-09 Швидкий запис з головної', () => {
   test('F-09 AC-M0-08 Позняки + колодки + олива → «Робота від 1 150 ₴…» → майстер на «Дата і час» з обраними', async ({
     page,
   }, testInfo) => {
-    // Крок 1 flow («Записатися на ремонт» прокручує до секції) у M0 зроблено інакше: кнопка героя веде
-    // прямо в майстер (/booking). Тут — секція за якорем #book; розбіжність описано у звіті M3.
+    // Крок 1: секція за якорем #book; кнопка героя веде прямо в майстер (AC-M0-02, D-044).
+    await page.goto('/');
+    await expect(
+      page.getByRole('main').getByRole('link', { name: 'Записатися на ремонт' }),
+    ).toHaveAttribute('href', '/booking');
     await page.goto('/#book');
     const form = page.getByRole('form', { name: 'Запис за хвилину' });
     await expect(form).toBeInViewport();

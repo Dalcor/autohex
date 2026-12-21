@@ -1,4 +1,5 @@
 import type { PrismaClient } from '../generated/prisma/client';
+import { seedAdmin } from './admin';
 import { seedServices } from './services';
 import { seedBranches } from './branches';
 
@@ -11,4 +12,5 @@ import { seedBranches } from './branches';
 export async function seed(prisma: PrismaClient): Promise<void> {
   await seedBranches(prisma);
   await seedServices(prisma);
+  await seedAdmin(prisma);
 }

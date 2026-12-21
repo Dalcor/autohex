@@ -1,0 +1,73 @@
+# Render Blueprint: API AutoHex (apps/api) + PostgreSQL. Покрокова інструкція — docs/setup.md, «Деплой».
+# Секретів тут немає: значення з `sync: false` власник вводить у Render під час створення Blueprint.
+# Рішення — docs/decisions.md, D-600…D-609. API_PORT і WEB_PORT тут не задавати: вони перемагають PORT і WEB_ORIGIN (D-041).
+
+services:
+  - type: web
+    name: autohex-api
+    runtime: node
+    # Безкоштовний план засинає після простою (умови Free — перевірити перед деплоєм, docs/setup.md). Для запуску — starter.
+    plan: free
+    region: frankfurt
+    branch: master
+    # Root Directory порожній: збірка йде з кореня монорепо (npm workspaces).
+    # --include=dev: з NODE_ENV=production npm пропустив би devDependencies (typescript, prisma, tsx),
+    # без яких не зібрати API, не застосувати міграції і не запустити сід адміністратора (D-601).
+    # Міграції — у build: за документацією preDeployCommand на Free недоступний (перевірити, D-602).
+    buildCommand: >-
+      npm ci --include=dev &&
+      npm run build -w @autohex/contracts &&
+      npm run build -w @autohex/api &&
+      npm run db:deploy -w @autohex/api
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /health
+    # Деплой лише після зеленого CI на master.
+    autoDeployTrigger: checksPass
+    # Зміни лише у фронтенді чи документах не перезбирають API.
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/contracts/**
+        - package.json
+        - package-lock.json
+        - tsconfig.base.json
+        - .nvmrc
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: autohex-db
+          property: connectionString
+      # Адреса сайту на Vercel без слеша в кінці, напр. https://autohex.vercel.app — CORS і перевірка Origin (D-403).
+      - key: WEB_ORIGIN
+        sync: false
+      # Render (балансувальник) + Vercel (rewrite /api/*) — rate limit бачить IP клієнта (D-035).
+      # Прямий запит на *.onrender.com з підробленим X-Forwarded-For обходить ліміти з IP — ризик прийнято у v1 (D-608).
+      - key: TRUST_PROXY_HOPS
+        value: '2'
+      - key: SESSION_SECRET
+        generateValue: true
+      # ADMIN_* тут немає: сід першого адміністратора власник запускає зі свого комп'ютера (docs/setup.md, крок 2).
+      # Пошта в production справжня (D-607): адаптер Resend додає M6, без ключа API не стартує (AC-M6-04).
+      # Інших *_PROVIDER немає: змінну додає модуль, який додає адаптер (Google — M10, SMS — M11).
+      - key: MAIL_PROVIDER
+        value: real
+      - key: RESEND_API_KEY
+        sync: false
+      # Адреса відправника на підтвердженому в Resend домені, напр. AutoHex <no-reply@autohex.com.ua>.
+      - key: MAIL_FROM
+        sync: false
+
+databases:
+  - name: autohex-db
+    # Безкоштовна база Render тимчасова (за документацією 30 днів, перевірити) — далі платний план (D-603).
+    plan: free
+    region: frankfurt
+    databaseName: autohex
+    user: autohex
+    postgresMajorVersion: '17'
+    # ipAllowList не задано: зовнішній доступ (з паролем) потрібен для сиду адміністратора з комп'ютера власника.

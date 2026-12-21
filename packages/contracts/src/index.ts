@@ -7,6 +7,7 @@ z.config(z.locales.uk());
 export * from './common';
 export * from './services';
 export * from './test-support';
+export * from './auth';
 export * from './branches';
 export * from './time';
 export * from './bookings';

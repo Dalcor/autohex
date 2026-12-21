@@ -1,12 +1,21 @@
 import {
   kyivIso,
   testBookingsSchema,
+  type AuthResponse,
   type TestBookingRow,
   type TestMailList,
 } from '@autohex/contracts';
-import { Body, Controller, Get, HttpCode, Module, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Module, Post, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { randomBytes } from 'node:crypto';
 import type { z } from 'zod';
+import {
+  hashSessionToken,
+  newSessionToken,
+  SESSION_TTL_MS,
+  setSessionCookie,
+} from '../auth/session-cookie';
+import { Clock } from '../clock/clock';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { ApiException } from '../common/api-exception';
 import { MailOutbox } from '../mail/mail-outbox';
@@ -24,6 +33,7 @@ export class TestSupportController {
     private readonly outbox: MailOutbox,
     private readonly prisma: PrismaService,
     private readonly rateLimits: RateLimitStore,
+    private readonly clock: Clock,
   ) {}
 
   /** Листи, «надіслані» mock-поштою, від найстаршого. */
@@ -120,7 +130,34 @@ export class TestSupportController {
     const { count } = await this.prisma.booking.createMany({ data });
     return { created: count };
   }
+
+  /**
+   * Сесія клієнта (роль CUSTOMER) у cookie ah_session — для перевірки 403 на /admin/* (F-15, AC-M4-04),
+   * поки входу клієнтів (M10) немає.
+   */
+  @Post('customer-session')
+  @HttpCode(201)
+  async customerSession(@Res({ passthrough: true }) res: Response): Promise<AuthResponse> {
+    const user = await this.prisma.user.upsert({
+      where: { email: TEST_CUSTOMER.email },
+      create: { ...TEST_CUSTOMER, role: 'CUSTOMER' },
+      update: {},
+    });
+    const token = newSessionToken();
+    await this.prisma.session.create({
+      data: {
+        userId: user.id,
+        tokenHash: hashSessionToken(token),
+        expiresAt: new Date(this.clock.now().getTime() + SESSION_TTL_MS),
+      },
+    });
+    setSessionCookie(res, token);
+    return { user: { id: user.id, name: user.name, email: user.email, role: user.role } };
+  }
 }
+
+/** Тестовий клієнт (роль CUSTOMER) без пароля. Вхід клієнтів з’явиться в M10. */
+export const TEST_CUSTOMER = { email: 'customer@autohex.local', name: 'Олена Тестова' } as const;
 
 @Module({ controllers: [TestSupportController] })
 export class TestSupportModule {}

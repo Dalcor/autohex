@@ -12,4 +12,12 @@ describe('resolveApiUrl', () => {
     expect(resolveApiUrl({ API_URL: 'https://api.example.com/' })).toBe('https://api.example.com');
     expect(resolveApiUrl({})).toBe('http://localhost:4000');
   });
+
+  it('production-деплой Vercel без API_URL падає з поясненням, а не підставляє localhost (D-609)', () => {
+    expect(() => resolveApiUrl({ VERCEL_ENV: 'production' })).toThrow(/Не задано API_URL/);
+    expect(resolveApiUrl({ VERCEL_ENV: 'production', API_URL: 'https://a.onrender.com' })).toBe(
+      'https://a.onrender.com',
+    );
+    expect(resolveApiUrl({ VERCEL_ENV: 'preview' })).toBe('http://localhost:4000');
+  });
 });

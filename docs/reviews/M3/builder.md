@@ -6,8 +6,10 @@
 
 - `npm run check` — зелений: contracts 17, api 71 (нових 26: `slots.test.ts` 7, `bookings.test.ts` 17, `ics.test.ts` 2), web 60, scripts 4.
 - `npm run build` — зелений (`/booking`, `/booking/success` — клієнтські з `Suspense`; `/privacy` тепер динамічна, бере філії з API).
-- `npm run e2e` (`WEB_PORT=3103 API_PORT=4103 TEST_DATABASE_URL=…/autohex_m3_test`) — **273 пройдено, 9 пропущено** (мобільне меню на desktop,
-  десктопна шапка на mobile, фікстура `adminPage` до M4), 0 впало.
+- `npm run e2e` (`WEB_PORT=3103 API_PORT=4103 TEST_DATABASE_URL=…/autohex_m3_test`) — після злиття `autohex-step1` (M4, деплой, D-044): **321 пройдено, 11 пропущено**
+  (сценарії лише для однієї ширини: мобільне меню на desktop, десктопна шапка на mobile, API-перевірки F-07/F-15 — один раз), 0 впало;
+  тести з `adminPage` запускаються.
+- Злиття: `Button` у стані `loading` — `aria-disabled` замість `disabled` (фокус не падає на body; F-10-e2e:365 падав 7 з 8 разів окремо).
 - `prettier --check .` — зелений.
 
 ## Що зроблено
@@ -105,7 +107,6 @@ D-300…D-314 у `docs/decisions.md` (слоти одним запитом на 
 
 - **Листи** (F-02 крок 9) — M6; є подія `BookingEvents.onCreated` (D-314).
 - **F-02 кроки 12–13** (заявка в адмінці) — M4/M5, у гілці їх немає.
-- **Розбіжність F-09 крок 1:** flow каже, що «Записатися на ремонт» у першому екрані прокручує до «Запис за хвилину», а в M0
-  (прийнятому) кнопка веде на `/booking`. Не змінював поведінку M0 — у тесті F-09 секцію відкрито за якорем `/#book`
-  (`apps/web/e2e/flows/F-09.spec.ts:13`). Рішення за оркестратором/власником.
+- F-09 крок 1 узгоджено в D-044: кнопка першого екрана веде на `/booking`, секція — через `/#book`
+  (`apps/web/e2e/flows/F-09.spec.ts:13`).
 - Dev-базу `autohex_m3` мігровано, але не засіджено (`npm run db:seed` при потребі).
