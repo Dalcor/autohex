@@ -25,6 +25,20 @@ test.describe('Дизайн-проба', () => {
     await saveScreenshot(page, testInfo, 'design-probe', 'home-full');
   });
 
+  test('AC-M0-11: рядок філій у герої — кількість з даних, райони ведуть на карту', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const line = page.getByRole('main').locator('p', { hasText: 'в Києві:' });
+    await expect(line).toContainText('3 філії в Києві:');
+    for (const name of ['Оболонь', 'Позняки', 'Теремки']) {
+      await expect(line.getByRole('link', { name: new RegExp(`^${name}:`) })).toHaveAttribute(
+        'href',
+        /google\.com\/maps\/search\/\?api=1&query=50\.\d+,30\.\d+/,
+      );
+    }
+  });
+
   test('AC-M0-08: швидкий запис рахує роботу і передає вибір у майстер', async ({
     page,
   }, testInfo) => {
@@ -38,7 +52,7 @@ test.describe('Дизайн-проба', () => {
     await form.getByText('Позняки', { exact: true }).click();
     await form.getByText('Гальмівні колодки').click();
     await form.getByText('Заміна оливи').click();
-    await expect(form).toContainText('Робота: від 1\u202f150\u202f₴ · ≈ 1 год 15 хв');
+    await expect(form).toContainText('Робота від 1\u202f150\u202f₴, близько 1 год 15 хв');
     await expect(form.getByRole('link', { name: /Обрати час/ })).toHaveAttribute(
       'href',
       '/booking?branch=pozniaky&service=brake-pads-front&service=oil-change',

@@ -49,7 +49,7 @@ export const branches: BranchPreview[] = [
     name: 'Оболонь',
     address: 'просп. Степана Бандери, 15',
     hours: 'пн–сб 08:00–19:00, нд — вихідний',
-    todayLabel: 'Відкрито · до 19:00',
+    todayLabel: 'Відкрито до 19:00',
     isOpenNow: true,
     phone: { display: '044 334 12 90', href: 'tel:+380443341290' },
     lat: 50.4889,
@@ -60,7 +60,7 @@ export const branches: BranchPreview[] = [
     name: 'Позняки',
     address: 'вул. Здолбунівська, 7',
     hours: 'щодня 09:00–20:00',
-    todayLabel: 'Відкрито · до 20:00',
+    todayLabel: 'Відкрито до 20:00',
     isOpenNow: true,
     phone: { display: '044 334 12 91', href: 'tel:+380443341291' },
     lat: 50.3986,
@@ -71,7 +71,7 @@ export const branches: BranchPreview[] = [
     name: 'Теремки',
     address: 'просп. Академіка Глушкова, 40',
     hours: 'пн–пт 08:00–18:00, сб 09:00–15:00',
-    todayLabel: 'Відкрито · до 18:00',
+    todayLabel: 'Відкрито до 18:00',
     isOpenNow: true,
     phone: { display: '044 334 12 92', href: 'tel:+380443341292' },
     lat: 50.3757,
@@ -135,4 +135,18 @@ export function bookingUrl(params: {
   if (params.symptom) q.set('symptom', params.symptom);
   const qs = q.toString();
   return qs ? `/booking?${qs}` : '/booking';
+}
+
+/** Українська множина: pluralUk(3, ['філія', 'філії', 'філій']) → «філії». */
+export function pluralUk(n: number, forms: readonly [string, string, string]): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return forms[0];
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return forms[1];
+  return forms[2];
+}
+
+/** Точка філії на карті (відкривається в застосунку карт на телефоні). Після M7 — власна карта /branches. */
+export function mapPointUrl(lat: number, lng: number): string {
+  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 }

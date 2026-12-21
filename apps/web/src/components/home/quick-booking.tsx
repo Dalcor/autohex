@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { formatUAH } from '@/lib/format';
@@ -21,6 +21,22 @@ function durationLabel(totalMin: number): string {
   return m === 0 ? `${h} год` : `${h} год ${m} хв`;
 }
 
+/** Підсумок вибору одним реченням: «Робота від 1 150 ₴, близько 1 год 15 хв». */
+export function quickBookingSummary(selected: string[]): string | null {
+  const items = popularServices.filter((s) => selected.includes(s.slug));
+  const inspection = selected.includes(INSPECTION.slug);
+  if (items.length === 0) {
+    return inspection
+      ? `Огляд безкоштовний, близько ${durationLabel(INSPECTION.durationMin)}`
+      : null;
+  }
+  const price = items.reduce((sum, s) => sum + s.priceUah, 0);
+  const minutes =
+    items.reduce((sum, s) => sum + s.durationMin, 0) + (inspection ? INSPECTION.durationMin : 0);
+  const from = items.some((s) => s.from) ? 'від ' : '';
+  return `Робота ${from}${formatUAH(price)}, близько ${durationLabel(minutes)}`;
+}
+
 /**
  * Секція головної, що сама починає запис: філія + послуги → «Обрати час».
  * Переносить вибір у майстер запису (M3) через query-параметри.
@@ -32,20 +48,12 @@ export function QuickBooking() {
   const toggle = (slug: string) =>
     setSelected((prev) => (prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]));
 
-  const summary = useMemo(() => {
-    const items = popularServices.filter((s) => selected.includes(s.slug));
-    const inspection = selected.includes(INSPECTION.slug);
-    if (items.length === 0) {
-      return inspection ? `Огляд безкоштовний · ≈ ${durationLabel(INSPECTION.durationMin)}` : null;
-    }
-    const price = items.reduce((sum, s) => sum + s.priceUah, 0);
-    const minutes =
-      items.reduce((sum, s) => sum + s.durationMin, 0) + (inspection ? INSPECTION.durationMin : 0);
-    const from = items.some((s) => s.from);
-    return `Робота: ${formatUAH(price, { from })} · ≈ ${durationLabel(minutes)}`;
-  }, [selected]);
-
+  const summary = useMemo(() => quickBookingSummary(selected), [selected]);
   const href = bookingUrl({ branch: branch ?? undefined, services: selected });
+  const options = [
+    ...popularServices.map((s) => ({ slug: s.slug, name: s.short, wide: false })),
+    { slug: INSPECTION.slug, name: INSPECTION.name, wide: true },
+  ];
 
   return (
     <form
@@ -62,8 +70,8 @@ export function QuickBooking() {
               <label
                 key={b.slug}
                 className={cn(
-                  'flex min-h-14 cursor-pointer items-center gap-2 rounded-md border-2 bg-surface px-4 py-2',
-                  active ? 'border-ink' : 'border-line hover:border-line-strong',
+                  'flex min-h-12 cursor-pointer items-center gap-4 rounded-md border-2 bg-surface px-4 py-2',
+                  active ? 'border-ink' : 'border-line-strong hover:border-ink',
                 )}
               >
                 <input
@@ -74,9 +82,12 @@ export function QuickBooking() {
                   onChange={() => setBranch(b.slug)}
                   className="size-5 shrink-0 accent-ink"
                 />
-                <span className="flex flex-col">
+                <span className="flex min-w-0 flex-col">
                   <span className="font-semibold">{b.name}</span>
-                  <span className="text-sm text-ink-muted">{b.address}</span>
+                  {/* Адреса на мобільному є в секції «Філії»; тут — лише з sm, в один рядок. */}
+                  <span className="hidden truncate text-sm text-ink-muted sm:block">
+                    {b.address}
+                  </span>
                 </span>
               </label>
             );
@@ -86,33 +97,32 @@ export function QuickBooking() {
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-lg font-semibold">Що зробити</legend>
-        <div className="flex flex-wrap gap-2">
-          {[...popularServices.map((s) => ({ slug: s.slug, name: s.short })), INSPECTION].map(
-            (s) => {
-              const active = selected.includes(s.slug);
-              return (
-                <label
-                  key={s.slug}
-                  className={cn(
-                    'inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-md border-2 px-4 font-medium',
-                    'has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
-                    active
-                      ? 'border-ink bg-ink text-paper'
-                      : 'border-line-strong bg-surface hover:border-ink',
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={active}
-                    onChange={() => toggle(s.slug)}
-                  />
-                  {active && <Check aria-hidden className="size-4" />}
-                  {s.name}
-                </label>
-              );
-            },
-          )}
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          {options.map((s) => {
+            const active = selected.includes(s.slug);
+            return (
+              <label
+                key={s.slug}
+                className={cn(
+                  'flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-md border-2 px-4 py-2 leading-tight font-medium sm:w-auto',
+                  'has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
+                  s.wide && 'col-span-2',
+                  active
+                    ? 'border-ink bg-ink text-paper'
+                    : 'border-line-strong bg-surface hover:border-ink',
+                )}
+              >
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  checked={active}
+                  onChange={() => toggle(s.slug)}
+                />
+                {active && <Check aria-hidden className="size-4 shrink-0" />}
+                {s.name}
+              </label>
+            );
+          })}
         </div>
       </fieldset>
 
@@ -125,10 +135,7 @@ export function QuickBooking() {
           )}
         </p>
         <Button asChild size="lg">
-          <Link href={href}>
-            Обрати час
-            <ArrowRight aria-hidden className="size-5" />
-          </Link>
+          <Link href={href}>Обрати час</Link>
         </Button>
       </div>
     </form>

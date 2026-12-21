@@ -12,7 +12,9 @@ import {
   bookingUrl,
   branches,
   contactPhone,
+  mapPointUrl,
   nearestSlots,
+  pluralUk,
   popularServices,
   routeUrl,
   symptoms,
@@ -27,8 +29,25 @@ export default function HomePage() {
         <section className="on-dark bg-ink text-paper">
           <div className="mx-auto grid max-w-page gap-8 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-12 lg:gap-6 lg:px-12 lg:py-24 xl:px-0">
             <div className="flex flex-col gap-6 lg:col-span-7">
-              <p className="text-base font-medium text-paper/75">
-                Київ · Оболонь · Позняки · Теремки
+              <p className="flex flex-wrap items-center gap-x-2 text-base text-paper/85">
+                <span className="basis-full sm:basis-auto">
+                  {branches.length} {pluralUk(branches.length, ['філія', 'філії', 'філій'])} в
+                  Києві:
+                </span>
+                {branches.map((b, i) => (
+                  <span key={b.slug} className="inline-flex items-center gap-2">
+                    {i > 0 && <span aria-hidden>·</span>}
+                    <a
+                      href={mapPointUrl(b.lat, b.lng)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${b.name}: ${b.address} на карті`}
+                      className="inline-flex min-h-12 items-center font-semibold text-paper underline decoration-paper/40 underline-offset-4 hover:decoration-paper"
+                    >
+                      {b.name}
+                    </a>
+                  </span>
+                ))}
               </p>
               <h1 className="font-display text-display font-semibold lg:text-display-lg">
                 Ремонт авто з&nbsp;ціною до&nbsp;приїзду
@@ -39,10 +58,7 @@ export default function HomePage() {
               </p>
               <div className="flex flex-col gap-4 sm:flex-row">
                 <Button asChild size="lg">
-                  <Link href="#book">
-                    Записатися на ремонт
-                    <ArrowRight aria-hidden className="size-5" />
-                  </Link>
+                  <Link href="#book">Записатися на ремонт</Link>
                 </Button>
                 <Button asChild size="lg" variant="secondary-on-dark">
                   <Link href="/services">Послуги і ціни</Link>
@@ -118,7 +134,6 @@ export default function HomePage() {
               className="flex min-h-12 items-center gap-2 font-semibold underline underline-offset-4"
             >
               Усі 20 послуг і ціни
-              <ArrowRight aria-hidden className="size-5" />
             </Link>
           </div>
           <div className="mt-6 grid border-t border-ink lg:grid-cols-2 lg:gap-x-12">
@@ -133,8 +148,8 @@ export default function HomePage() {
             ))}
           </div>
           <p className="mt-6 text-sm text-ink-muted">
-            Ціна роботи, запчастини окремо. Гарантія на роботу 6&nbsp;місяців. Нову несправність
-            спершу погодимо з вами телефоном.
+            Ціна роботи, запчастини окремо. Гарантія на роботу 6&nbsp;місяців. Якщо знайдемо ще
+            несправність, спершу погодимо ремонт і ціну телефоном.
           </p>
         </section>
 
@@ -159,7 +174,6 @@ export default function HomePage() {
                       className="inline-flex min-h-12 items-center gap-2 rounded-md border-2 border-ink px-4 font-semibold hover:bg-ink hover:text-accent"
                     >
                       {s.label}
-                      <ArrowRight aria-hidden className="size-4" />
                     </Link>
                   </li>
                 ))}
@@ -184,7 +198,6 @@ export default function HomePage() {
               className="flex min-h-12 items-center gap-2 font-semibold underline underline-offset-4"
             >
               Філії на карті
-              <ArrowRight aria-hidden className="size-5" />
             </Link>
           </div>
           <ul className="mt-6 border-t border-ink">

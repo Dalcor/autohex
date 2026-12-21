@@ -8,7 +8,8 @@ type Size = 'md' | 'lg';
 const base =
   'inline-flex items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap ' +
   'transition-colors duration-150 ease-out active:translate-y-px ' +
-  'disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0';
+  'disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 ' +
+  'aria-busy:cursor-progress aria-busy:opacity-100';
 
 const variants: Record<Variant, string> = {
   primary: 'on-accent bg-accent text-ink hover:bg-accent-hover',

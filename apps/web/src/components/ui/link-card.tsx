@@ -20,7 +20,7 @@ export function LinkCard({ href, title, meta, aside, className }: LinkCardProps)
     <Link
       href={href}
       className={cn(
-        'group flex min-h-16 items-center gap-4 border-b border-line py-4',
+        'group flex min-h-16 items-start gap-4 border-b border-line py-4',
         'transition-colors hover:border-line-strong',
         className,
       )}
@@ -30,7 +30,10 @@ export function LinkCard({ href, title, meta, aside, className }: LinkCardProps)
         {meta && <span className="text-sm text-ink-muted">{meta}</span>}
       </span>
       {aside && <span className="shrink-0 text-right font-semibold tabular">{aside}</span>}
-      <ArrowRight aria-hidden className="size-5 shrink-0 text-ink-muted group-hover:text-ink" />
+      <ArrowRight
+        aria-hidden
+        className="mt-0.5 size-5 shrink-0 text-ink-muted group-hover:text-ink"
+      />
     </Link>
   );
 }

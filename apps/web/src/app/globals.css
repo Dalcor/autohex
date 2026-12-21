@@ -7,10 +7,10 @@
 @theme {
   --color-ink: #16181b;
   --color-ink-muted: #555b63;
-  --color-paper: #f4f2ee;
+  --color-paper: #eceeeb;
   --color-surface: #ffffff;
-  --color-line: #dcd8d0;
-  --color-line-strong: #b9b3a8;
+  --color-line: #d3d6d1;
+  --color-line-strong: #878c85;
   --color-accent: #ffc21a;
   --color-accent-hover: #f0b000;
   --color-danger: #b42318;

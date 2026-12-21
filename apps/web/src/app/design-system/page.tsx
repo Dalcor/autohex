@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import { SiteFooter } from '@/components/site/site-footer';
 import { SiteHeader } from '@/components/site/site-header';
 import { Button } from '@/components/ui/button';
@@ -42,12 +41,12 @@ export default function DesignSystemPage() {
       <SiteHeader />
       <main className="mx-auto max-w-page px-4 pb-16 sm:px-6 lg:px-12 xl:px-0">
         <div className="py-12">
-          <p className="text-ink-muted">Вітрина дизайн-проби · docs/design.md</p>
+          <p className="text-ink-muted">Вітрина дизайн-проби. Правила: docs/design.md</p>
           <h1 className="mt-2 text-[1.75rem] font-bold lg:text-[2.5rem]">Дизайн-система AutoHex</h1>
         </div>
 
         <Section title="Кирилиця">
-          <p data-testid="cyrillic-onest" className="text-2xl">
+          <p data-testid="cyrillic-onest" className="text-2xl tabular">
             Onest: Ґанок, їжак, Євген, ім’я — {formatUAH(1200)}
           </p>
           <p data-testid="cyrillic-unbounded" className="font-display text-2xl font-semibold">
@@ -86,10 +85,7 @@ export default function DesignSystemPage() {
             <Button disabled>Далі</Button>
           </div>
           <div className="flex flex-wrap gap-4">
-            <Button size="lg">
-              Записатися на ремонт
-              <ArrowRight aria-hidden className="size-5" />
-            </Button>
+            <Button size="lg">Записатися на ремонт</Button>
             <Button size="lg" variant="secondary">
               Ціни на послуги
             </Button>
@@ -120,7 +116,7 @@ export default function DesignSystemPage() {
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
               <h3 className="text-lg font-semibold">AutoHex Оболонь</h3>
-              <p className="mt-2 text-ink-muted">просп. Степана Бандери, 15 · пн–сб 08:00–19:00</p>
+              <p className="mt-2 text-ink-muted">просп. Степана Бандери, 15, пн–сб 08:00–19:00</p>
               <p className="mt-4 text-sm">Статичний блок: без hover і без заливки акцентом.</p>
             </Card>
             <div className="border-t border-line">

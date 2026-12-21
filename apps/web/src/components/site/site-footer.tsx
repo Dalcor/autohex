@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
-import { cn } from '@/lib/cn';
 import { bookingUrl, branches } from '@/lib/site';
 
 /** Підвал: запис і прямі телефони філій зі статусом на зараз, без повтору повних адрес і графіків. */
@@ -20,13 +19,7 @@ export function SiteFooter() {
           {branches.map((b) => (
             <li key={b.slug} className="flex flex-col gap-1">
               <span className="font-semibold">{b.name}</span>
-              <span className="flex items-center gap-2 text-sm text-paper/75">
-                <span
-                  aria-hidden
-                  className={cn('size-2 rounded-full', b.isOpenNow ? 'bg-accent' : 'bg-paper/40')}
-                />
-                {b.todayLabel}
-              </span>
+              <span className="text-sm text-paper/75">{b.todayLabel}</span>
               <a
                 href={b.phone.href}
                 className="flex min-h-12 items-center gap-2 font-semibold whitespace-nowrap tabular"
