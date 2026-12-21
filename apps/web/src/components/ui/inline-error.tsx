@@ -1,17 +1,21 @@
 'use client';
 
+import { apiMessages } from '@autohex/contracts';
 import { AlertCircle } from 'lucide-react';
 import { Button } from './button';
 
 type InlineErrorProps = {
   message?: string;
   onRetry?: () => void;
+  /** Повтор уже йде: кнопка неактивна і каже «Завантажуємо…». */
+  retrying?: boolean;
 };
 
 /** Помилка на місці даних: людською мовою, без кодів, не більша за контент, який замінює. */
 export function InlineError({
-  message = 'Не вдалося завантажити дані. Спробуйте ще раз.',
+  message = apiMessages.loadFailed,
   onRetry,
+  retrying = false,
 }: InlineErrorProps) {
   return (
     <div
@@ -23,7 +27,12 @@ export function InlineError({
         {message}
       </p>
       {onRetry && (
-        <Button variant="secondary" onClick={onRetry}>
+        <Button
+          variant="secondary"
+          onClick={onRetry}
+          loading={retrying}
+          loadingText="Завантажуємо…"
+        >
           Спробувати ще раз
         </Button>
       )}
