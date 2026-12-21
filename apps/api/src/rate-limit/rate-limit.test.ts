@@ -3,7 +3,14 @@ import { Controller, type INestApplication, Post, UseGuards } from '@nestjs/comm
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeApp } from '../../test/make-app';
-import { byBodyPhone, byIp, RateLimit, RateLimitGuard, RateLimitStore } from './rate-limit';
+import {
+  byBodyPhone,
+  byIp,
+  phoneKey,
+  RateLimit,
+  RateLimitGuard,
+  RateLimitStore,
+} from './rate-limit';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -68,5 +75,29 @@ describe('RateLimitGuard', () => {
       );
     }
     expect((await post('+380672222222', '2027-01-13T10:00:01+02:00', '10.0.0.3')).status).toBe(201);
+  });
+
+  it('номер у різних форматах — один ключ ліміту', async () => {
+    app.get(RateLimitStore).reset();
+    expect(phoneKey('+380 (67) 333-33-33')).toBe('380673333333');
+    expect(phoneKey('0673333333')).toBe('380673333333');
+    await post('+380673333333', '2027-01-13T09:00:00+02:00', '10.0.1.1');
+    await post('380673333333', '2027-01-13T09:00:00+02:00', '10.0.1.2');
+    await post('067 333 33 33', '2027-01-13T09:00:00+02:00', '10.0.1.3');
+    expect((await post('+380673333333', '2027-01-13T09:01:00+02:00', '10.0.1.4')).status).toBe(429);
+  });
+});
+
+describe('RateLimitStore', () => {
+  it('прибирає ключі без свіжих міток, щоб пам’ять не росла', () => {
+    const store = new RateLimitStore();
+    const t0 = Date.parse('2027-01-13T07:00:00Z');
+    for (let i = 0; i < 100; i++) {
+      store.count(`ip:${i}`, HOUR, t0);
+      store.record(`ip:${i}`, t0);
+    }
+    expect(store.size()).toBe(100);
+    store.sweep(t0 + HOUR + 1);
+    expect(store.size()).toBe(0);
   });
 });

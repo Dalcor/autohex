@@ -27,13 +27,29 @@ export const RATE_LIMIT_RULES = 'autohex:rate-limit-rules';
 /** IP клієнта. За проксі (Render, Vercel) — див. TRUST_PROXY у docs/setup.md. */
 export const byIp = (req: Request): string => req.ip ?? req.socket.remoteAddress ?? 'unknown';
 
-/** Телефон з тіла запиту без пробілів і дужок (до валідації Zod: guard працює раніше за pipe). */
+/**
+ * Ключ телефону для ліміту: лише цифри, з кодом країни. `+380 67…`, `380671…` і `0671…` дають один ключ,
+ * тож ліміт «3 на годину на номер» не обійти зміною формату. Guard працює раніше за ZodValidationPipe,
+ * тому номер тут ще не нормалізований `uaPhoneSchema`.
+ */
+export function phoneKey(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 10 && digits.startsWith('0')) return `38${digits}`;
+  return digits;
+}
+
+/** Телефон з тіла запиту як ключ ліміту; порожньо — правило не застосовується. */
 export const byBodyPhone =
   (field = 'phone') =>
   (req: Request): string | null => {
     const raw: unknown = (req.body as Record<string, unknown> | undefined)?.[field];
-    return typeof raw === 'string' && raw.trim() ? raw.replace(/[\s()-]/g, '') : null;
+    if (typeof raw !== 'string') return null;
+    const key = phoneKey(raw);
+    return key || null;
   };
+
+/** Як часто прибирати застарілі ключі: раз на стільки записів. */
+const SWEEP_EVERY = 500;
 
 /**
  * Позначає обробник лімітами. Разом з `@UseGuards(RateLimitGuard)`:
@@ -45,9 +61,13 @@ export const RateLimit = (...rules: RateLimitRule[]) => SetMetadata(RATE_LIMIT_R
 @Injectable()
 export class RateLimitStore {
   private readonly hits = new Map<string, number[]>();
+  /** Найдовше вікно серед правил: мітки, старші за нього, вже нікому не потрібні. */
+  private maxWindowMs = 0;
+  private recordsSinceSweep = 0;
 
   /** Скільки запитів з ключем було за останні `windowMs` до `now`. */
   count(key: string, windowMs: number, now: number): number {
+    this.maxWindowMs = Math.max(this.maxWindowMs, windowMs);
     const recent = (this.hits.get(key) ?? []).filter((t) => t > now - windowMs);
     if (recent.length) this.hits.set(key, recent);
     else this.hits.delete(key);
@@ -58,6 +78,20 @@ export class RateLimitStore {
     const list = this.hits.get(key) ?? [];
     list.push(now);
     this.hits.set(key, list);
+    if (++this.recordsSinceSweep >= SWEEP_EVERY) this.sweep(now);
+  }
+
+  /** Видаляє ключі без свіжих міток, щоб Map не росла від разових IP і телефонів. */
+  sweep(now: number): void {
+    this.recordsSinceSweep = 0;
+    for (const [key, list] of this.hits) {
+      if (!list.some((t) => t > now - this.maxWindowMs)) this.hits.delete(key);
+    }
+  }
+
+  /** Кількість ключів у пам’яті (для тестів). */
+  size(): number {
+    return this.hits.size;
   }
 
   reset(): void {

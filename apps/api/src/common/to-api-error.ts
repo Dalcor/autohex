@@ -42,10 +42,10 @@ export function toApiError(exception: unknown): ApiErrorResponse {
     return { status: exception.getStatus(), body: exception.toBody() };
   }
   if (isBodyParserError(exception) && exception.status >= 400 && exception.status < 500) {
-    return {
-      status: 400,
-      body: { code: 'VALIDATION_ERROR', message: apiMessages.badJson, fields: {} },
-    };
+    // 413 (entity.too.large) — окремий текст: «не вдалося прочитати» тут вводило б в оману.
+    const message =
+      exception.type === 'entity.too.large' ? apiMessages.tooLarge : apiMessages.badJson;
+    return { status: 400, body: { code: 'VALIDATION_ERROR', message, fields: {} } };
   }
   if (exception instanceof HttpException) {
     const status = exception.getStatus();

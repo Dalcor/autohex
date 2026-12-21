@@ -8,7 +8,7 @@ async function main(): Promise<void> {
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
   try {
     await seed(prisma);
-    console.warn(`Сід виконано: ${new URL(url).pathname.slice(1)}`);
+    process.stdout.write(`Сід виконано: ${new URL(url).pathname.slice(1)}\n`);
   } finally {
     await prisma.$disconnect();
   }

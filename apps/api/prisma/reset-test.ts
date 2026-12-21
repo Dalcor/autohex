@@ -56,7 +56,7 @@ async function main(): Promise<void> {
   const env = { ...process.env, DATABASE_URL: url.href };
   execFileSync('npx', ['prisma', 'migrate', 'deploy'], { stdio: 'inherit', env });
   execFileSync('npx', ['tsx', 'prisma/seed.ts'], { stdio: 'inherit', env });
-  console.warn(`Тестову базу «${dbName}» скинуто і наповнено.`);
+  process.stdout.write(`Тестову базу «${dbName}» скинуто і наповнено.\n`);
 }
 
 main().catch((e: unknown) => {

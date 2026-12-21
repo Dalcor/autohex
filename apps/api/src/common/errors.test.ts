@@ -67,6 +67,18 @@ describe('Формат помилок API', () => {
     });
   });
 
+  it('AC-M0-05 завелике тіло → VALIDATION_ERROR з текстом про обсяг, а не «не вдалося прочитати»', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/echo')
+      .send({ name: 'x'.repeat(200_000), car: { year: 2016 } });
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({
+      code: 'VALIDATION_ERROR',
+      message: apiMessages.tooLarge,
+      fields: {},
+    });
+  });
+
   it('AC-M0-05 валідне тіло проходить і повертається вже розібраним', async () => {
     const res = await request(app.getHttpServer())
       .post('/echo')
