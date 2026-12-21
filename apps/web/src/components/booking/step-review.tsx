@@ -10,7 +10,6 @@ import {
   type CreateBookingResponse,
 } from '@autohex/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { PRICE_NOTE } from '@/components/services/price-note';
@@ -19,11 +18,12 @@ import { InlineError } from '@/components/ui/inline-error';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiFetch, ApiRequestError } from '@/lib/api';
 import { useBookingDraft } from '@/lib/booking/store';
-import { stepUrl, type StepId } from '@/lib/booking/steps';
+import { goToStep, type StepId } from '@/lib/booking/steps';
 import { formatTotal, totalMinutes } from '@/lib/booking/totals';
 import { formatDuration, formatServicePrice } from '@/lib/format';
 import { slotsQueryKey } from '@/lib/slots';
 import type { StepProps } from './step-props';
+import { StepLink } from './step-link';
 import { combinedState, useDraftData } from './use-draft-data';
 import { WizardBar } from './wizard-bar';
 
@@ -35,17 +35,18 @@ function Row({ title, step, children }: { title: string; step: StepId; children:
   return (
     <div className="grid grid-cols-[1fr_auto] items-start gap-x-4 border-b border-line py-4 sm:grid-cols-[12rem_1fr_auto] sm:gap-x-6">
       <dt className="flex min-h-12 items-center font-semibold sm:min-h-0">{title}</dt>
-      <dd className="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+      {/* wrap-anywhere: довгий email чи слово в коментарі переноситься, а не дає прокрутку на 360 px. */}
+      <dd className="col-span-2 row-start-2 min-w-0 wrap-anywhere sm:col-span-1 sm:col-start-2 sm:row-start-1">
         {children}
       </dd>
       <dd className="col-start-2 row-start-1 sm:col-start-3">
-        <Link
-          href={stepUrl(step)}
+        <StepLink
+          step={step}
           aria-label={`Змінити: ${title.toLocaleLowerCase('uk')}`}
           className="flex min-h-12 items-center font-semibold underline underline-offset-4 sm:-mt-3"
         >
           Змінити
-        </Link>
+        </StepLink>
       </dd>
     </div>
   );
@@ -119,7 +120,7 @@ export function StepReview({ onBack }: StepProps) {
         useBookingDraft.getState().setNotice({ message: e.message, after: body.startsAt });
         useBookingDraft.getState().setSlot(null);
         void queryClient.invalidateQueries({ queryKey: slotsQueryKey(body.branchSlug) });
-        router.push(stepUrl('time'));
+        goToStep('time');
         return;
       }
       setError(submitErrorText(e));
@@ -160,7 +161,7 @@ export function StepReview({ onBack }: StepProps) {
           message="Обраної філії або послуги вже немає в переліку. Змініть вибір, щоб записатися."
           actions={
             <Button asChild variant="secondary">
-              <Link href={stepUrl(branch ? 'services' : 'branch')}>Змінити вибір</Link>
+              <StepLink step={branch ? 'services' : 'branch'}>Змінити вибір</StepLink>
             </Button>
           }
         />

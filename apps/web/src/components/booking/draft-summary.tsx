@@ -1,20 +1,13 @@
 'use client';
 
 import { formatKyivDateTime } from '@autohex/contracts';
-import Link from 'next/link';
-import {
-  STEP_TITLES,
-  STEPS,
-  canOpenStep,
-  stepIndex,
-  stepUrl,
-  type StepId,
-} from '@/lib/booking/steps';
+import { STEP_TITLES, STEPS, canOpenStep, stepIndex, type StepId } from '@/lib/booking/steps';
 import { useBookingDraft } from '@/lib/booking/store';
 import { formatTotal } from '@/lib/booking/totals';
 import { InlineError } from '@/components/ui/inline-error';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
+import { StepLink } from './step-link';
 import { combinedState, useDraftData } from './use-draft-data';
 
 /**
@@ -76,7 +69,7 @@ export function DraftSummary({ current }: { current: StepId }) {
             <Skeleton className="ml-6 h-5 w-40" />
           ) : (
             values[step] && (
-              <span className="pl-6 text-sm text-ink-muted group-hover:text-ink">
+              <span className="pl-6 text-sm wrap-anywhere text-ink-muted group-hover:text-ink">
                 {values[step]}
               </span>
             )
@@ -96,10 +89,10 @@ export function DraftSummary({ current }: { current: StepId }) {
               className="border-b border-line py-2 last:border-b-0"
             >
               {reachable ? (
-                <Link href={stepUrl(step)} className="group flex min-h-12 flex-col justify-center">
+                <StepLink step={step} className="group flex min-h-12 flex-col justify-center">
                   {title}
                   {value}
-                </Link>
+                </StepLink>
               ) : (
                 <div
                   className={cn(
