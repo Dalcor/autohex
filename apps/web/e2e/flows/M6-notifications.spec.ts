@@ -33,7 +33,10 @@ test.describe('M6 Сповіщення', () => {
     page,
     readMail,
   }, testInfo) => {
-    await walkToReview(page, { email: 'olena@gmail.com' });
+    await walkToReview(page, {
+      email: 'olena@gmail.com',
+      services: [/Заміна передніх гальмівних колодок/, /Заміна моторної оливи/],
+    });
     await primary(page, 'Підтвердити запис').click();
     await expect(page.getByTestId('booking-number')).toHaveText('AH-1');
 

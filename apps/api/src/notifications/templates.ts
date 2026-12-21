@@ -66,13 +66,14 @@ function servicePrice(s: BookingMail['services'][number]): string {
   return s.priceUah === 0 ? 'безкоштовно' : formatUAH(s.priceUah, { from: s.priceType === 'FROM' });
 }
 
-function total(b: BookingMail): string {
+function totalPrice(b: BookingMail): string {
   const sum = b.services.reduce((acc, s) => acc + s.priceUah, 0);
-  const price =
-    sum === 0
-      ? 'безкоштовно'
-      : formatUAH(sum, { from: b.services.some((s) => s.priceType === 'FROM') });
-  return `${price}, близько ${formatDuration(b.estimatedMin)}`;
+  if (sum === 0) return 'безкоштовно';
+  return formatUAH(sum, { from: b.services.some((s) => s.priceType === 'FROM') });
+}
+
+function total(b: BookingMail): string {
+  return `${totalPrice(b)}, близько ${formatDuration(b.estimatedMin)}`;
 }
 
 function car(b: BookingMail): string {
@@ -117,7 +118,8 @@ function servicesHtml(b: BookingMail): string {
   return (
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:16px 0 0">${items}` +
     `<tr><td style="padding:8px 16px 0 0;border-top:1px solid ${C.line};font-weight:600">Разом</td>` +
-    `<td style="padding:8px 0 0;border-top:1px solid ${C.line};text-align:right;font-weight:600">${escapeHtml(total(b))}</td></tr></table>`
+    `<td style="padding:8px 0 0;border-top:1px solid ${C.line};text-align:right;font-weight:600;white-space:nowrap">${escapeHtml(totalPrice(b))}</td></tr></table>` +
+    `<p style="margin:8px 0 0;color:${C.muted}">Робота займе близько ${escapeHtml(formatDuration(b.estimatedMin))}.</p>`
   );
 }
 
@@ -129,7 +131,12 @@ function button(href: string, label: string): string {
 }
 
 function link(href: string, label: string): string {
-  return `<a href="${escapeHtml(href)}" style="color:${C.ink};text-decoration:underline">${escapeHtml(label)}</a>`;
+  return `<a href="${escapeHtml(href)}" style="color:${C.ink};text-decoration:underline;white-space:nowrap">${escapeHtml(label)}</a>`;
+}
+
+/** Номер телефону не розривається між рядками. */
+function nowrap(text: string): string {
+  return `<span style="white-space:nowrap">${escapeHtml(text)}</span>`;
 }
 
 function layout(title: string, body: string): string {
@@ -207,7 +214,8 @@ export function bookingCreatedCustomer(b: BookingMail, webOrigin: string): MailM
   const route = routeUrl(b.branch.lat, b.branch.lng);
   const detailsUrl = `${webOrigin}/booking/success?token=${encodeURIComponent(b.publicToken)}`;
   const call = 'Адміністратор зателефонує вам протягом 30 хвилин у робочий час для підтвердження.';
-  const change = `Щоб перенести чи скасувати запис, зателефонуйте у філію: ${branchPhone}.`;
+  const changeLead = 'Щоб перенести чи скасувати запис, зателефонуйте у філію:';
+  const change = `${changeLead} ${branchPhone}.`;
 
   const text = [
     `Ви записані в ${b.branch.name}. Номер запису ${b.number}.`,
@@ -242,7 +250,7 @@ export function bookingCreatedCustomer(b: BookingMail, webOrigin: string): MailM
       `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${rowsHtml(rows)}</table>` +
       servicesHtml(b) +
       `<p style="margin:24px 0 0">${escapeHtml(call)}</p>` +
-      `<p style="margin:8px 0 0;color:${C.muted}">${escapeHtml(change)}</p>` +
+      `<p style="margin:8px 0 0;color:${C.muted}">${escapeHtml(changeLead)} ${nowrap(branchPhone)}.</p>` +
       button(detailsUrl, 'Деталі запису'),
   );
   return { to: b.customerEmail, subject, text, html };
