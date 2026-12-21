@@ -3,13 +3,41 @@ import { Phone } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { SiteFooter } from '@/components/site/site-footer';
 import { SiteHeader } from '@/components/site/site-header';
-import { branches, contactPhone } from '@/lib/site';
+import type { BranchList } from '@autohex/contracts';
+import Link from 'next/link';
+import { serverApiFetch } from '@/lib/api-server';
+import { branchDistrict } from '@/lib/branches';
+import { contactPhone } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Політика конфіденційності',
   description:
     'Які дані AutoHex збирає під час запису на ремонт, навіщо, скільки зберігає і як їх видалити.',
 };
+
+/**
+ * Перелік філій з API (GET /branches), а не з коду: коли власник змінить адреси в БД, політика їх підхопить.
+ * API недоступний — посилання на сторінку філій замість переліку, сторінка все одно відкривається.
+ */
+async function BranchesText() {
+  let list: BranchList = [];
+  try {
+    list = await serverApiFetch<BranchList>('/branches', { signal: AbortSignal.timeout(4_000) });
+  } catch {
+    // Текст нижче — запасний варіант; збій уже записав serverApiFetch.
+  }
+  if (list.length) {
+    return <>філії {list.map((b) => `${branchDistrict(b.name)} (${b.address})`).join(', ')}</>;
+  }
+  return (
+    <>
+      філії, адреси яких —{' '}
+      <Link href="/branches" className="underline underline-offset-4">
+        на сторінці «Філії»
+      </Link>
+    </>
+  );
+}
 
 const sections: { id: string; title: string; body: ReactNode }[] = [
   {
@@ -18,8 +46,7 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          Мережа автосервісів AutoHex у Києві: філії{' '}
-          {branches.map((b) => `${b.name} (${b.address})`).join(', ')}. Дані, які ви лишаєте під час
+          Мережа автосервісів AutoHex у Києві: <BranchesText />. Дані, які ви лишаєте під час
           запису, бачать адміністратори й майстри філії, яку ви обрали.
         </p>
       </>

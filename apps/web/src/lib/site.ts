@@ -1,21 +1,13 @@
 /**
- * Демо-«зараз» для всіх статусів і слотів дизайн-проби: середа, 13 січня 2027, 10:00 (Київ).
- * Статуси філій і найближчий вільний час узгоджені саме з цим моментом.
- */
-export const DEMO_NOW = '2027-01-13T10:00:00+02:00';
-
-/**
  * Контент дизайн-проби. Значення дзеркалять сид із docs/spec.md. Адреси й телефони — демо (D-014).
- * Філії на головній, у підвалі й на /branches — з API (M2); «Популярні послуги» і /services — з GET /services (M1).
- * popularServices лишився для цін у герої і «Запису за хвилину» до M3/M9 (D-106).
+ * Філії, вільний час і швидкий запис — з API (M2, M3); «Популярні послуги» і /services — з GET /services (M1).
+ * popularServices лишився лише для двох цін у тексті героя до M9 (D-106).
  */
 export const contactPhone = { display: '044 334 12 90', href: 'tel:+380443341290' };
 
 export type PopularService = {
   slug: string;
   name: string;
-  /** Коротка назва для кнопок вибору в швидкому записі. */
-  short: string;
   priceUah: number;
   from?: boolean;
   durationMin: number;
@@ -23,58 +15,17 @@ export type PopularService = {
 
 // prettier-ignore
 export const popularServices: PopularService[] = [
-  { slug: 'oil-change', name: 'Заміна моторної оливи і\u00a0фільтра', short: 'Заміна оливи', priceUah: 450, from: true, durationMin: 30 },
-  { slug: 'brake-pads-front', name: 'Заміна передніх гальмівних колодок', short: 'Гальмівні колодки', priceUah: 700, durationMin: 45 },
-  { slug: 'wheel-alignment-3d', name: 'Розвал-сходження 3D', short: 'Розвал-сходження', priceUah: 900, durationMin: 45 },
-  { slug: 'engine-diagnostics', name: "Комп’ютерна діагностика двигуна", short: 'Діагностика двигуна', priceUah: 600, durationMin: 30 },
-  { slug: 'ac-refill', name: 'Заправка кондиціонера', short: 'Кондиціонер', priceUah: 1200, durationMin: 45 },
-  { slug: 'tire-fitting-r17-r19', name: 'Шиномонтаж комплекту R17–R19', short: 'Шиномонтаж R17–R19', priceUah: 1200, durationMin: 60 },
-];
-
-/**
- * Назви й адреси філій для текстів, що не залежать від часу: швидкий запис (до M3) і /privacy.
- * Статус, графік, телефони й координати — лише з API (GET /branches, M2); ці значення дзеркалять сид.
- */
-export type BranchPreview = { slug: string; name: string; address: string };
-
-export const branches: BranchPreview[] = [
-  { slug: 'obolon', name: 'Оболонь', address: 'просп. Степана Бандери, 15' },
-  { slug: 'pozniaky', name: 'Позняки', address: 'вул. Здолбунівська, 7' },
-  { slug: 'teremky', name: 'Теремки', address: 'просп. Академіка Глушкова, 40' },
+  { slug: 'oil-change', name: 'Заміна моторної оливи і\u00a0фільтра', priceUah: 450, from: true, durationMin: 30 },
+  { slug: 'brake-pads-front', name: 'Заміна передніх гальмівних колодок', priceUah: 700, durationMin: 45 },
+  { slug: 'wheel-alignment-3d', name: 'Розвал-сходження 3D', priceUah: 900, durationMin: 45 },
+  { slug: 'engine-diagnostics', name: "Комп’ютерна діагностика двигуна", priceUah: 600, durationMin: 30 },
+  { slug: 'ac-refill', name: 'Заправка кондиціонера', priceUah: 1200, durationMin: 45 },
+  { slug: 'tire-fitting-r17-r19', name: 'Шиномонтаж комплекту R17–R19', priceUah: 1200, durationMin: 60 },
 ];
 
 export function routeUrl(lat: number, lng: number): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 }
-
-/** Найближчий вільний час по філіях. Після M3 — з GET /branches/:slug/slots. */
-export type NearestSlot = {
-  branchSlug: string;
-  branchName: string;
-  label: string;
-  startsAt: string;
-};
-
-export const nearestSlots: NearestSlot[] = [
-  {
-    branchSlug: 'pozniaky',
-    branchName: 'Позняки',
-    label: 'сьогодні, 12:00',
-    startsAt: '2027-01-13T12:00:00+02:00',
-  },
-  {
-    branchSlug: 'obolon',
-    branchName: 'Оболонь',
-    label: 'сьогодні, 12:30',
-    startsAt: '2027-01-13T12:30:00+02:00',
-  },
-  {
-    branchSlug: 'teremky',
-    branchName: 'Теремки',
-    label: 'сьогодні, 14:00',
-    startsAt: '2027-01-13T14:00:00+02:00',
-  },
-];
 
 /** Симптоми → запис на безкоштовний огляд з підставленим описом проблеми (параметр symptom). */
 export const symptoms = [
