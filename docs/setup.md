@@ -47,3 +47,43 @@ Start: `npm run start -w @autohex/api`, Health Check Path: `/health`, Node 24. E
 Build Command `cd ../.. && npm run build -w @autohex/contracts && npm run build -w @autohex/web`. Env: `API_URL`, `NEXT_PUBLIC_*`.
 
 **GitHub.** Захист гілки `master`: обов’язковий зелений CI, PR-рев’ю. Агенти не пушать у `master`.
+
+## Зображення через Gemini API
+
+Два способи, обробка спільна. Місця, розміри й промпти — [image-prompts.md](image-prompts.md).
+
+### Ключ (лише особистий акаунт)
+
+1. Увійди в **Google AI Studio** (aistudio.google.com) **особистим** Google-акаунтом.
+2. _Get API key_ → _Create API key_ → обери або створи окремий Google Cloud проєкт, напр. `autohex-images`.
+3. **Ліміт витрат.** Генерація зображень платна. У Google Cloud Console цього проєкту: _Billing_ → _Budgets & alerts_ →
+   _Create budget_ на невелику суму (напр. 5 $) зі сповіщеннями на 50/90/100 %. Додатково можна обмежити квоту запитів
+   до Generative Language API (_APIs & Services_ → _Quotas_). Бюджет лише сповіщає, квота — зупиняє.
+4. Ключ зберігай у менеджері паролів. **Ніколи** не вставляй його в код, коміти, issue чи чат з агентами.
+
+### Передати ключ скрипту
+
+Скрипт читає ключ лише зі змінної оточення `GEMINI_API_KEY` і нікуди його не друкує.
+
+```sh
+# з менеджера паролів (1Password CLI як приклад)
+GEMINI_API_KEY="$(op read op://Personal/Gemini/credential)" npm run images:generate -- --only hero-workshop
+
+# або з локального файлу .env у корені (він у .gitignore; шаблон — .env.example)
+npx tsx --env-file=.env scripts/generate-images.ts --only hero-workshop
+```
+
+Модель за замовчуванням — `gemini-nano-banana-3` (Nano Banana 3, перевірено за документацією Gemini API 2026-12-21).
+Якщо Google перейменує модель — задай `GEMINI_IMAGE_MODEL`, код міняти не треба. Розмір — `GEMINI_IMAGE_SIZE` (`1K`/`2K`/`4K`, за замовчуванням `2K`).
+
+### Запуск
+
+| Крок               | Через API                                                                                                | Вручну                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 1. Перевірити план | `npm run images:generate -- --dry-run` (без ключа і без запитів)                                         | —                                                                                                       |
+| 2. Згенерувати     | `npm run images:generate` або `-- --only <slot>`; 3 варіанти на слот у `assets/images/raw/<slot>/`       | Застосунок Gemini: префікс + сцена з image-prompts.md; файли `assets/images/raw/<slot>/<slot>-v1.png` … |
+| 3. Обрати          | `assets/images/selection.json`: `{ "<slot>": "<slot>-v2.png" }`                                          | те саме                                                                                                 |
+| 4. Обробити        | `npm run images:process` (або `-- --only <slot>`) → WebP потрібних розмірів у `apps/web/public/images/…` | те саме                                                                                                 |
+| 5. Перевірити      | `npm run e2e -- e2e/design-probe.spec.ts`, переглянути скріншоти, закомітити WebP і `selection.json`     | те саме                                                                                                 |
+
+Сирі варіанти (`assets/images/raw/`) у git не потрапляють — лише оброблені WebP і `selection.json`.
