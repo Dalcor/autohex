@@ -66,8 +66,9 @@ describe('квері списку заявок', () => {
 });
 
 describe('тіла змін заявки', () => {
-  it('у статус «Нова» повернути не можна; порожня причина → без причини', () => {
-    expect(changeBookingStatusSchema.safeParse({ status: 'NEW' }).success).toBe(false);
+  it('«Нова» проходить схему (409 дає перевірка переходу); порожня причина → без причини', () => {
+    expect(changeBookingStatusSchema.safeParse({ status: 'NEW' }).success).toBe(true);
+    expect(canChangeStatus('CONFIRMED', 'NEW')).toBe(false);
     expect(changeBookingStatusSchema.parse({ status: 'CANCELLED', note: '  ' })).toEqual({
       status: 'CANCELLED',
     });

@@ -140,7 +140,9 @@ describe('M5 Адмінка: заявки (API)', () => {
       car: 'Toyota Corolla 2016',
       servicesSummary: 'Заміна моторної оливи і масляного фільтра +1',
       estimatedUah: 1150,
+      estimateFrom: true,
     });
+    expect(res.items[1]?.estimateFrom).toBe(false);
     expect(res.counts).toEqual({ NEW: 2, CONFIRMED: 1, IN_PROGRESS: 0, DONE: 0, CANCELLED: 0 });
   });
 
@@ -177,6 +179,9 @@ describe('M5 Адмінка: заявки (API)', () => {
       'Олена',
     ]);
     expect((await list('?q=%25%25')).total).toBe(0);
+    // `_` і `%` — звичайні символи, не шаблони LIKE.
+    expect((await list(`?q=${encodeURIComponent('Ол_на')}`)).total).toBe(0);
+    expect((await list(`?q=${encodeURIComponent('О%а')}`)).total).toBe(0);
   });
 
   it('пошук: 3 цифри — лише номер, не телефон; дуже довге число не ламає запит', () => {
@@ -290,7 +295,10 @@ describe('M5 Адмінка: заявки (API)', () => {
     expect(again.status).toBe(409);
     expect(again.body.message).toBe('Заявка вже має статус „Підтверджена“. Оновіть сторінку.');
     const back = await patch(`/admin/bookings/${b.id}/status`, { status: 'NEW' });
-    expect(back.status).toBe(400);
+    expect(back.status).toBe(409);
+    expect(back.body.message).toBe(
+      'Заявку зі статусом „Підтверджена“ не можна перевести в „Нова“.',
+    );
   });
 
   it('дві одночасні зміни статусу — одна проходить, друга 409; в історії один запис', async () => {
@@ -364,12 +372,25 @@ describe('M5 Адмінка: заявки (API)', () => {
     expect(final.body.message).toBe('Виконану чи скасовану заявку не можна перенести.');
   });
 
-  it('без входу — 401 на всіх маршрутах заявок (AdminGuard M4)', async () => {
+  it('без входу — 401, з сесією клієнта — 403 на всіх маршрутах заявок (AdminGuard M4)', async () => {
     const b = await make();
-    expect((await http().get('/admin/bookings')).status).toBe(401);
-    expect((await http().get(`/admin/bookings/${b.id}`)).status).toBe(401);
-    expect(
-      (await http().patch(`/admin/bookings/${b.id}/status`).send({ status: 'CONFIRMED' })).status,
-    ).toBe(401);
+    const routes = (agent: (r: request.Test) => request.Test) => [
+      agent(http().get('/admin/bookings')),
+      agent(http().get(`/admin/bookings/${b.id}`)),
+      agent(http().patch(`/admin/bookings/${b.id}/status`).send({ status: 'CONFIRMED' })),
+      agent(http().patch(`/admin/bookings/${b.id}`).send({ adminNote: 'x' })),
+    ];
+    for (const res of await Promise.all(routes((r) => r))) expect(res.status).toBe(401);
+
+    const session = await http().post('/__test__/customer-session');
+    expect(session.status).toBe(201);
+    const raw = session.headers['set-cookie'] as unknown;
+    const customer = (Array.isArray(raw) ? (raw as string[]) : [])
+      .find((c) => c.startsWith(`${SESSION_COOKIE}=`))
+      ?.split(';')[0];
+    for (const res of await Promise.all(routes((r) => r.set('cookie', customer ?? ''))))
+      expect(res.status).toBe(403);
+    const card = await prisma.booking.findUniqueOrThrow({ where: { id: b.id } });
+    expect([card.status, card.adminNote]).toEqual(['NEW', null]);
   });
 });

@@ -61,7 +61,6 @@ export const adminBookingMessages = {
   noteSaveFailed: 'Не вдалося зберегти нотатку. Спробуйте ще раз.',
   reasonTooLong: 'Причина — до 500 символів',
   statusChangeFailed: 'Не вдалося змінити статус. Спробуйте ще раз.',
-  status: 'Оберіть статус',
   statusFilter: 'Невідомий статус у фільтрі',
   dateRange: 'Дата «по» має бути не раніше дати «з»',
   date: 'Дата у форматі РРРР-ММ-ДД',
@@ -84,6 +83,13 @@ export function forbiddenTransitionMessage(from: BookingStatus, to: BookingStatu
 /** 409, коли інший адміністратор уже перевів заявку в цей статус. */
 export function sameStatusMessage(status: BookingStatus): string {
   return `Заявка вже має статус „${bookingStatusLabels[status]}“. Оновіть сторінку.`;
+}
+
+/**
+ * Адмінка після 409: заявку вже змінили, картка показує свіжі дані — пояснюємо, що сталося, без «оновіть сторінку».
+ */
+export function changedByOtherMessage(status: BookingStatus): string {
+  return `Інший адміністратор уже змінив статус на «${bookingStatusLabels[status]}». Перевірте і виберіть дію ще раз.`;
 }
 
 /** Тост після зміни статусу: «Статус змінено: Підтверджена». */
@@ -143,6 +149,8 @@ export const adminBookingListItemSchema = z.object({
   /** «Заміна передніх гальмівних колодок +1». */
   servicesSummary: z.string(),
   estimatedUah: z.number().int(),
+  /** Є послуга з ціною «від» — сума показується як «від 1 150 ₴». */
+  estimateFrom: z.boolean(),
   createdAt: z.iso.datetime({ offset: true }),
 });
 export type AdminBookingListItem = z.infer<typeof adminBookingListItemSchema>;
@@ -221,7 +229,8 @@ export const STATUS_NOTE_MAX = 500;
 
 /** Тіло PATCH …/status: новий статус і необов’язкова причина (для скасування). */
 export const changeBookingStatusSchema = z.object({
-  status: bookingStatusSchema.refine((s) => s !== 'NEW', adminBookingMessages.status),
+  /** «Нова» теж приймається схемою: повернення в неї — недозволений перехід, 409 з поясненням (D-516). */
+  status: bookingStatusSchema,
   note: z.preprocess(
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
     z.string().trim().max(STATUS_NOTE_MAX, adminBookingMessages.reasonTooLong).optional(),

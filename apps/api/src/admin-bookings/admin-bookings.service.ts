@@ -62,9 +62,15 @@ export function searchWhere(q: string): Prisma.BookingWhereInput {
     or.push({ customerPhone: { contains: digits } });
   }
   if (/\p{L}/u.test(q)) {
-    or.push({ customerName: { contains: q.trim(), mode: 'insensitive' } });
+    // `%` і `_` у ILIKE — шаблони: «Ол_на» не має знаходити «Олена».
+    or.push({ customerName: { contains: escapeLike(q.trim()), mode: 'insensitive' } });
   }
   return or.length ? { OR: or } : { number: -1 };
+}
+
+/** Екранування шаблонів LIKE (`\\`, `%`, `_`) для Prisma `contains`. */
+export function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, '\\$&');
 }
 
 /** «Toyota Corolla 2016». */
@@ -165,7 +171,7 @@ export class AdminBookingsService {
           estimatedUah: true,
           branch: { select: { slug: true, name: true } },
           services: {
-            select: { nameSnapshot: true },
+            select: { nameSnapshot: true, priceType: true },
             orderBy: servicesOrder,
           },
         },
@@ -187,6 +193,7 @@ export class AdminBookingsService {
         car: carLine(r),
         servicesSummary: servicesSummary(r.services.map((s) => s.nameSnapshot)),
         estimatedUah: r.estimatedUah,
+        estimateFrom: r.services.some((s) => s.priceType === 'FROM'),
         createdAt: kyivIso(r.createdAt),
       })),
       total,

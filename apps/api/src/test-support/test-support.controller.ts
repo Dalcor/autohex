@@ -111,23 +111,56 @@ export class TestSupportController {
     @Body(new ZodValidationPipe(testBookingsSchema)) body: z.output<typeof testBookingsSchema>,
   ): Promise<{ created: number }> {
     const branch = await this.prisma.branch.findUniqueOrThrow({ where: { slug: body.branchSlug } });
-    const data = body.startsAt.flatMap((iso, i) =>
-      Array.from({ length: body.count }, (_, j) => ({
-        publicToken: randomBytes(24).toString('base64url'),
-        branchId: branch.id,
-        startsAt: new Date(iso),
-        status: body.status,
-        customerName: 'Тестовий клієнт',
-        // Різні номери, щоб не спрацювала перевірка дубля.
-        customerPhone: `+38050${String(i * 10 + j).padStart(7, '0')}`,
-        carMake: 'Skoda',
-        carModel: 'Octavia',
-        estimatedUah: 0,
-        estimatedMin: 30,
-        consentAt: new Date(),
-      })),
-    );
-    const { count } = await this.prisma.booking.createMany({ data });
+    // Справжня послуга з прайсу: на скріншотах адмінки (M5) — реальні назви й суми, а не «0 ₴».
+    const services = await this.prisma.service.findMany({
+      where: { slug: { in: TEST_BOOKING_SERVICES } },
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        priceUah: true,
+        priceType: true,
+        durationMin: true,
+      },
+    });
+    let n = 0;
+    for (const [i, iso] of body.startsAt.entries()) {
+      for (let j = 0; j < body.count; j++) {
+        const k = n++;
+        const person = TEST_PEOPLE[k % TEST_PEOPLE.length] ?? TEST_PEOPLE[0];
+        const service = services.find(
+          (s) => s.slug === TEST_BOOKING_SERVICES[k % TEST_BOOKING_SERVICES.length],
+        );
+        await this.prisma.booking.create({
+          data: {
+            publicToken: randomBytes(24).toString('base64url'),
+            branchId: branch.id,
+            startsAt: new Date(iso),
+            status: body.status,
+            customerName: person.name,
+            // Різні номери, щоб не спрацювала перевірка дубля.
+            customerPhone: `+38050${String(i * 10 + j).padStart(7, '0')}`,
+            carMake: person.make,
+            carModel: person.model,
+            carYear: person.year,
+            estimatedUah: service?.priceUah ?? 0,
+            estimatedMin: service?.durationMin ?? 30,
+            consentAt: new Date(),
+            ...(service && {
+              services: {
+                create: {
+                  serviceId: service.id,
+                  nameSnapshot: service.name,
+                  priceSnapshot: service.priceUah,
+                  priceType: service.priceType,
+                },
+              },
+            }),
+          },
+        });
+      }
+    }
+    const count = n;
     return { created: count };
   }
 
@@ -155,6 +188,24 @@ export class TestSupportController {
     return { user: { id: user.id, name: user.name, email: user.email, role: user.role } };
   }
 }
+
+/** Послуги заявок `POST /__test__/bookings` (по колу). */
+const TEST_BOOKING_SERVICES = [
+  'suspension-diagnostics',
+  'oil-change',
+  'brake-pads-front',
+  'wheel-alignment-3d',
+];
+
+/** Клієнти й авто заявок `POST /__test__/bookings` (по колу) — правдоподібні дані для скріншотів. */
+const TEST_PEOPLE = [
+  { name: 'Андрій', make: 'Skoda', model: 'Octavia', year: 2017 },
+  { name: 'Марія', make: 'Renault', model: 'Megane', year: 2015 },
+  { name: 'Сергій', make: 'Volkswagen', model: 'Passat', year: 2012 },
+  { name: 'Ірина', make: 'Hyundai', model: 'Tucson', year: 2019 },
+  { name: 'Дмитро', make: 'Toyota', model: 'Camry', year: 2014 },
+  { name: 'Наталія', make: 'Kia', model: 'Sportage', year: 2020 },
+] as const;
 
 /** Тестовий клієнт (роль CUSTOMER) без пароля. Вхід клієнтів з’явиться в M10. */
 export const TEST_CUSTOMER = { email: 'customer@autohex.local', name: 'Олена Тестова' } as const;
