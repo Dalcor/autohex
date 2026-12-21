@@ -8,7 +8,12 @@ import { LinkCard } from '@/components/ui/link-card';
 import { Logo, LogoMark } from '@/components/ui/logo';
 import { TextField } from '@/components/ui/text-field';
 import { formatUAH } from '@/lib/format';
+import { ApiHealthDemo } from './api-health-demo';
+import { FormDemo } from './form-demo';
 import { StatesDemo } from './states-demo';
+import { Badge } from '@/components/ui/badge';
+import { Icon } from '@/components/ui/icon';
+import { CalendarClock, Car, MapPin, Phone, Wrench } from 'lucide-react';
 
 export const metadata: Metadata = { title: 'Дизайн-система', robots: { index: false } };
 
@@ -110,6 +115,48 @@ export default function DesignSystemPage() {
             <TextField label="Модель" defaultValue="" error="Вкажіть модель авто" />
             <TextField label="Держномер" optional placeholder="AA 1234 BB" />
           </div>
+          <FormDemo />
+        </Section>
+
+        <Section title="Статуси заявок">
+          <ul className="flex flex-wrap gap-4">
+            <li>
+              <Badge tone="accent">Нова</Badge>
+            </li>
+            <li>
+              <Badge tone="dark">Підтверджена</Badge>
+            </li>
+            <li>
+              <Badge tone="info">В роботі</Badge>
+            </li>
+            <li>
+              <Badge tone="success">Виконана</Badge>
+            </li>
+            <li>
+              <Badge tone="muted">Скасована</Badge>
+            </li>
+          </ul>
+        </Section>
+
+        <Section title="Іконки">
+          <p className="text-ink-muted">Набір lucide-react, лінія 2 px. Розміри 16, 20 і 24.</p>
+          <ul className="flex flex-wrap items-center gap-6">
+            <li className="flex items-center gap-1">
+              <Icon icon={Wrench} size="sm" /> Послуга
+            </li>
+            <li className="flex items-center gap-1">
+              <Icon icon={MapPin} /> Філія
+            </li>
+            <li className="flex items-center gap-1">
+              <Icon icon={CalendarClock} /> Час
+            </li>
+            <li className="flex items-center gap-1">
+              <Icon icon={Car} size="lg" /> Авто
+            </li>
+            <li className="flex items-center gap-1">
+              <Icon icon={Phone} size="lg" label="Телефон" />
+            </li>
+          </ul>
         </Section>
 
         <Section title="Блоки і рядки-посилання">
@@ -138,6 +185,20 @@ export default function DesignSystemPage() {
 
         <Section title="Стани">
           <StatesDemo />
+        </Section>
+
+        <Section title="Дані з API">
+          <p className="max-w-[68ch] text-ink-muted">
+            Живий запит GET /api/health: скелетон під час завантаження, інлайн-помилка з повтором,
+            якщо сервер не відповів.
+          </p>
+          <ApiHealthDemo />
+          <Link
+            href="/design-system/error-preview"
+            className="flex min-h-12 items-center self-start font-semibold underline underline-offset-4"
+          >
+            Як виглядає сторінка, що не завантажилась
+          </Link>
         </Section>
 
         <Section title="Навігація">
