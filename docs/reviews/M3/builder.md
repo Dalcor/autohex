@@ -6,7 +6,8 @@
 
 - `npm run check` — зелений: contracts 17, api 71 (нових 26: `slots.test.ts` 7, `bookings.test.ts` 17, `ics.test.ts` 2), web 60, scripts 4.
 - `npm run build` — зелений (`/booking`, `/booking/success` — клієнтські з `Suspense`; `/privacy` тепер динамічна, бере філії з API).
-- `npm run e2e` (`WEB_PORT=3103 API_PORT=4103 TEST_DATABASE_URL=…/autohex_m3_test`) — див. фінальні цифри в кінці звіту.
+- `npm run e2e` (`WEB_PORT=3103 API_PORT=4103 TEST_DATABASE_URL=…/autohex_m3_test`) — **273 пройдено, 9 пропущено** (мобільне меню на desktop,
+  десктопна шапка на mobile, фікстура `adminPage` до M4), 0 впало.
 - `prettier --check .` — зелений.
 
 ## Що зроблено
