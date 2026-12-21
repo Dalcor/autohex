@@ -269,6 +269,7 @@ export function StepTime({ onNext, onBack }: StepProps) {
   const free = current?.slots.filter((s) => s.available) ?? [];
   const nextDate = selectedDay ? nextDateWithSlots(days, selectedDay) : null;
   const inStrip = days.slice(0, DAY_STRIP_DAYS);
+  const noneFree = query.isSuccess && !days.some(hasFree);
   const selectedT = startsAt ? new Date(startsAt).getTime() : null;
 
   const selectDay = (date: string) => {
@@ -331,16 +332,19 @@ export function StepTime({ onNext, onBack }: StepProps) {
       ) : (
         <div className="flex flex-col gap-6">
           <DayStrip days={inStrip} selected={selectedDay} onSelect={selectDay} />
-          <div>
-            <Button
-              variant="secondary"
-              aria-expanded={showCalendar}
-              onClick={() => setShowCalendar((v) => !v)}
-            >
-              {showCalendar ? 'Сховати календар' : 'Інші дати'}
-            </Button>
-          </div>
-          {showCalendar && (
+          {/* Вільного часу немає на всі 30 днів — інші дати нічого не дадуть, лишається телефон нижче. */}
+          {!noneFree && (
+            <div>
+              <Button
+                variant="secondary"
+                aria-expanded={showCalendar}
+                onClick={() => setShowCalendar((v) => !v)}
+              >
+                {showCalendar ? 'Сховати календар' : 'Інші дати'}
+              </Button>
+            </div>
+          )}
+          {showCalendar && !noneFree && (
             <OtherDates
               days={days}
               selected={selectedDay}
@@ -431,7 +435,7 @@ export function StepTime({ onNext, onBack }: StepProps) {
         }
         error={error}
         onBack={onBack}
-        primaryDisabled={query.isError}
+        primaryDisabled={query.isError || noneFree}
         onPrimary={() => (startsAt ? onNext() : setError('Оберіть час приїзду.'))}
       />
     </>
