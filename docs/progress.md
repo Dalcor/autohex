@@ -60,6 +60,7 @@ Stop-хук `.claude/hooks/stop-guard.sh` читає **лише** таблицю
 - 2026-12-22 M6 коло 2: design-reviewer — ПРИЙНЯТО (дрібні: Outlook padding, tel: дрібний) → e2e-tester.
 - 2026-12-22 M5 коло 2: builder виправив (таб «Заявки» повернуто за spec, H1 lg:sr-only; D-515…D-524; e2e 350/0/12) → design-reviewer, коло 2.
 - 2026-12-22 M5 коло 2: design-reviewer — ПРИЙНЯТО (3 дрібні) → e2e-tester.
+- 2026-12-22 M3 коло 2b: builder закрив дрібниці (e2e 330/0/12) → e2e-tester.
 
 ## Затверджені модулі (Stop-хук їх не враховує, поки вони не в «Модулі в роботі»)
 
