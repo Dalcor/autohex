@@ -36,9 +36,13 @@ esbuild не емітить метадані декораторів, і DI NestJ
 
 `API_URL` для `next start` треба задати **під час `next build`**: rewrite фіксується в збірці.
 
+Порти локально задаються **лише в команді**, не в `apps/api/.env` і `apps/web/.env.local`: змінні з команди
+перемагають файли, а `API_PORT` перемагає і `PORT`, і `API_URL` (D-041). `npm run dev` запускає API і web паралельно.
+
 ### Паралельні модулі в окремих worktree (D-030)
 
-Кожен модуль — свій worktree, свої порти `31NN`/`41NN` і своя база `autohex_<id>` в одному Postgres з docker compose:
+Кожен модуль — свій worktree, свої порти `31NN`/`41NN` і своя база `autohex_<id>` в одному Postgres з docker compose
+(перевірено 2026-12-21: з `PORT=4000` і `API_URL=http://localhost:4000` в оточенні API все одно слухає `API_PORT`, а web проксіює туди):
 
 ```sh
 docker exec autohex-step1-postgres-1 createdb -U autohex autohex_m1   # dev-база модуля
@@ -82,6 +86,9 @@ WEB_PORT=3101 API_PORT=4101 TEST_DATABASE_URL=postgresql://autohex:autohex@local
 Build: `npm ci && npm run build -w @autohex/contracts && npm run build -w @autohex/api && npm run db:deploy -w @autohex/api`,
 Start: `npm run start -w @autohex/api`, Health Check Path: `/health`, Node 24. Env — з таблиці вище (`*_PROVIDER`, `DATABASE_URL`, `SESSION_SECRET`, `WEB_ORIGIN`, `TRUST_PROXY_HOPS=2`). `NODE_ENV=production` — тестових маршрутів `/__test__` тоді немає.
 Безкоштовний план Render «засинає» — перший запит після простою ~30–50 с (див. питання власнику).
+
+**Перед запуском сайту:** юрист перевіряє `/privacy` (`apps/web/src/app/privacy/page.tsx`), після цього власник прибирає
+примітку «Шаблон документа: потребує перевірки юристом» і оновлює дату редакції.
 
 **Web → Vercel.** Import Project → Root Directory `apps/web`, Framework Next.js, Install Command `cd ../.. && npm ci`,
 Build Command `cd ../.. && npm run build -w @autohex/contracts && npm run build -w @autohex/web`. Env: `API_URL` (потрібен уже під час збірки — rewrite `/api/*`), `NEXT_PUBLIC_*`.

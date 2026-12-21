@@ -4,7 +4,7 @@
 
 ## Перевірки
 
-- `npm run check` — зелений: contracts 4, api 18, web 30, scripts 4 тестів.
+- `npm run check` — зелений: contracts 3, api 18, web 30, scripts 4 тестів.
 - `npm run build` — зелений (contracts, api, web; `/design-system/error-preview` — динамічна, решта статичні).
 - `npm run e2e` (`WEB_PORT=3100 API_PORT=4100 TEST_DATABASE_URL=…/autohex_m0_test`) — 54 пройдено, 2 пропущено
   (тести мобільного меню на desktop-проєкті — меню там немає).
@@ -92,3 +92,50 @@ D-032 … D-040 у `docs/decisions.md`.
 - Ліміти: `@UseGuards(RateLimitGuard) @RateLimit({ name, limit, windowMs, key: byIp }, { …, key: byBodyPhone() })`.
 - Час — лише `Clock.now()`. Сід — `apps/api/src/seed/seed.ts` (ідемпотентно, бо викликається і з `/__test__/reset`).
 - Блок даних у web — `useQuery` + `apiFetch` + `<QueryView skeleton empty isEmpty>`.
+
+## Коло 2
+
+Перевірки: `npm run check` зелений (contracts 3, api 21, web 33, scripts 4), `npm run build` зелений,
+`npm run e2e` (порти 3100/4100, база `autohex_m0_test`) — 54 пройдено, 2 пропущено (мобільне меню на desktop). Скріншоти перезнято.
+
+**reviewer-r1**
+
+1. [важливо] Ізоляція worktree: `PORT` і `API_URL` прибрано з `.env.example` (лишився коментар, що порти задаються в команді);
+   у коді явний `API_PORT` перемагає `PORT` (API, `main.ts`) і `API_URL` (web, `apps/web/src/lib/api-url.ts`, тест `api-url.test.ts`).
+   Перевірено на ділі командою з setup.md з `PORT=4000 API_URL=http://localhost:4000` в оточенні: API слухає 4100, `/api/health`
+   через web 3100 відповідає з 4100 (на 4000 нічого не слухало). Знайдено і виправлено ще одну ваду: `npm run dev --workspaces`
+   запускав API і web послідовно, тож web не стартував; тепер паралельно (D-041).
+2. [важливо] AC-M0-02: перевірка «від 450 ₴» у першому екрані — `apps/web/e2e/design-probe.spec.ts:25`.
+3. Ключ телефону для ліміту: `phoneKey` — лише цифри з кодом країни (`+380…`, `380…`, `0…` → один ключ); тест у `rate-limit.test.ts`.
+   `uaPhoneSchema` не підходить як є: вона відхиляє `0671…`, а ключ потрібен і для таких номерів.
+4. `RateLimitStore.sweep` раз на 500 записів прибирає ключі без свіжих міток; тест у `rate-limit.test.ts`.
+5. Адреса API — одна функція `resolveApiUrl` для `next.config.ts`, `serverApiFetch` і e2e-фікстур; імпорти з contracts об’єднано.
+6. `NEXT_PUBLIC_API_URL` прибрано з `apps/web/.env.example`.
+7. `Checkbox` використовує `describedById`.
+8. Нові компоненти (`field-parts`, `InlineError`, `PageNotice`) беруть іконки через `Icon`; у JSDoc `Icon` пояснено, що код прийнятої
+   дизайн-проби імпортує lucide напряму і його не переписуємо.
+9. 413 (`entity.too.large`) → окремий текст `apiMessages.tooLarge`; тест у `errors.test.ts`.
+10. `seed.ts`, `reset-test.ts` — повідомлення про успіх через `process.stdout.write`.
+
+**design-r1**
+
+1. [важливо] Жовту смугу `border-l-8 border-accent` з `PageNotice` прибрано.
+2. [важливо] Зміст /privacy видно на всіх ширинах (на мобільному — список під приміткою з підписом «Зміст», рядки 48 px; на десктопі
+   sticky, як було); e2e перевіряє видимість змісту — `M0-pages.spec.ts`.
+3. Посилання під підписом прапорця — новий слот `Checkbox.after` з відступом 40 px (24 прапорець + 16 gap), помилка вирівняна так само.
+4. Плейсхолдери `TextField`/`Textarea` — `text-ink-muted` (контраст 6.9:1 на surface).
+5. Сторінка помилки: «Сервер не відповів. Спробуйте ще раз за хвилину або запишіться телефоном.» `apiMessages.internal` в API не міняв:
+   текст «Щось пішло не так. Спробуйте ще раз за хвилину.» для `INTERNAL` прямо задано spec 0.2.
+6. `QueryView` отримав проп `errorMessage` для тексту з контекстом («Не вдалося завантажити ціни…»). Типовий текст «Не вдалося
+   завантажити дані. Спробуйте ще раз.» і кнопку «Спробувати ще раз» лишив: це дослівна вимога AC-M0-03, F-07 у M1 перевіряє саме його.
+7. «Рік випуску» на вітрині — без помилки (необов’язкове порожнє поле); помилку показує обов’язкова «Марка»: «Оберіть марку авто».
+8. Вітрина: порядок полів як у майстрі M3 — марка, модель, рік, держномер, коментар, згода.
+9. /privacy: h2 24/32, текст 18/20 (`lg:text-[2rem]`, `lg:text-xl`).
+10. Тексти про cookie виправлено.
+11. `body` — flex-колонка, `main` у `PageNotice` — `flex-1`: підвал на коротких сторінках дотягнуто до низу. У `main` вітрини й /privacy
+    додано `w-full` (у flex-колонці `mx-auto` інакше стискав би ширину).
+12. Примітку «Шаблон документа…» лишено (вимога spec M0); у `docs/setup.md` у розділі деплою додано нагадування: після перевірки
+    юристом власник прибирає примітку.
+
+Додатково: у `vitest.setup.ts` додано `cleanup` після кожного тесту (без globals Testing Library не чистила DOM між тестами).
+Рішення — D-041.
