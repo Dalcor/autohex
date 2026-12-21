@@ -7,8 +7,10 @@ import { AnchorTabs, useAnchorSpy } from '@/components/ui/anchor-tabs';
 import { Button } from '@/components/ui/button';
 import { QueryView } from '@/components/ui/query-view';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/cn';
 import { formatDuration, formatServicePrice } from '@/lib/format';
 import { bookingUrl } from '@/lib/site';
+import { PRICE_NOTE } from './price-note';
 import { ServicesEmpty } from './services-empty';
 import { useServices } from './use-services';
 
@@ -16,26 +18,42 @@ import { useServices } from './use-services';
 const sectionId = (slug: string) => slug;
 
 /**
- * Рядок прайсу: назва з описом, тривалість, ціна, кнопка «Записатися».
- * Рядок — не кнопка: клікабельна лише кнопка (docs/spec.md, M1, UI).
- * 360: назва | ціна / тривалість | кнопка. ≥1024: назва — тривалість — ціна — кнопка в одну лінію.
+ * Сітка рядка прайсу — спільна для рядка і скелетона (docs/spec.md, M1: «назва — ціна — тривалість»).
+ * 360: назва | ціна, опис на всю ширину, ≈ тривалість | «Записатися».
+ * ≥1024: назва з описом (6 колонок) — ціна — тривалість — кнопка в одну лінію.
  */
+const ROW =
+  'grid grid-cols-[1fr_auto] items-start gap-x-4 gap-y-2 border-b border-line py-4 lg:grid-cols-12 lg:gap-x-6 lg:gap-y-1';
+const CELL = {
+  name: 'col-start-1 row-start-1 min-w-0 lg:col-span-6',
+  description: 'col-span-2 row-start-2 lg:col-span-6 lg:col-start-1',
+  price:
+    'col-start-2 row-start-1 justify-self-end text-right lg:col-span-2 lg:col-start-7 lg:row-span-2 lg:self-center',
+  duration:
+    'col-start-1 self-center lg:col-span-2 lg:col-start-9 lg:row-span-2 lg:row-start-1 lg:justify-self-end lg:text-right',
+  action:
+    'col-start-2 self-center justify-self-end lg:col-span-2 lg:col-start-11 lg:row-span-2 lg:row-start-1',
+} as const;
+
+/** Рядок прайсу. Рядок — не кнопка: клікабельна лише «Записатися» (docs/spec.md, M1, UI). */
 function ServiceRow({ service }: { service: Service }) {
+  // Без опису тривалість і кнопка піднімаються в другий ряд, щоб не лишалось порожнього.
+  const lastRow = service.description ? 'row-start-3' : 'row-start-2';
   return (
-    <li className="grid grid-cols-[1fr_auto] items-start gap-x-4 gap-y-2 border-b border-line py-4 lg:grid-cols-12 lg:items-center lg:gap-6">
-      <div className="flex min-w-0 flex-col gap-1 lg:col-span-6">
-        <h3 className="text-lg leading-snug font-semibold">{service.name}</h3>
-        {service.description && (
-          <p className="max-w-[68ch] text-sm text-ink-muted">{service.description}</p>
-        )}
-      </div>
-      <p className="text-right text-lg font-semibold whitespace-nowrap tabular lg:order-3 lg:col-span-2">
+    <li className={ROW}>
+      <h3 className={cn(CELL.name, 'text-lg leading-snug font-semibold')}>{service.name}</h3>
+      <p className={cn(CELL.price, 'text-lg font-semibold whitespace-nowrap tabular')}>
         {formatServicePrice(service)}
       </p>
-      <p className="self-center text-ink-muted lg:order-2 lg:col-span-2 lg:text-right">
+      {service.description && (
+        <p className={cn(CELL.description, 'max-w-[68ch] text-sm text-ink-muted')}>
+          {service.description}
+        </p>
+      )}
+      <p className={cn(CELL.duration, lastRow, 'text-ink-muted')}>
         ≈ {formatDuration(service.durationMin)}
       </p>
-      <div className="justify-self-end lg:order-4 lg:col-span-2">
+      <div className={cn(CELL.action, lastRow)}>
         <Button asChild variant="secondary">
           <Link
             href={bookingUrl({ services: [service.slug] })}
@@ -83,17 +101,12 @@ export function ServicesSkeleton() {
             <Skeleton className="h-8 w-40" />
             <ul className="mt-4 border-t border-line">
               {[0, 1, 2, 3].map((r) => (
-                <li
-                  key={r}
-                  className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 border-b border-line py-4 lg:grid-cols-12 lg:items-center lg:gap-6"
-                >
-                  <div className="flex flex-col gap-2 lg:col-span-6">
-                    <Skeleton className="h-6 w-4/5" />
-                    <Skeleton className="h-4 w-full max-w-md" />
-                  </div>
-                  <Skeleton className="h-6 w-20 justify-self-end lg:order-3 lg:col-span-2" />
-                  <Skeleton className="h-5 w-16 self-center lg:order-2 lg:col-span-2 lg:justify-self-end" />
-                  <Skeleton className="h-12 w-32 justify-self-end rounded-md lg:order-4 lg:col-span-2" />
+                <li key={r} className={ROW}>
+                  <Skeleton className={cn(CELL.name, 'h-6 w-4/5')} />
+                  <Skeleton className={cn(CELL.price, 'h-6 w-20')} />
+                  <Skeleton className={cn(CELL.description, 'h-4 w-full max-w-md')} />
+                  <Skeleton className={cn(CELL.duration, 'row-start-3 h-5 w-16')} />
+                  <Skeleton className={cn(CELL.action, 'row-start-3 h-12 w-32 rounded-md')} />
                 </li>
               ))}
             </ul>
@@ -135,6 +148,8 @@ function Catalog({ categories }: { categories: ServiceCategory[] }) {
           <CategorySection key={c.slug} category={c} />
         ))}
       </div>
+      {/* Примітка — лише під цінами: у порожньому стані й помилці цін на екрані немає. */}
+      <p className="mt-8 text-base font-semibold lg:mt-12">{PRICE_NOTE}</p>
     </>
   );
 }

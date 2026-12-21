@@ -1,3 +1,5 @@
+import type { Service } from '@autohex/contracts';
+
 /** Перед «₴» — вузький нерозривний пробіл. */
 const NNBSP = ' ';
 /** Між тисячами — звичайний нерозривний: вузький у пропорційних цифрах Onest майже не видно. */
@@ -20,7 +22,7 @@ export function formatUAH(amount: number, opts: { from?: boolean } = {}): string
  * Ціна послуги з каталогу (AC-M1-01): 0 → «безкоштовно», FROM → «від 450 ₴», FIXED → «1 200 ₴».
  * Тип ціни — з контракту GET /services.
  */
-export function formatServicePrice(s: { priceType: 'FIXED' | 'FROM'; priceUah: number }): string {
+export function formatServicePrice(s: Pick<Service, 'priceType' | 'priceUah'>): string {
   if (s.priceUah === 0) return 'безкоштовно';
   return formatUAH(s.priceUah, { from: s.priceType === 'FROM' });
 }

@@ -177,10 +177,6 @@ export default function HomePage() {
           <div className="mt-6">
             <PopularServices />
           </div>
-          <p className="mt-6 max-w-[68ch] text-sm text-ink-muted">
-            Ціна роботи, запчастини окремо. Гарантія на&nbsp;роботу 6&nbsp;місяців. Якщо знайдемо ще
-            несправність, спершу погодимо ремонт і ціну телефоном.
-          </p>
           <Link
             href="/services"
             className="mt-4 flex min-h-12 items-center font-semibold underline underline-offset-4 lg:hidden"

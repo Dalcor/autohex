@@ -1,5 +1,7 @@
 'use client';
 
+import type { Service, ServicesResponse } from '@autohex/contracts';
+import { PRICE_NOTE } from '@/components/services/price-note';
 import { useServices } from '@/components/services/use-services';
 import { ServicesEmpty } from '@/components/services/services-empty';
 import { LinkCard } from '@/components/ui/link-card';
@@ -28,9 +30,23 @@ function PopularSkeleton() {
   );
 }
 
+/** Скільки послуг показати, якщо жодна не позначена популярною. */
+const FALLBACK_COUNT = 6;
+
+/**
+ * Послуги для блоку: з isPopular, а якщо таких немає — перші за порядком прайсу (D-108),
+ * щоб головна не казала «Послуги оновлюються», коли прайс насправді є.
+ */
+export function pickPopular(data: ServicesResponse): Service[] {
+  const all = data.categories.flatMap((c) => c.services);
+  const popular = all.filter((s) => s.isPopular);
+  return popular.length ? popular : all.slice(0, FALLBACK_COUNT);
+}
+
 /**
  * «Популярні послуги» на головній (AC-M1-05): послуги з isPopular з GET /services.
  * Рядок веде в запис з цією послугою; той самий кеш, що й сторінка /services.
+ * Порожній стан — лише коли каталог порожній.
  */
 export function PopularServices() {
   const query = useServices();
@@ -40,15 +56,13 @@ export function PopularServices() {
         query={query}
         skeleton={<PopularSkeleton />}
         errorMessage="Не вдалося завантажити ціни. Спробуйте ще раз."
-        isEmpty={(d) => !d.categories.some((c) => c.services.some((s) => s.isPopular))}
+        isEmpty={(d) => pickPopular(d).length === 0}
         empty={<ServicesEmpty />}
       >
         {(data) => (
-          <div className={GRID}>
-            {data.categories
-              .flatMap((c) => c.services)
-              .filter((s) => s.isPopular)
-              .map((s) => (
+          <>
+            <div className={GRID}>
+              {pickPopular(data).map((s) => (
                 <LinkCard
                   key={s.slug}
                   href={bookingUrl({ services: [s.slug] })}
@@ -57,7 +71,13 @@ export function PopularServices() {
                   aside={formatServicePrice(s)}
                 />
               ))}
-          </div>
+            </div>
+            {/* Примітка лише під цінами; гарантія і погодження допрацювань — з дизайн-проби головної. */}
+            <p className="mt-6 max-w-[68ch] text-sm text-ink-muted">
+              {PRICE_NOTE} Гарантія на&nbsp;роботу 6&nbsp;місяців. Якщо знайдемо ще несправність,
+              спершу погодимо ремонт і ціну телефоном.
+            </p>
+          </>
         )}
       </QueryView>
     </div>

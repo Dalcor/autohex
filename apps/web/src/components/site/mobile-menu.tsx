@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Dialog } from 'radix-ui';
 import { Menu, Phone, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { mainNav } from './nav';
 
 /** Мобільне меню на весь екран. Escape закриває і повертає фокус на кнопку (AC-M0-06). */
 export function MobileMenu() {
+  const pathname = usePathname();
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
@@ -45,7 +47,8 @@ export function MobileMenu() {
               <Dialog.Close asChild key={item.href}>
                 <Link
                   href={item.href}
-                  className="flex min-h-14 items-center border-b border-line text-xl font-semibold"
+                  aria-current={pathname === item.href ? 'page' : undefined}
+                  className="flex min-h-14 items-center border-b border-line text-xl font-semibold underline-offset-8 aria-[current=page]:underline aria-[current=page]:decoration-2"
                 >
                   {item.label}
                 </Link>

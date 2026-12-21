@@ -35,8 +35,7 @@ export default function ServicesPage() {
           <ServicesCatalog />
         </div>
 
-        <div className="mt-8 flex max-w-3xl flex-col gap-6 lg:mt-12">
-          <p className="text-base font-semibold">Ціни за роботу. Запчастини — за чеком або ваші.</p>
+        <div className="mt-8 max-w-3xl">
           <div className="flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
             <p className="max-w-[48ch] text-ink-muted">
               Не знайшли потрібну роботу або не знаєте, що зламалось? Майстер огляне авто

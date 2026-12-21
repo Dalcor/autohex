@@ -102,6 +102,8 @@ export function useAnchorSpy(ids: string[], stickyRef: RefObject<HTMLElement | n
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('scrollend', unlock);
+    // Браузер міг відновити прокрутку (перезавантаження, «Назад») — активний таб одразу за позицією.
+    update();
     return () => {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('scrollend', unlock);

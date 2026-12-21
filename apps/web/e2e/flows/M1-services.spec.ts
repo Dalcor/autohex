@@ -57,6 +57,8 @@ test.describe('M1 /services — стани', () => {
       'tel:+380443341290',
     );
     await expect(categoryTabs(page)).toHaveCount(0);
+    // Примітка про ціни — лише під цінами.
+    await expect(page.getByText('Ціни за роботу. Запчастини — за чеком або ваші.')).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
     await saveScreenshot(page, testInfo, 'M1', 'services-empty');
   });
@@ -78,6 +80,21 @@ test.describe('M1 /services — стани', () => {
     await page.goto('/services');
     await expect(categorySection(page, 'Кузов і фарбування')).toBeVisible();
     expect(await visibleText(page.locator('body'))).not.toMatch(TECH_WORDS);
+    if (testInfo.project.name === 'desktop') {
+      const nav = page.getByRole('navigation', { name: 'Основна навігація' });
+      await expect(nav.getByRole('link', { name: 'Послуги і ціни' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      await expect(nav.getByRole('link', { name: 'Філії' })).not.toHaveAttribute('aria-current');
+    }
+    // 360: опис послуги на всю ширину рядка, а не колонкою під назвою (design-r1 №1).
+    const row = categorySection(page, 'Кузов і фарбування').getByRole('listitem').first();
+    const rowBox = (await row.boundingBox())!;
+    const descBox = (await row.locator('p.text-ink-muted').first().boundingBox())!;
+    if (testInfo.project.name === 'mobile') {
+      expect(descBox.width).toBeGreaterThan(rowBox.width * 0.85);
+    }
     await page.evaluate(() => document.fonts.ready);
     await saveScreenshot(page, testInfo, 'M1', 'services');
     await saveScreenshot(page, testInfo, 'M1', 'services-first-screen', { fullPage: false });
@@ -148,6 +165,8 @@ test.describe('M1 головна — стани блоку «Популярні 
     page.locator('section', { has: page.getByRole('heading', { name: 'Популярні послуги' }) });
   const shot = async (page: Page, testInfo: Parameters<typeof screenshotPath>[0], name: string) => {
     await page.evaluate(() => document.fonts.ready);
+    // Липка шапка інакше лягає на заголовок секції в знімку елемента (design-r1 №6).
+    await page.addStyleTag({ content: 'header { position: static !important; }' });
     await section(page).scrollIntoViewIfNeeded();
     await section(page).screenshot({
       path: screenshotPath(testInfo, 'M1', name),

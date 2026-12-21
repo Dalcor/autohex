@@ -2,7 +2,7 @@ import type { ServicesResponse } from '@autohex/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PopularServices } from '@/components/home/popular-services';
+import { pickPopular, PopularServices } from '@/components/home/popular-services';
 import { ServicesCatalog } from './services-catalog';
 
 const svc = (
@@ -62,6 +62,10 @@ function renderWith(ui: React.ReactNode) {
 beforeEach(() => {
   // jsdom не вміє прокрутку і matchMedia — підміняємо, щоб перевірити логіку табів.
   Element.prototype.scrollIntoView = vi.fn();
+  // jsdom усім елементам дає нульові координати; розділи ставимо нижче табів, як на сторінці на старті.
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return DOMRect.fromRect({ y: this.tagName === 'SECTION' ? 2000 : 0, height: 0 });
+  });
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
 });
 
@@ -187,5 +191,30 @@ describe('PopularServices', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Не вдалося завантажити ціни. Спробуйте ще раз.',
     );
+  });
+
+  it('послуги є, але жодна не популярна → перші 6 з прайсу, а не «Послуги оновлюються»', async () => {
+    const plain: ServicesResponse = {
+      categories: catalog.categories.map((c) => ({
+        ...c,
+        services: c.services.map((x) => ({ ...x, isPopular: false })),
+      })),
+    };
+    expect(pickPopular(plain).map((x) => x.slug)).toEqual([
+      'diagnostics-general',
+      'pre-purchase-inspection',
+      'oil-change',
+      'wheel-alignment-3d',
+    ]);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(200, plain)),
+    );
+    renderWith(<PopularServices />);
+    expect(await screen.findAllByRole('link')).toHaveLength(4);
+    expect(screen.queryByText(/Послуги оновлюються/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Ціни за роботу\. Запчастини — за чеком або ваші\./),
+    ).toBeInTheDocument();
   });
 });
