@@ -1,0 +1,29 @@
+{
+  "name": "autohex",
+  "private": true,
+  "description": "AutoHex — сайт і адмінка автосервісу. Монорепозиторій: apps/web (Next.js), apps/api (NestJS), packages/contracts (спільні Zod-схеми).",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @autohex/contracts && npm run dev --workspaces --if-present",
+    "build": "npm run build -w @autohex/contracts && npm run build -w @autohex/api && npm run build -w @autohex/web",
+    "typecheck": "npm run build -w @autohex/contracts && npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run build -w @autohex/contracts && npm run test --workspaces --if-present",
+    "e2e": "npm run e2e -w @autohex/web",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3"
+  }
+}
