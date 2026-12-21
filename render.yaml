@@ -6,14 +6,14 @@ services:
   - type: web
     name: autohex-api
     runtime: node
-    # Безкоштовний план засинає після ~15 хв простою (перший запит ~30–50 с). Для запуску — starter.
+    # Безкоштовний план засинає після простою (умови Free — перевірити перед деплоєм, docs/setup.md). Для запуску — starter.
     plan: free
     region: frankfurt
     branch: master
     # Root Directory порожній: збірка йде з кореня монорепо (npm workspaces).
     # --include=dev: з NODE_ENV=production npm пропустив би devDependencies (typescript, prisma, tsx),
     # без яких не зібрати API, не застосувати міграції і не запустити сід адміністратора (D-601).
-    # Міграції — у build, бо preDeployCommand на безкоштовному плані недоступний (D-602).
+    # Міграції — у build: за документацією preDeployCommand на Free недоступний (перевірити, D-602).
     buildCommand: >-
       npm ci --include=dev &&
       npm run build -w @autohex/contracts &&
@@ -64,7 +64,7 @@ services:
 
 databases:
   - name: autohex-db
-    # Безкоштовна база Render діє 30 днів, далі її треба перевести на платний план (D-603).
+    # Безкоштовна база Render тимчасова (за документацією 30 днів, перевірити) — далі платний план (D-603).
     plan: free
     region: frankfurt
     databaseName: autohex
