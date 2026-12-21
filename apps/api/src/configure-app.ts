@@ -5,6 +5,7 @@ import type { AppOptions } from './app.module';
 import { testNowStorage } from './clock/clock';
 import { ApiException } from './common/api-exception';
 import { ApiExceptionFilter } from './common/api-exception.filter';
+import { sameOriginOnly } from './common/same-origin';
 import { toApiError } from './common/to-api-error';
 
 /**
@@ -27,6 +28,10 @@ export function configureApp(app: INestApplication, options: AppOptions): void {
   // Кількість проксі перед API (Render, Vercel), щоб req.ip був IP клієнта для rate limit (D-035).
   const hops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
   if (hops > 0) server.set('trust proxy', hops);
+
+  const webOrigin = resolveWebOrigin();
+  // Змінювальні запити з чужого сайту (CSRF) — 403 ще до розбору тіла (D-403).
+  app.use(sameOriginOnly(webOrigin));
 
   // Власний JSON-парсер: зламаний JSON → ApiError VALIDATION_ERROR, а не HTML-сторінка express.
   const parseJson = express.json({ limit: '100kb' });
@@ -56,6 +61,6 @@ export function configureApp(app: INestApplication, options: AppOptions): void {
   }
 
   app.useGlobalFilters(new ApiExceptionFilter());
-  app.enableCors({ origin: resolveWebOrigin(), credentials: true });
+  app.enableCors({ origin: webOrigin, credentials: true });
   app.enableShutdownHooks();
 }

@@ -21,6 +21,8 @@ function fakePrisma(dbName: string, tables: string[] = []) {
       .mockResolvedValueOnce(tables.map((tablename) => ({ tablename }))),
     $executeRawUnsafe: vi.fn().mockResolvedValue(0),
     $disconnect: vi.fn(),
+    // Сід після скидання створює адміністратора (M4).
+    user: { findUnique: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({}) },
   } satisfies Partial<Record<keyof PrismaService, unknown>>;
 }
 

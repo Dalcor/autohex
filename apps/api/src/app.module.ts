@@ -1,5 +1,6 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AuthModule } from './auth/auth.module';
 import { ClockModule } from './clock/clock';
 import { HealthModule } from './health/health.module';
 import { MailOutboxModule } from './mail/mail-outbox';
@@ -28,6 +29,7 @@ export class AppModule {
         RateLimitModule,
         MailOutboxModule,
         HealthModule,
+        AuthModule,
         ...(options.testSupport ? [TestSupportModule] : []),
       ],
     };

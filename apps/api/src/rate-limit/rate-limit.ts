@@ -92,6 +92,15 @@ export class RateLimitStore {
     }
   }
 
+  /**
+   * Забуває лічильник правила для ключа цього запиту. Напр. успішний вхід обнуляє невдалі спроби
+   * для email+IP, щоб ліміт стримував перебір пароля, а не адміністратора, що часто входить.
+   */
+  forget(rule: RateLimitRule, req: Request): void {
+    const k = rule.key(req);
+    if (k) this.hits.delete(`${rule.name}:${k}`);
+  }
+
   /** Кількість ключів у пам’яті (для тестів). */
   size(): number {
     return this.hits.size;

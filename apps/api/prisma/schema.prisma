@@ -10,3 +10,34 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// ---------- M4. Вхід адміністратора (docs/spec.md, M4) ----------
+
+enum UserRole {
+  ADMIN
+  CUSTOMER
+}
+
+model User {
+  id           String    @id @default(cuid())
+  /// Зберігається в нижньому регістрі (loginSchema нормалізує).
+  email        String    @unique
+  /// scrypt (D-011): `scrypt$N$r$p$сіль$хеш`. null — вхід лише через Google (M10).
+  passwordHash String?
+  name         String
+  role         UserRole  @default(CUSTOMER)
+  createdAt    DateTime  @default(now()) @db.Timestamptz
+  sessions     Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 від токена з cookie ah_session; сирий токен у БД не зберігається.
+  tokenHash String   @unique
+  expiresAt DateTime @db.Timestamptz
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@index([userId])
+}

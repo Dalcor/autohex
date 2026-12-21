@@ -7,10 +7,10 @@ import { PrismaService } from '../src/prisma/prisma.service';
 /**
  * Застосунок для тестів через supertest: той самий AppModule і configureApp, що в main.ts.
  * `controllers` — тестові контролери (напр. ехо-ендпоінт для перевірки валідації).
- * PrismaService можна підмінити, щоб тест не залежав від БД.
+ * PrismaService можна підмінити (напр. `FakePrisma` з test/fake-prisma.ts), щоб тест не залежав від БД.
  */
 export async function makeApp(
-  options: AppOptions & { controllers?: Type[]; prisma?: Partial<PrismaService> } = {
+  options: AppOptions & { controllers?: Type[]; prisma?: object } = {
     testSupport: false,
   },
 ): Promise<INestApplication> {
