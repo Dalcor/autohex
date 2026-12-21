@@ -80,48 +80,160 @@ WEB_PORT=3101 API_PORT=4101 TEST_DATABASE_URL=postgresql://autohex:autohex@local
 
 ## Ключі зовнішніх сервісів
 
-Щоб увімкнути реальний сервіс — постав `*_PROVIDER=real` і заповни ключі. Без ключів при `real` API не стартує з явним повідомленням.
+Зовнішні сервіси підключаються через адаптери `mock | real` (D-017). **Зараз (до M6) жоден адаптер ще не збудований** — змінні
+`*_PROVIDER` і ключі з `.env.example` код поки не читає. Вимоги, які реалізують модулі:
 
-| Змінна                                                            | Де                  | Для чого                                                                                                                                        | Де отримати                                                                                                                                                                                                                                                                                          |
-| ----------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                                    | api                 | PostgreSQL                                                                                                                                      | Локально — docker compose. Прод: Render → New → PostgreSQL → _Internal Database URL_ (або Neon)                                                                                                                                                                                                      |
-| `SESSION_SECRET`                                                  | api                 | підпис службових токенів                                                                                                                        | `openssl rand -base64 48`                                                                                                                                                                                                                                                                            |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`                     | api (лише для сиду) | перший адміністратор (`npm run db:seed`, див. «Перший адміністратор»); у production без них адміністратор не створюється                        | email власника і довгий випадковий пароль (`openssl rand -base64 24`); зміна пароля — новий `ADMIN_PASSWORD` + сід (D-401)                                                                                                                                                                           |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | api                 | вхід через Google (M10)                                                                                                                         | console.cloud.google.com → APIs & Services → OAuth consent screen (External, scopes `openid email profile`) → Credentials → Create OAuth client ID → _Web application_. Authorized redirect URI: `https://<домен-сайту>/api/auth/google/callback` і `http://localhost:3000/api/auth/google/callback` |
-| `RESEND_API_KEY`, `MAIL_FROM`                                     | api                 | листи (M6, M10)                                                                                                                                 | resend.com → Domains → додати домен і DNS-записи (SPF, DKIM) → API Keys → _Sending access_                                                                                                                                                                                                           |
-| `TURBOSMS_TOKEN`, `TURBOSMS_SENDER`                               | api                 | SMS (M11)                                                                                                                                       | turbosms.ua → кабінет → _Розробникам_ → API-токен; альфа-ім’я `AutoHex` реєструється окремо (кілька днів)                                                                                                                                                                                            |
-| `NEXT_PUBLIC_MAP_TILE_URL`                                        | web                 | тайли карти (M7)                                                                                                                                | Прод: maptiler.com → Account → API keys → URL `https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=…` (ключ публічний за природою — обмеж за доменом у кабінеті MapTiler)                                                                                                                   |
-| `API_URL`                                                         | —                   | web (rewrite `/api/*`, `serverApiFetch`): `API_PORT` → `http://localhost:${API_PORT}`, інакше `API_URL`, інакше `http://localhost:4000` (D-041) |
-| `WEB_ORIGIN`                                                      | —                   | API, CORS у production; локально `WEB_PORT` має пріоритет                                                                                       |
-| `NEXT_PUBLIC_SITE_URL`                                            | web                 | канонічні URL, посилання в листах                                                                                                               | домен Vercel або власний                                                                                                                                                                                                                                                                             |
+- **після M6:** `MAIL_PROVIDER=real` надсилає листи через Resend; без `RESEND_API_KEY` API не стартує з повідомленням
+  «MAIL_PROVIDER=real потребує RESEND_API_KEY» (AC-M6-04). `mock` — лише для розробки й тестів;
+- **після M10 / M11:** так само для `AUTH_GOOGLE_PROVIDER` і `SMS_PROVIDER`. Модуль, що додає адаптер, сам додає змінну в `render.yaml`
+  зі значенням `real` і ключами `sync: false`. Mock-вхід через Google у `NODE_ENV=production` має відмовляти на старті (D-607).
+
+**Що потрібно для v1 (M0–M6):**
+
+| Сервіс                 | Потрібен для v1?                                                            | Примітка                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| GitHub, Render, Vercel | так — акаунти власника                                                      | —                                                                                             |
+| PostgreSQL             | так — створює Render Blueprint, `DATABASE_URL` підставляє сам               | —                                                                                             |
+| `SESSION_SECRET`       | так — Render генерує сам (`generateValue`)                                  | —                                                                                             |
+| **Resend** (пошта, M6) | **так**: у production пошта справжня (`MAIL_PROVIDER=real` у `render.yaml`) | після M6 API без `RESEND_API_KEY` не стартує; надсилати клієнтам можна лише з власного домену |
+| Google OAuth (M10)     | ні — версія 1.2                                                             | змінну додасть M10                                                                            |
+| TurboSMS (M11)         | ні — версія 1.2                                                             | змінну додасть M11                                                                            |
+| MapTiler (карта, M7)   | ні — версія 1.1; потрібен до публічного запуску карти                       | публічний сервер OSM — лише для розробки, його правила забороняють продакшн-навантаження      |
+| Gemini API             | ні — лише локальна генерація зображень                                      | —                                                                                             |
+
+**Resend — як отримати ключ (потрібен до злиття M6 у `master`).** resend.com → Sign up → _Domains_ → _Add Domain_ → додати в DNS домену
+записи, які покаже Resend (SPF, DKIM), і дочекатися статусу _Verified_ → _API Keys_ → _Create API Key_, доступ _Sending access_,
+лише цей домен → скопіювати ключ (показується один раз). На Render → `autohex-api` → _Environment_: `RESEND_API_KEY=<ключ>`,
+`MAIL_FROM=AutoHex <no-reply@<домен>>` (`MAIL_PROVIDER=real` уже в `render.yaml`).
+Без підтвердженого домену Resend надсилає лише на email власника акаунта, тож для листів філіям і клієнтам потрібен домен
+(див. «Домен — пізніше»). Ліміти безкоштовного рівня Resend — перевірити на resend.com/pricing перед запуском.
+
+| Змінна                                                            | Де       | Для чого                                                                                                                            | Де отримати                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                    | api      | PostgreSQL                                                                                                                          | Локально — docker compose. Прод: Render Blueprint підставляє з бази `autohex-db` сам                                                                                                                                                                                                                 |
+| `SESSION_SECRET`                                                  | api      | підпис службових токенів                                                                                                            | Render генерує сам; вручну — `openssl rand -base64 48`                                                                                                                                                                                                                                               |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`                     | лише сід | перший адміністратор (`npm run db:seed`, крок 2 «Деплою»); у production без них адміністратор не створюється                        | email власника і довгий випадковий пароль (`openssl rand -base64 24`); в Environment Render не зберігаються; зміна пароля — сід з новим паролем (D-401)                                                                                                                                              |
+| `WEB_ORIGIN`                                                      | api      | CORS і перевірка `Origin` змінювальних запитів у production (D-403); `WEB_PORT` має пріоритет — на Render його не задавати          | адреса сайту на Vercel, напр. `https://autohex.vercel.app` — без слеша в кінці                                                                                                                                                                                                                       |
+| `TRUST_PROXY_HOPS`                                                | api      | rate limit бачить IP клієнта за Render і Vercel (D-035); обмеження — D-608                                                          | у `render.yaml` уже `2`                                                                                                                                                                                                                                                                              |
+| `MAIL_PROVIDER`, `RESEND_API_KEY`, `MAIL_FROM`                    | api      | листи (після M6; M10)                                                                                                               | `real` — у `render.yaml`; ключ — див. «Resend — як отримати ключ» вище                                                                                                                                                                                                                               |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | api      | вхід через Google (після M10)                                                                                                       | console.cloud.google.com → APIs & Services → OAuth consent screen (External, scopes `openid email profile`) → Credentials → Create OAuth client ID → _Web application_. Authorized redirect URI: `https://<домен-сайту>/api/auth/google/callback` і `http://localhost:3000/api/auth/google/callback` |
+| `TURBOSMS_TOKEN`, `TURBOSMS_SENDER`                               | api      | SMS (після M11)                                                                                                                     | turbosms.ua → кабінет → _Розробникам_ → API-токен; альфа-ім’я `AutoHex` реєструється окремо (кілька днів)                                                                                                                                                                                            |
+| `API_URL`                                                         | web      | куди Next проксіює `/api/*` і `serverApiFetch` (D-041); читається під час збірки; на production Vercel без неї збірка падає (D-609) | адреса сервісу `autohex-api` на Render, напр. `https://autohex-api.onrender.com`; `API_PORT` має пріоритет — на Vercel його не задавати                                                                                                                                                              |
+| `NEXT_PUBLIC_SITE_URL`                                            | web      | зарезервована в `.env.example` для канонічних URL; **код її поки не читає** — на Vercel не задавати, доки модуль не почне           | —                                                                                                                                                                                                                                                                                                    |
+| `NEXT_PUBLIC_MAP_TILE_URL`                                        | web      | тайли карти (M7)                                                                                                                    | Прод: maptiler.com → Account → API keys → URL `https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=…` (ключ публічний за природою — обмеж за доменом у кабінеті MapTiler)                                                                                                                   |
 
 ## Деплой (робить власник, агенти лише готують конфіги)
 
-**API → Render.** New → Web Service → репозиторій, Root Directory: порожньо (монорепо),
-Build: `npm ci && npm run build -w @autohex/contracts && npm run build -w @autohex/api && npm run db:deploy -w @autohex/api`,
-Start: `npm run start -w @autohex/api`, Health Check Path: `/health`, Node 24. Env — з таблиці вище (`*_PROVIDER`, `DATABASE_URL`, `SESSION_SECRET`, `WEB_ORIGIN`, `TRUST_PROXY_HOPS=2`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`). `NODE_ENV=production` — тестових маршрутів `/__test__` тоді немає.
-Безкоштовний план Render «засинає» — перший запит після простою ~30–50 с (див. питання власнику).
+Схема: браузер → сайт на Vercel → `/api/*` (rewrite) → API на Render → PostgreSQL на Render. Браузер бачить лише домен сайту (D-004).
+Конфіги в репозиторії: `render.yaml` (API і база), `apps/web/vercel.json` (сайт); їх перевіряє `scripts/lib/deploy-config.test.ts`.
 
-**Перший адміністратор (після першого деплою API).** Міграції Render запускає сам (`db:deploy` у Build), сід — ні.
-Адміністратора створює власник одним із двох способів, з **власними** `ADMIN_EMAIL` і `ADMIN_PASSWORD` (довгий випадковий пароль,
-напр. `openssl rand -base64 24`; локальний `admin-local-only` з `.env.example` сід у production і в нелокальну базу не пише — D-411):
+**Перед початком:** код злитий у `master` на GitHub, CI зелений. Потрібні акаунти Render і Vercel з доступом до репозиторію.
 
-- Render → сервіс API → _Shell_ (змінні `ADMIN_*` уже задані в Environment): `npm run db:seed -w @autohex/api`;
-- або локально, без `apps/api/.env`:
-  `NODE_ENV=production DATABASE_URL='<External Database URL з Render>' ADMIN_EMAIL='<email>' ADMIN_PASSWORD='<пароль>' ADMIN_NAME='<ім’я>' npm run db:seed`.
+> **Перевірити перед деплоєм (умови тарифів на 2026-12, взяті з документації Render і Vercel, на живих акаунтах не перевірялися).**
+> Тарифи змінюються — звір із render.com/pricing, render.com/docs/free і vercel.com/docs перед стартом:
+>
+> - Render Free web service засинає після ~15 хв без запитів, прокидається ~30–60 с;
+> - на Render Free немає _Shell_ і `preDeployCommand` (тому міграції — у build, а сід — з комп’ютера власника, D-602);
+> - безкоштовна база Render діє 30 днів, потім видаляється без переходу на платний план; _Upgrade_ зберігає дані (D-603);
+> - безкоштовна база — одна на workspace: якщо вона вже зайнята, Blueprint не створиться (видали стару або зміни `plan` у `render.yaml`);
+> - чи дозволяє Blueprint лишити порожнім поле `sync: false` (`RESEND_API_KEY`, `MAIL_FROM` до M6);
+> - ключі Blueprint `autoDeployTrigger: checksPass` і `buildFilter` — актуальна назва й поведінка;
+> - зовнішні підключення до бази Render вимагають TLS (`?sslmode=require` у кроці 2);
+> - Vercel: `ignoreCommand` і `installCommand` з `apps/web/vercel.json` мають пріоритет над налаштуваннями проєкту.
 
-Сід ідемпотентний. **Змінити пароль:** новий `ADMIN_PASSWORD` в Environment → той самий сід; хеш оновиться, усі сесії цього
-адміністратора закриються (D-401). Зміна `ADMIN_EMAIL` створює ще одного адміністратора, старий запис лишається з роллю ADMIN —
-у v1 його прибирають вручну в БД (`DELETE FROM "User" WHERE email = '…'`; сесії видаляться каскадом).
+**Не задавай на Render і Vercel `API_PORT` і `WEB_PORT`.** Вони призначені для локальних worktree і перемагають `PORT`, `API_URL` і
+`WEB_ORIGIN` (D-030, D-041): з ними API слухатиме не той порт, сайт піде на `localhost`, а перевірка Origin відхилить усі форми.
 
-**Обмеження входу в адмінку:** змінювальні запити приймаються лише з origin `WEB_ORIGIN` (D-403). На preview-деплоях Vercel
-(`*-git-*.vercel.app`) вхід отримає 403 «Запит прийшов не зі сторінки AutoHex…» — адмінку перевіряють на основному домені.
+**Крок 1. API і база → Render (Blueprint).** dashboard.render.com → _New_ → _Blueprint_ → вибрати репозиторій, гілка `master`.
+Render прочитає `render.yaml` і покаже два ресурси: web service `autohex-api` і базу `autohex-db` (регіон Frankfurt, план Free).
+Він попросить значення змінних із `sync: false`:
+
+- `WEB_ORIGIN` — адреса сайту, якої ще немає. Впиши очікувану `https://autohex.vercel.app` (або назву, яку дасиш проєкту у Vercel); у кроці 4 її звіримо.
+- `RESEND_API_KEY`, `MAIL_FROM` — до злиття M6 код їх не читає, їх можна лишити порожніми (якщо Render дозволить — див. блок
+  «Перевірити»; інакше спершу отримай ключ Resend: несправжній ключ пройде перевірку на старті, і всі листи тихо стануть `FAILED`). **Після злиття M6 без справжнього ключа API не стартує** (D-607).
+
+_Apply_. Render створить базу, потім збере API: `npm ci --include=dev` → збірка `@autohex/contracts` і `@autohex/api` →
+`prisma migrate deploy` (міграції застосовуються на кожному деплої, D-602) → старт `node apps/api/dist/main.js`.
+Сервіс вважається живим, коли `GET /health` відповідає. Решта змінних (`NODE_ENV=production`, `TRUST_PROXY_HOPS=2`, `SESSION_SECRET`,
+`MAIL_PROVIDER=real`) уже задана в `render.yaml`.
+Перевірка: відкрий `https://<адреса-сервісу>.onrender.com/health` → `{"status":"ok","db":"up"}`. Адресу сервісу скопіюй зі сторінки сервісу
+(якщо назва зайнята, Render додасть до неї суфікс).
+Далі API деплоїться сам після кожного коміту в `master`, коли CI зелений (`autoDeployTrigger: checksPass`), і лише якщо змінилися API,
+contracts, залежності, `tsconfig.base.json` або `.nvmrc` (`buildFilter`).
+
+**Крок 2. Перший адміністратор і дані каталогу (один раз).** Міграції Render запускає сам, сід — ні. Сід створює адміністратора
+з `ADMIN_*`, а також 3 філії і 20 послуг — без нього сайт порожній. `ADMIN_*` не зберігаються в Environment API (їх там ніщо не читає,
+D-600): сід запускається з твого комп’ютера, пароль — лише в менеджері паролів.
+
+1. Render → `autohex-db` → _Connections_ → скопіюй **External Database URL** (суфікс `?sslmode=require` додає команда в п. 3, сам не дописуй)
+   (зовнішні підключення до Render — лише через TLS; без цього сід упаде з помилкою SSL/з’єднання).
+2. Згенеруй пароль: `openssl rand -base64 24`, збережи в менеджері паролів.
+3. У клоні репозиторію (без `apps/api/.env`): `npm ci`, потім
+   `NODE_ENV=production DATABASE_URL='<External Database URL>?sslmode=require' ADMIN_EMAIL='<email>' ADMIN_PASSWORD='<пароль>' ADMIN_NAME='<ім’я>' npm run db:seed`.
+   Щоб пароль не лишився в історії терміналу, почни команду з пробілу (zsh/bash із `HIST_IGNORE_SPACE`). `ADMIN_NAME` можна не задавати
+   → «Адміністратор».
+4. Очікуваний результат — `Сід виконано: autohex`. Локальний пароль `admin-local-only` з `.env.example` сід у production відхиляє (D-411).
+
+Сід ідемпотентний, але **повторний запуск повертає дані філій (адреса, телефон, графік) до значень із сиду** — запускай його лише для
+першого адміністратора і зміни пароля.
+
+**Змінити пароль адміністратора:** та сама команда з кроку 2 з новим `ADMIN_PASSWORD`; хеш оновиться, усі сесії цього
+адміністратора закриються (D-401). Зміна `ADMIN_EMAIL` створює ще одного адміністратора, старий запис лишається з
+роллю ADMIN — у v1 його прибирають вручну в БД (`DELETE FROM "User" WHERE email = '…'`; сесії видаляться каскадом).
+
+**Крок 3. Сайт → Vercel.** vercel.com → _Add New_ → _Project_ → _Import_ репозиторій →
+_Root Directory_: `apps/web` (кнопка _Edit_); Framework — Next.js. Install і Build **не перевизначай** — їх задає `apps/web/vercel.json`:
+залежності ставляться в корені монорепо (`npm ci --include=dev`), спершу збирається `@autohex/contracts`, потім сайт.
+_Environment Variables_ (середовище Production):
+
+- `API_URL` = адреса API з кроку 1, без слеша в кінці (`https://autohex-api.onrender.com`). Обов’язкова: Next вшиває rewrite `/api/*`
+  у збірку; без неї production-збірка на Vercel падає з повідомленням «Не задано API_URL…» (D-609);
+- `NEXT_PUBLIC_MAP_TILE_URL` — не потрібна до M7; `NEXT_PUBLIC_SITE_URL` поки не задавай — код її не читає.
+
+_Deploy_. Після створення: _Settings_ → _Build and Deployment_ → _Node.js Version_ = 24.x (як у `.nvmrc`), а опцію
+«Include files outside the root directory» лиши ввімкненою (за замовчуванням так). Сайт перезбирається сам після кожного коміту;
+коміти, що не змінили `apps/web`, contracts, залежності, `tsconfig.base.json` чи `.nvmrc`, він пропускає (`ignoreCommand`).
+
+**Крок 4. Звести адреси одна на одну.**
+
+- Render → `autohex-api` → _Environment_ → `WEB_ORIGIN` = точна адреса сайту з Vercel (_Domains_ проєкту), `https://…`, без слеша → _Save_
+  (Render перезапустить API). Інакше вхід в адмінку і будь-яка відправка форми отримають 403 «Запит прийшов не зі сторінки AutoHex…».
+- Vercel → `API_URL` має дорівнювати адресі Render. Якщо її змінено — _Deployments_ → останній → _Redeploy_ (rewrite фіксується під час збірки).
+
+**Крок 5. Перевірка.**
+
+1. `https://<сайт>/api/health` → `{"status":"ok","db":"up"}` (запит пройшов через Vercel до Render і бази). Перший запит після простою
+   може тривати до хвилини — див. «Обмеження».
+2. Головна і `/services` показують послуги й філії (дані із сиду).
+3. `https://<сайт>/admin/login` → вхід з `ADMIN_EMAIL`/`ADMIN_PASSWORD` → розділ «Заявки». Вихід повертає на сторінку входу.
+4. У DevTools → Application → Cookies: `ah_session` з позначками `HttpOnly`, `Secure`, `SameSite=Lax` на домені сайту.
+5. **Після злиття M6:** тестова заявка з сайту на свій email → лист філії (на `Branch.email`) і клієнту прийшли; у журналі Render немає
+   помилок пошти.
+
+**Обмеження й рішення власника.**
+
+- **Безкоштовний Render засинає** (умови — у блоці «Перевірити»): перший запит після простою чекає (сайт на Vercel відкривається одразу,
+  дані — зі скелетоном). Рішення власника (питання 11 кроку 1): поки Free, для продакшну — Starter: Render → `autohex-api` →
+  _Settings_ → _Instance Type_ → Starter (і `plan: starter` у `render.yaml`, щоб Blueprint не повернув Free).
+- **Безкоштовна база Render тимчасова** (за документацією — 30 днів, D-603). Для живих заявок — `autohex-db` → _Upgrade_ до кінця строку.
+- **Rate limit з IP можна обійти прямим запитом до API** (D-608). Сайт ходить до API через rewrite Vercel, який перезаписує
+  `X-Forwarded-For`, тож для звичайних відвідувачів IP визначається правильно. Але адреса `*.onrender.com` публічна: запит напряму
+  з підробленим `X-Forwarded-For` (без `Origin`, тож CSRF-перевірка його пропускає) змусить API бачити вигадану IP, і ліміти з IP
+  (вхід 10/15 хв на email+IP і 50/15 хв з IP, запис M3 5/год з IP) не діятимуть. Ліміт запису 3/год на номер телефону (spec 0.5, M3) від IP не залежить і діє й тоді.
+  У v1 ризик прийнято: rewrite Next на Vercel не вміє додати секретний заголовок. Варіанти на потім: власний домен API з проксі, що додає
+  секретний заголовок (API довіряє `X-Forwarded-For` лише з ним, інакше — 1 хоп); Cloudflare перед API з `CF-Connecting-IP`
+  і доступом до Render лише з Cloudflare; посилити ліміти, не прив’язані до IP (телефон, email).
+- **Preview-деплої Vercel** (`autohex-git-<гілка>-….vercel.app`) мають інший origin, ніж `WEB_ORIGIN`, тому API відхиляє з них усі
+  змінювальні запити — вхід в адмінку, запис, вихід — з 403 (D-403, D-605). Preview придатні лише для перегляду сторінок;
+  форми й адмінку перевіряють на основній адресі. Preview отримує `API_URL`, лише якщо змінну додано й для Preview —
+  тоді він читає **продакшн**-API; без неї preview-збірка лишається без даних.
+
+**Домен — пізніше.** Коли буде домен: Vercel → _Settings_ → _Domains_ → додати й прописати DNS-записи, які покаже Vercel →
+оновити `WEB_ORIGIN` на Render → підтвердити домен у Resend (`MAIL_FROM`) і додати
+redirect URI в Google (M10). API лишається на `onrender.com`: браузер його не бачить (D-004).
 
 **Перед запуском сайту:** юрист перевіряє `/privacy` (`apps/web/src/app/privacy/page.tsx`), після цього власник прибирає
 примітку «Шаблон документа: потребує перевірки юристом» і оновлює дату редакції.
-
-**Web → Vercel.** Import Project → Root Directory `apps/web`, Framework Next.js, Install Command `cd ../.. && npm ci`,
-Build Command `cd ../.. && npm run build -w @autohex/contracts && npm run build -w @autohex/web`. Env: `API_URL` (потрібен уже під час збірки — rewrite `/api/*`), `NEXT_PUBLIC_*`.
 
 **GitHub.** Захист гілки `master`: обов’язковий зелений CI, PR-рев’ю. Агенти не пушать у `master`.
 
