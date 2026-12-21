@@ -21,7 +21,7 @@ import {
   type Details,
 } from '../helpers/booking';
 import { TECH_WORDS, visibleText } from '../helpers/dom';
-import { saveScreenshot, screenshotPath } from '../helpers/screens';
+import { saveScreenshot } from '../helpers/screens';
 
 /**
  * M3 e2e (e2e-tester, коло 1): повні записи з кожного входу (послуги, філії, герой, симптом),
@@ -694,11 +694,8 @@ test.describe('M3 e2e: offline і 500 на кроках', () => {
     await context.setOffline(true);
     await primary(page).click();
     await page.waitForTimeout(1_500);
-    // Знімок того, що бачить клієнт одразу після «Далі» без мережі (до виправлення — сторінка помилки браузера).
-    await page.screenshot({
-      path: screenshotPath(testInfo, 'M3', 'e2e-booking-next-offline'),
-      animations: 'disabled',
-    });
+    // Знімок того, що бачить клієнт одразу після «Далі» без мережі (до D-324 — сторінка помилки браузера).
+    await saveScreenshot(page, testInfo, 'M3', 'e2e-booking-next-offline', { fullPage: false });
     // Очікування: крок «Дата і час» нашого сайту з «Немає з’єднання…» (слоти Теремків ще не вантажились).
     await expect(page).toHaveURL(/\/booking\?step=time$/);
     const alert = page.getByRole('main').getByRole('alert');
@@ -747,5 +744,190 @@ test.describe('M3 e2e: offline і 500 на кроках', () => {
     await expectStep(page, 'time', 'Дата і час');
     await expectPageOk(page);
     expectHumanMessage(await visibleText(page.getByTestId('slot-notice')));
+  });
+});
+
+test.describe('M3 e2e коло 3: кроки на клієнті (D-324) — offline, історія, глибокі посилання', () => {
+  test.beforeEach(async ({ resetDb, freezeTime }) => {
+    await resetDb();
+    await freezeTime();
+  });
+
+  /** Запити документа /booking або RSC — після D-324 зміна кроку не має робити жодного. */
+  function trackNavRequests(page: Page): string[] {
+    const urls: string[] = [];
+    page.on('request', (r) => {
+      const u = new URL(r.url());
+      if (u.pathname.startsWith('/booking') || u.searchParams.has('_rsc')) urls.push(r.url());
+    });
+    return urls;
+  }
+
+  test('offline на «Перевірці»: «Змінити», «Назад» майстра, «Назад»/«Вперед» браузера і «Ваш запис» — лише кроки майстра, жодної сторінки помилки', async ({
+    page,
+    context,
+  }, testInfo) => {
+    await walkToReview(page, { date: '2027-01-14', time: '10:00' });
+    const nav = trackNavRequests(page);
+    await context.setOffline(true);
+
+    // «Змінити: дата і час» → крок «Дата і час» з обраним часом.
+    await page.getByRole('link', { name: 'Змінити: дата і час' }).click();
+    await expectStep(page, 'time', 'Дата і час');
+    await expect(page.getByTestId('time-summary')).toHaveText(
+      'AutoHex Оболонь, чт, 14 січня, 10:00',
+    );
+    // «Назад» майстра двічі → «Філія».
+    await page.getByTestId('wizard-bar').getByRole('button', { name: 'Назад' }).click();
+    await expectStep(page, 'services', 'Послуги');
+    await page.getByTestId('wizard-bar').getByRole('button', { name: 'Назад' }).click();
+    await expectStep(page, 'branch', 'Філія');
+    await expect(page.getByRole('radio', { name: /AutoHex Оболонь/ })).toBeChecked();
+    // Кнопки браузера без мережі.
+    await page.goBack();
+    await expectStep(page, 'services', 'Послуги');
+    await page.goBack();
+    await expectStep(page, 'time', 'Дата і час');
+    await page.goForward();
+    await expectStep(page, 'services', 'Послуги');
+    // «Далі» до «Перевірки» без мережі.
+    for (const step of ['time', 'details', 'review']) {
+      await primary(page).click();
+      await expect(page).toHaveURL(new RegExp(`/booking\\?step=${step}$`));
+    }
+    await expect(page.getByTestId('booking-review')).toContainText(OLENA.name);
+    // Desktop: пункти «Ваш запис» (на «Перевірці» панелі немає, D-320) — теж без запиту.
+    if (testInfo.project.name === 'desktop') {
+      await page.getByRole('link', { name: 'Змінити: авто' }).click();
+      await expectStep(page, 'details', 'Авто і контакти');
+      await page
+        .getByRole('complementary')
+        .getByRole('link', { name: /Послуги/ })
+        .click();
+      await expectStep(page, 'services', 'Послуги');
+    }
+    expect(page.url()).not.toContain('chrome-error');
+    expect(nav).toEqual([]);
+    await page.evaluate(() => document.fonts.ready);
+    await bookingShot(page, testInfo, 'e2e-r2-offline-steps');
+    await context.setOffline(false);
+    await expectPageOk(page);
+  });
+
+  test('«Далі» на мобільному прокручує новий крок до початку', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'довгий крок «Послуги» — на 360 px');
+    await page.goto('/booking?branch=obolon');
+    await expectStep(page, 'services', 'Послуги');
+    await page.mouse.wheel(0, 3000);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+    await page
+      .getByRole('checkbox', { name: /^Заміна моторної оливи/ })
+      .evaluate((el) => (el as HTMLElement).click());
+    await primary(page).click();
+    await expectStep(page, 'time', 'Дата і час');
+    // Заголовок нового кроку видно повністю і не під липкою шапкою (фокус на h1 може зсунути на кілька px).
+    const h1 = page.getByRole('heading', { level: 1 });
+    await expect(h1).toBeInViewport({ ratio: 1 });
+    const header = await page.getByRole('banner').boundingBox();
+    const h = await h1.boundingBox();
+    expect(h && header && h.y >= header.y + header.height).toBeTruthy();
+    expect(await page.evaluate(() => window.scrollY)).toBeLessThan(120);
+  });
+
+  test('історія браузера: з головної в майстер і назад — «Назад» з першого кроку повертає на головну, «Вперед» — у майстер з вибором', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('banner').getByRole('link', { name: 'Записатися' }).click();
+    await expectStep(page, 'branch', 'Філія');
+    await chooseBranch(page, 'AutoHex Позняки');
+    await primary(page).click();
+    await expectStep(page, 'services', 'Послуги');
+    await page.goBack();
+    await expectStep(page, 'branch', 'Філія');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId('hero-slots')).toBeVisible();
+    await page.goForward();
+    await expectStep(page, 'branch', 'Філія');
+    await expect(page.getByRole('radio', { name: /AutoHex Позняки/ })).toBeChecked();
+  });
+
+  test('вхід за посиланням (D-043) замінює адресу: один «Назад» — і клієнт знову там, звідки прийшов', async ({
+    page,
+  }) => {
+    await page.goto('/services');
+    const row = page.getByRole('listitem').filter({ hasText: 'Розвал-сходження 3D' });
+    await row.getByRole('link', { name: /Записатися/ }).click();
+    await expectStep(page, 'branch', 'Філія');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/services$/);
+    await page.goto('/branches');
+    await page
+      .getByTestId('branch-teremky')
+      .getByRole('link', { name: /^Записатися на/ })
+      .click();
+    await expectStep(page, 'services', 'Послуги');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/branches$/);
+  });
+
+  test('глибокі посилання ?step=: без даних — перший незаповнений крок; з даними — запитаний; невідомий крок — перший незаповнений', async ({
+    page,
+    context,
+  }) => {
+    // Чиста вкладка (нова sessionStorage) з посиланням на «Авто і контакти».
+    await page.goto('/booking?step=details');
+    await expectStep(page, 'branch', 'Філія');
+    await page.goto('/booking?step=nema');
+    await expectStep(page, 'branch', 'Філія');
+
+    await page.goto('/booking?branch=obolon&service=oil-change');
+    await expectStep(page, 'time', 'Дата і час');
+    // Час ще не обрано — «Перевірка» недоступна, «Послуги» доступні.
+    await page.goto('/booking?step=review');
+    await expectStep(page, 'time', 'Дата і час');
+    await page.goto('/booking?step=services');
+    await expectStep(page, 'services', 'Послуги');
+    await expect(page.getByRole('checkbox', { name: /^Заміна моторної оливи/ })).toBeChecked();
+
+    // Та сама адреса в новій вкладці — своя порожня чернетка, перший крок.
+    const tab = await context.newPage();
+    await tab.goto('/booking?step=services');
+    await expectStep(tab, 'branch', 'Філія');
+    await tab.close();
+  });
+
+  test('«Змінити» на «Перевірці» — справжнє посилання на крок (нова вкладка, видно адресу)', async ({
+    page,
+  }) => {
+    await walkToReview(page);
+    for (const [name, step] of [
+      ['Змінити: філія', 'branch'],
+      ['Змінити: дата і час', 'time'],
+      ['Змінити: послуги', 'services'],
+      ['Змінити: авто', 'details'],
+    ] as const) {
+      await expect(page.getByRole('link', { name })).toHaveAttribute(
+        'href',
+        `/booking?step=${step}`,
+      );
+    }
+  });
+
+  test('«Назад» браузера зі сторінки успіху не створює другу заявку і не показує зламаний майстер', async ({
+    page,
+    request,
+  }) => {
+    await walkToReview(page);
+    await primary(page, 'Підтвердити запис').click();
+    await expect(page.getByTestId('booking-number')).toHaveText('AH-1');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/booking\?step=\w+$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await visibleText(page.locator('main'))).not.toMatch(TECH_WORDS);
+    // Чернетку очищено після успіху: майстер з початку, а не «Перевірка» з тими самими даними.
+    await expectStep(page, 'branch', 'Філія');
+    expect(await dbBookings(request)).toHaveLength(1);
   });
 });
