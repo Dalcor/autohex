@@ -14,6 +14,7 @@ import { FormDemo } from './form-demo';
 import { StatesDemo } from './states-demo';
 import { Badge } from '@/components/ui/badge';
 import { Icon } from '@/components/ui/icon';
+import { InlineError } from '@/components/ui/inline-error';
 import { CalendarClock, Car, MapPin, Phone, Wrench } from 'lucide-react';
 
 export const metadata: Metadata = { title: 'Дизайн-система', robots: { index: false } };
@@ -193,6 +194,10 @@ export default function DesignSystemPage() {
 
         <Section title="Стани">
           <StatesDemo />
+          <div className="on-dark rounded-lg bg-ink p-6 text-paper">
+            <p className="mb-4 text-sm text-paper/75">Помилка в темній секції (герой, підвал)</p>
+            <InlineError tone="dark" message="Не вдалося завантажити філії. Спробуйте ще раз." />
+          </div>
         </Section>
 
         <Section title="Дані з API">

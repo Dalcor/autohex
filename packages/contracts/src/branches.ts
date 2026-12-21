@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
 /** Час «HH:MM» (24 год) у графіку філії. */
-export const hhmmSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Очікується час у форматі ГГ:ХХ');
+export const hhmmSchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Очікується час у форматі ГГ:ХХ');
 
 /** Графік одного дня тижня. weekday: 1 = пн … 7 = нд (ISO). opensAt/closesAt = null — вихідний. */
 export const branchHoursSchema = z.object({

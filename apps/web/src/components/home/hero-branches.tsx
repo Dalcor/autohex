@@ -26,8 +26,9 @@ export function HeroBranches() {
   }
   if (query.isError) {
     return (
-      <div data-testid="hero-branches" className="on-light text-ink">
+      <div data-testid="hero-branches">
         <InlineError
+          tone="dark"
           message={loadErrorMessage(query.error, BRANCHES_LOAD_ERROR)}
           retrying={query.isFetching}
           onRetry={() => void query.refetch()}

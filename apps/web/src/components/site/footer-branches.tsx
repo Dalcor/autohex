@@ -31,8 +31,9 @@ export function FooterBranches() {
   }
   if (query.isError) {
     return (
-      <div className={`on-light text-ink ${listClass}`}>
+      <div className={listClass}>
         <InlineError
+          tone="dark"
           message={loadErrorMessage(
             query.error,
             'Не вдалося завантажити телефони філій. Спробуйте ще раз.',

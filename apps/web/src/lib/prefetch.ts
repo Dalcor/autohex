@@ -1,6 +1,7 @@
 import { TEST_CLIENT_FETCH_HEADER, type BranchList } from '@autohex/contracts';
 import { dehydrate, QueryClient, type DehydratedState } from '@tanstack/react-query';
 import { headers } from 'next/headers';
+import { connection } from 'next/server';
 import { serverApiFetch } from './api-server';
 import { branchesQueryKey } from './branches';
 
@@ -20,6 +21,8 @@ async function clientFetchOnly(): Promise<boolean> {
  * і покаже скелетон, а потім дані або помилку з «Спробувати ще раз».
  */
 export async function prefetchBranches(): Promise<DehydratedState> {
+  // Статус «відкрито зараз» залежить від часу: сторінка завжди рендериться на запит, а не під час збірки.
+  await connection();
   const client = new QueryClient();
   if (!(await clientFetchOnly())) {
     await client.prefetchQuery({
