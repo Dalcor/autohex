@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
-import { formatUAH } from '@/lib/format';
+import { formatDuration, formatUAH } from '@/lib/format';
 import { bookingUrl, branches, popularServices } from '@/lib/site';
 
 const INSPECTION = {
@@ -14,27 +14,20 @@ const INSPECTION = {
   durationMin: 20,
 };
 
-function durationLabel(totalMin: number): string {
-  const h = Math.floor(totalMin / 60);
-  const m = totalMin % 60;
-  if (h === 0) return `${m} хв`;
-  return m === 0 ? `${h} год` : `${h} год ${m} хв`;
-}
-
 /** Підсумок вибору одним реченням: «Робота від 1 150 ₴, близько 1 год 15 хв». */
 export function quickBookingSummary(selected: string[]): string | null {
   const items = popularServices.filter((s) => selected.includes(s.slug));
   const inspection = selected.includes(INSPECTION.slug);
   if (items.length === 0) {
     return inspection
-      ? `Огляд безкоштовний, близько ${durationLabel(INSPECTION.durationMin)}`
+      ? `Огляд безкоштовний, близько ${formatDuration(INSPECTION.durationMin)}`
       : null;
   }
   const price = items.reduce((sum, s) => sum + s.priceUah, 0);
   const minutes =
     items.reduce((sum, s) => sum + s.durationMin, 0) + (inspection ? INSPECTION.durationMin : 0);
   const from = items.some((s) => s.from) ? 'від ' : '';
-  return `Робота ${from}${formatUAH(price)}, близько ${durationLabel(minutes)}`;
+  return `Робота ${from}${formatUAH(price)}, близько ${formatDuration(minutes)}`;
 }
 
 /**

@@ -9,6 +9,7 @@ import { LinkCard } from '@/components/ui/link-card';
 import { Logo, LogoMark } from '@/components/ui/logo';
 import { TextField } from '@/components/ui/text-field';
 import { formatUAH } from '@/lib/format';
+import { AnchorTabsDemo } from './anchor-tabs-demo';
 import { ApiHealthDemo } from './api-health-demo';
 import { FormDemo } from './form-demo';
 import { StatesDemo } from './states-demo';
@@ -225,6 +226,12 @@ export default function DesignSystemPage() {
           >
             На головну
           </Link>
+          <h3 className="font-semibold">Таби-якорі розділів (прайс /services)</h3>
+          <p className="max-w-[68ch] text-ink-muted">
+            Липкі під шапкою, на мобільному гортаються вбік. Активний таб — заливка акцентом і
+            aria-current.
+          </p>
+          <AnchorTabsDemo />
         </Section>
       </main>
       <SiteFooter />

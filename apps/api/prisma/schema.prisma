@@ -2,8 +2,8 @@
 // На кроці 1 — лише генератор і datasource; моделі додають білдери модулів.
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
   moduleFormat = "cjs"
 }
 
@@ -39,4 +39,39 @@ model BranchHours {
   closesAt String? // "19:00"
 
   @@unique([branchId, weekday])
+}
+
+// ── M1. Послуги і ціни ──────────────────────────────────────────────────────────
+// Зв’язок Service.bookingItems (BookingService) додає M3 разом із моделлю запису (D-100).
+
+model ServiceCategory {
+  id        String    @id @default(cuid())
+  slug      String    @unique
+  name      String
+  sortOrder Int       @default(0)
+  services  Service[]
+}
+
+enum PriceType {
+  FIXED
+  FROM
+}
+
+model Service {
+  id          String          @id @default(cuid())
+  slug        String          @unique
+  categoryId  String
+  category    ServiceCategory @relation(fields: [categoryId], references: [id])
+  name        String
+  description String?
+  priceType   PriceType       @default(FIXED)
+  /// Ціна роботи в гривнях; для FROM — мінімальна, 0 — безкоштовно.
+  priceUah    Int
+  /// Орієнтовна тривалість роботи, хв.
+  durationMin Int
+  isPopular   Boolean         @default(false)
+  isActive    Boolean         @default(true)
+  sortOrder   Int             @default(0)
+
+  @@index([categoryId])
 }

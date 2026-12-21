@@ -6,6 +6,7 @@ import { HealthModule } from './health/health.module';
 import { MailOutboxModule } from './mail/mail-outbox';
 import { PrismaModule } from './prisma/prisma.module';
 import { RateLimitModule } from './rate-limit/rate-limit';
+import { ServicesModule } from './services/services.module';
 import { TestSupportModule } from './test-support/test-support.controller';
 
 export type AppOptions = {
@@ -29,6 +30,7 @@ export class AppModule {
         RateLimitModule,
         MailOutboxModule,
         HealthModule,
+        ServicesModule,
         BranchesModule,
         ...(options.testSupport ? [TestSupportModule] : []),
       ],

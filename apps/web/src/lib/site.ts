@@ -5,8 +5,9 @@
 export const DEMO_NOW = '2027-01-13T10:00:00+02:00';
 
 /**
- * Контент дизайн-проби. Філії на головній, у підвалі й на /branches уже з API (M2); послуги прийдуть з M1.
- * Значення дзеркалять сид із docs/spec.md. Адреси й телефони — демо (D-014).
+ * Контент дизайн-проби. Значення дзеркалять сид із docs/spec.md. Адреси й телефони — демо (D-014).
+ * Філії на головній, у підвалі й на /branches — з API (M2); «Популярні послуги» і /services — з GET /services (M1).
+ * popularServices лишився для цін у герої і «Запису за хвилину» до M3/M9 (D-106).
  */
 export const contactPhone = { display: '044 334 12 90', href: 'tel:+380443341290' };
 
@@ -18,17 +19,16 @@ export type PopularService = {
   priceUah: number;
   from?: boolean;
   durationMin: number;
-  durationLabel: string;
 };
 
 // prettier-ignore
 export const popularServices: PopularService[] = [
-  { slug: 'oil-change', name: 'Заміна моторної оливи і\u00a0фільтра', short: 'Заміна оливи', priceUah: 450, from: true, durationMin: 30, durationLabel: '30 хв' },
-  { slug: 'brake-pads-front', name: 'Заміна передніх гальмівних колодок', short: 'Гальмівні колодки', priceUah: 700, durationMin: 45, durationLabel: '45 хв' },
-  { slug: 'wheel-alignment-3d', name: 'Розвал-сходження 3D', short: 'Розвал-сходження', priceUah: 900, durationMin: 45, durationLabel: '45 хв' },
-  { slug: 'engine-diagnostics', name: "Комп’ютерна діагностика двигуна", short: 'Діагностика двигуна', priceUah: 600, durationMin: 30, durationLabel: '30 хв' },
-  { slug: 'ac-refill', name: 'Заправка кондиціонера', short: 'Кондиціонер', priceUah: 1200, durationMin: 45, durationLabel: '45 хв' },
-  { slug: 'tire-fitting-r17-r19', name: 'Шиномонтаж комплекту R17–R19', short: 'Шиномонтаж R17–R19', priceUah: 1200, durationMin: 60, durationLabel: '1 год' },
+  { slug: 'oil-change', name: 'Заміна моторної оливи і\u00a0фільтра', short: 'Заміна оливи', priceUah: 450, from: true, durationMin: 30 },
+  { slug: 'brake-pads-front', name: 'Заміна передніх гальмівних колодок', short: 'Гальмівні колодки', priceUah: 700, durationMin: 45 },
+  { slug: 'wheel-alignment-3d', name: 'Розвал-сходження 3D', short: 'Розвал-сходження', priceUah: 900, durationMin: 45 },
+  { slug: 'engine-diagnostics', name: "Комп’ютерна діагностика двигуна", short: 'Діагностика двигуна', priceUah: 600, durationMin: 30 },
+  { slug: 'ac-refill', name: 'Заправка кондиціонера', short: 'Кондиціонер', priceUah: 1200, durationMin: 45 },
+  { slug: 'tire-fitting-r17-r19', name: 'Шиномонтаж комплекту R17–R19', short: 'Шиномонтаж R17–R19', priceUah: 1200, durationMin: 60 },
 ];
 
 /**

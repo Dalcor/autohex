@@ -18,6 +18,17 @@ npm run dev                     # web :3000, api :4000
 ```
 
 Перевірки: `npm run check` (typecheck + lint + тести), `npm run build`, `npm run e2e`.
+Інтеграційні тести API (`apps/api/src/**/*.test.ts` з `test/test-db.ts`, напр. `GET /services`) працюють на справжньому
+PostgreSQL, кожен набір — у власній базі, яку сам створює і скидає (D-107):
+
+- без `TEST_DATABASE_URL` назва йде від теки робочої копії: `autohex-m1` → `autohex_m1_services_test`,
+  `autohex-step1` → `autohex_step1_services_test`, CI (`autohex`) → `autohex_services_test` — паралельні worktree не перетинаються
+  без жодних налаштувань;
+- з `TEST_DATABASE_URL=…/autohex_m1_test` — `autohex_m1_services_test` (сервер і логін теж звідти);
+- на весь набір береться `pg_advisory_lock` за назвою бази: два одночасні `npm run check` в одній копії чекають один одного, а не стирають базу.
+
+Тому для `npm run check` потрібен запущений PostgreSQL (`npm run db:up`); без нього тести падають з повідомленням
+«PostgreSQL недоступний… запустіть `npm run db:up`».
 Усі зовнішні сервіси за замовчуванням — **mock**: проєкт повністю працює без жодного ключа.
 
 API в dev-режимі запускається через `tsc --watch` + `node --watch dist/main.js` (`apps/api/scripts/dev.mjs`), а не `tsx`:

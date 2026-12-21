@@ -15,9 +15,16 @@ const mail = {
   sentAt: '2027-01-13T07:10:00.000Z',
 };
 
+/** Модель Prisma для сиду: будь-який метод (`upsert`, `create`…) повертає `{ id }`. */
+const fakeModel = () => new Proxy({}, { get: () => vi.fn().mockResolvedValue({ id: 'fake-id' }) });
+
+/**
+ * Prisma тестової бази: службові `$`-методи — явні моки, а будь-яка модель (`prisma.service`,
+ * `prisma.branch`…) — `fakeModel`, щоб сід після TRUNCATE працював, хоч які моделі сидять модулі.
+ */
 function fakePrisma(dbName: string, tables: string[] = []) {
   const queries = [{ name: dbName }];
-  return {
+  const base = {
     $queryRaw: vi
       .fn()
       .mockResolvedValueOnce(queries)
@@ -25,6 +32,16 @@ function fakePrisma(dbName: string, tables: string[] = []) {
     $executeRawUnsafe: vi.fn().mockResolvedValue(0),
     $disconnect: vi.fn(),
   } satisfies Partial<Record<keyof PrismaService, unknown>>;
+  const models = new Map<PropertyKey, unknown>();
+  return new Proxy(base, {
+    get: (target, key) => {
+      if (key in target || typeof key === 'symbol' || key === 'then') {
+        return Reflect.get(target, key);
+      }
+      if (!models.has(key)) models.set(key, fakeModel());
+      return models.get(key);
+    },
+  });
 }
 
 describe('Службові ендпоінти /__test__', () => {
