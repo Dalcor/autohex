@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { apiMessages } from '@autohex/contracts';
 import type { Page } from '@playwright/test';
+import { MutationObserver, onlineManager } from '@tanstack/react-query';
+import { makeQueryClient } from '../../src/components/providers/query-provider';
+import { apiFetch, ApiRequestError } from '../../src/lib/api';
 import { PAGE_ERROR_TEXT } from '../../src/components/site/page-error-text';
 import { expect, test } from '../fixtures';
 import { expectNoHorizontalScroll, findSmallTapTargets } from '../helpers/a11y';
@@ -360,5 +363,51 @@ test.describe('M0 /privacy — доповнення e2e', () => {
     expect(h.y, 'заголовок не перекрито шапкою').toBeGreaterThanOrEqual(
       headerBottom.y + headerBottom.height - 1,
     );
+  });
+});
+
+test.describe('F-07 мутація без мережі — доповнення e2e (коло 3)', () => {
+  /**
+   * Форм із мутаціями в M0 ще немає (з’являться в M3), тому перевіряємо саму платформу: справжній
+   * makeQueryClient і apiFetch, onlineManager у стані «немає мережі». Кнопка показує «Надсилаємо…»,
+   * поки мутація pending; на паузі вона була б pending вічно.
+   */
+  async function runOfflineMutation(networkMode?: 'online' | 'always') {
+    const client = makeQueryClient();
+    if (networkMode) client.setMutationDefaults(['probe'], { networkMode });
+    const observer = new MutationObserver(client, {
+      mutationKey: ['probe'],
+      mutationFn: (body: { name: string }) =>
+        apiFetch('/appointments', { method: 'POST', body: JSON.stringify(body) }),
+    });
+    onlineManager.setOnline(false);
+    try {
+      void observer.mutate({ name: 'Олена' }).catch(() => undefined);
+      const deadline = Date.now() + 3_000;
+      while (observer.getCurrentResult().status === 'pending' && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      return observer.getCurrentResult();
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  }
+
+  test('F-07 мутація без мережі: за ≤ 3 с помилка «Немає з’єднання…», а не вічне «Надсилаємо…»', async ({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'перевірка платформи без браузера — один раз');
+    const result = await runOfflineMutation();
+    expect(result.isPaused).toBe(false);
+    expect(result.status).toBe('error');
+    expect(result.error).toBeInstanceOf(ApiRequestError);
+    expect((result.error as ApiRequestError).code).toBe('NETWORK');
+    expect(result.error?.message).toBe(apiMessages.network);
+    await expectHumanError(result.error!.message);
+  });
+
+  test('F-07 контроль: з networkMode online та сама мутація стала б на паузу (тест чутливий до D-042)', async ({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'перевірка платформи без браузера — один раз');
+    const result = await runOfflineMutation('online');
+    expect(result.isPaused).toBe(true);
+    expect(result.status).toBe('pending');
   });
 });
