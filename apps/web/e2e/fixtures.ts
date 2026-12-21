@@ -1,12 +1,13 @@
 import { TEST_NOW_HEADER, type TestMail } from '@autohex/contracts';
 // Параметр фікстури названо provide, а не use: правило react-hooks сприймає use() як хук React.
 import { test as base, expect, type Page } from '@playwright/test';
+import { resolveApiUrl } from '../src/lib/api-url';
 
 /** «Зараз» усіх сценаріїв: середа 2027-01-13 09:10, Київ (docs/user-flows.md, «Тестові дані»). */
 export const TEST_NOW = '2027-01-13T09:10:00+02:00';
 
 /** API напряму (не через rewrite Next) — для службових /__test__/* запитів. */
-export const API_URL = `http://localhost:${process.env.API_PORT ?? 4000}`;
+export const API_URL = resolveApiUrl();
 
 type Fixtures = {
   /** Чиста тестова база + сід, порожня mock-пошта, скинуті ліміти (POST /__test__/reset). */

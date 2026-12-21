@@ -8,8 +8,9 @@ async function bootstrap(): Promise<void> {
   const testSupport = process.env.NODE_ENV === 'test';
   const app = await NestFactory.create(AppModule.forRoot({ testSupport }), { bodyParser: false });
   configureApp(app, { testSupport });
-  // PORT — так його задає Render; API_PORT — для паралельних worktree (D-030).
-  const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4000);
+  // API_PORT з команди — для паралельних worktree (D-030) і перемагає PORT з apps/api/.env;
+  // PORT задає Render (API_PORT там не встановлено).
+  const port = Number(process.env.API_PORT ?? process.env.PORT ?? 4000);
   await app.listen(port);
   Logger.log(`API слухає порт ${port}${testSupport ? ' (NODE_ENV=test)' : ''}`, 'Bootstrap');
 }

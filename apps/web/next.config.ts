@@ -1,13 +1,8 @@
 import type { NextConfig } from 'next';
+import { resolveApiUrl } from './src/lib/api-url';
 
-/**
- * Куди проксіювати `/api/*` (один origin для браузера, D-004). Береться під час `next build`
- * і `next dev`; для паралельних worktree — API_PORT (D-030).
- */
-const apiUrl = (process.env.API_URL ?? `http://localhost:${process.env.API_PORT ?? 4000}`).replace(
-  /\/+$/,
-  '',
-);
+/** Куди проксіювати `/api/*` (один origin для браузера, D-004). Береться під час `next build` і `next dev`. */
+const apiUrl = resolveApiUrl();
 
 const nextConfig: NextConfig = {
   transpilePackages: ['@autohex/contracts'],

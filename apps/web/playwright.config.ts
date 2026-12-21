@@ -37,6 +37,7 @@ export default defineConfig({
       cwd: '../..',
       url: `http://localhost:${API_PORT}/health`,
       env: {
+        API_PORT: String(API_PORT),
         PORT: String(API_PORT),
         NODE_ENV: 'test',
         DATABASE_URL: TEST_DATABASE_URL,
@@ -54,7 +55,6 @@ export default defineConfig({
       env: {
         WEB_PORT: String(WEB_PORT),
         API_PORT: String(API_PORT),
-        API_URL: `http://localhost:${API_PORT}`,
         // serverApiFetch пересилає x-test-now у API лише в e2e.
         E2E_FORWARD_TEST_NOW: '1',
       },

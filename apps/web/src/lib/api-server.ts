@@ -1,15 +1,7 @@
-import { TEST_NOW_HEADER } from '@autohex/contracts';
+import { apiMessages, TEST_NOW_HEADER } from '@autohex/contracts';
 import { headers } from 'next/headers';
 import { ApiRequestError, readApiResponse } from './api';
-import { apiMessages } from '@autohex/contracts';
-
-/** Адреса API для запитів із сервера Next (не через rewrite). */
-export function apiUrl(): string {
-  return (process.env.API_URL ?? `http://localhost:${process.env.API_PORT ?? 4000}`).replace(
-    /\/+$/,
-    '',
-  );
-}
+import { resolveApiUrl } from './api-url';
 
 /**
  * fetch до API з Server Components. Помилки — ApiRequestError, як у apiFetch.
@@ -25,7 +17,7 @@ export async function serverApiFetch<T>(path: string, init: RequestInit = {}): P
   }
   let res: Response;
   try {
-    res = await fetch(`${apiUrl()}${path}`, { cache: 'no-store', ...init, headers: h });
+    res = await fetch(`${resolveApiUrl()}${path}`, { cache: 'no-store', ...init, headers: h });
   } catch (cause) {
     console.error('serverApiFetch: API недоступний', path, cause);
     throw new ApiRequestError('NETWORK', apiMessages.network, 0);
