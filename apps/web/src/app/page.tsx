@@ -78,7 +78,7 @@ export default function HomePage() {
                 <span className="font-semibold whitespace-nowrap text-paper">
                   {formatUAH(heroPrices.oil.priceUah, { from: true })}
                 </span>
-                . У&nbsp;чеку за роботу буде та сама сума.
+                . У&nbsp;чеку за&nbsp;роботу буде та сама сума.
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:gap-4">
                 <Button asChild size="lg">
@@ -181,7 +181,7 @@ export default function HomePage() {
             ))}
           </div>
           <p className="mt-6 max-w-[68ch] text-sm text-ink-muted">
-            Ціна роботи, запчастини окремо. Гарантія на роботу 6&nbsp;місяців. Якщо знайдемо ще
+            Ціна роботи, запчастини окремо. Гарантія на&nbsp;роботу 6&nbsp;місяців. Якщо знайдемо ще
             несправність, спершу погодимо ремонт і ціну телефоном.
           </p>
           <Link
@@ -200,8 +200,8 @@ export default function HomePage() {
                 Не знаєте, що зламалось?
               </h2>
               <p className="text-lg">
-                Оберіть, що відбувається з авто. Запишемо на безкоштовний огляд, і майстер назве
-                причину й ціну до початку робіт.
+                Оберіть, що відбувається з авто. Запишемо на безкоштовний огляд, і&nbsp;майстер
+                назве причину й ціну до&nbsp;початку робіт.
               </p>
             </div>
             <div className="flex flex-col gap-6 lg:col-span-7 lg:col-start-6">

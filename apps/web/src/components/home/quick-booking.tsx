@@ -134,7 +134,7 @@ export function QuickBooking() {
                 <span className="flex-1">{s.name}</span>
                 <span
                   className={cn(
-                    'tabular shrink-0 text-sm font-medium',
+                    'shrink-0 text-sm font-medium',
                     active ? 'text-paper/80' : 'text-ink-muted',
                   )}
                 >

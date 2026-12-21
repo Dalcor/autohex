@@ -13,12 +13,14 @@ export function StatesDemo() {
       <div className="flex flex-col gap-2">
         <h3 className="font-semibold">Завантаження: скелетон рядків прайсу</h3>
         {[0, 1, 2].map((i) => (
-          <div key={i} className="flex items-center gap-4 border-b border-line py-4">
+          // Та сама структура, що в LinkCard: ціна на першому рядку, місце під стрілку.
+          <div key={i} className="flex items-start gap-4 border-b border-line py-4">
             <div className="flex flex-1 flex-col gap-2">
               <Skeleton className="h-5 w-3/4" />
               <Skeleton className="h-4 w-16" />
             </div>
             <Skeleton className="h-5 w-16" />
+            <span aria-hidden className="size-5 shrink-0" />
           </div>
         ))}
         <h3 className="mt-4 font-semibold">Кнопка під час відправки</h3>

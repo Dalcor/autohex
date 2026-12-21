@@ -128,7 +128,7 @@ export default function DesignSystemPage() {
               />
               <LinkCard
                 href="/booking?service=oil-change"
-                title="Заміна моторної оливи і фільтра"
+                title={'Заміна моторної оливи і\u00a0фільтра'}
                 meta="≈ 30 хв"
                 aside={formatUAH(450, { from: true })}
               />
