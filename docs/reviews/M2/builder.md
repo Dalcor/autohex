@@ -67,3 +67,6 @@ D-200…D-207 у `docs/decisions.md`: prefetch + HydrationBoundary і e2e-заг
 Конфлікти очікую лише в спільних файлах: `schema.prisma` (свої моделі в кінці), `packages/contracts/src/index.ts`,
 `apps/api/src/app.module.ts`, `apps/api/src/seed/seed.ts`, `apps/api/src/test-support/test-support.test.ts` (мок сіду), `F-08.spec.ts` (`PUBLIC_PAGES`),
 `apps/web/src/lib/site.ts`, `apps/web/src/app/page.tsx`.
+
+`docs/decisions.md` після додавання D-200…D-207 переформатовано prettier (таблиця стала ширшою, змінились усі рядки —
+інакше CI `format:check` червоний). При злитті з M1/M4: взяти рядки обох гілок і запустити `npx prettier --write docs/decisions.md`.
