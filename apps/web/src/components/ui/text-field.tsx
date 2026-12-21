@@ -39,7 +39,7 @@ export function TextField({
           error ? 'border-danger' : 'border-line-strong',
         )}
       >
-        {prefix && <span className="pl-4 text-ink-muted tabular">{prefix}</span>}
+        {prefix && <span className="pl-4 text-ink-muted">{prefix}</span>}
         <input
           id={inputId}
           aria-invalid={error ? true : undefined}

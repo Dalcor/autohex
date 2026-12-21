@@ -55,7 +55,7 @@ export function MobileMenu() {
           <div className="mt-auto flex flex-col gap-4">
             <a
               href={contactPhone.href}
-              className="flex min-h-12 items-center gap-2 text-lg font-semibold tabular"
+              className="flex min-h-12 items-center gap-2 text-lg font-semibold"
             >
               <Phone aria-hidden className="size-5" />
               {contactPhone.display}

@@ -46,7 +46,7 @@ export default function DesignSystemPage() {
         </div>
 
         <Section title="Кирилиця">
-          <p data-testid="cyrillic-onest" className="text-2xl tabular">
+          <p data-testid="cyrillic-onest" className="text-2xl">
             Onest: Ґанок, їжак, Євген, ім’я — {formatUAH(1200)}
           </p>
           <p data-testid="cyrillic-unbounded" className="font-display text-2xl font-semibold">
@@ -87,12 +87,12 @@ export default function DesignSystemPage() {
           <div className="flex flex-wrap gap-4">
             <Button size="lg">Записатися на ремонт</Button>
             <Button size="lg" variant="secondary">
-              Ціни на послуги
+              Послуги і ціни
             </Button>
           </div>
           <div className="on-dark rounded-lg bg-ink p-6">
             <Button size="lg" variant="secondary-on-dark">
-              Ціни на послуги
+              Послуги і ціни
             </Button>
           </div>
         </Section>
@@ -119,7 +119,7 @@ export default function DesignSystemPage() {
               <p className="mt-2 text-ink-muted">просп. Степана Бандери, 15, пн–сб 08:00–19:00</p>
               <p className="mt-4 text-sm">Статичний блок: без hover і без заливки акцентом.</p>
             </Card>
-            <div className="border-t border-line">
+            <div className="border-t border-line [&>a:last-child]:border-b-0">
               <LinkCard
                 href="/booking?service=wheel-alignment-3d"
                 title="Розвал-сходження 3D"

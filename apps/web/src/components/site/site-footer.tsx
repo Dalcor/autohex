@@ -22,7 +22,7 @@ export function SiteFooter() {
               <span className="text-sm text-paper/75">{b.todayLabel}</span>
               <a
                 href={b.phone.href}
-                className="flex min-h-12 items-center gap-2 font-semibold whitespace-nowrap tabular"
+                className="flex min-h-12 items-center gap-2 font-semibold whitespace-nowrap"
               >
                 <Phone aria-hidden className="size-4" />
                 {b.phone.display}

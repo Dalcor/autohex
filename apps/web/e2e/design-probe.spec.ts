@@ -3,7 +3,7 @@ import { expectNoHorizontalScroll, findSmallTapTargets } from './helpers/a11y';
 import { saveScreenshot, screenshotPath } from './helpers/screens';
 
 test.describe('Дизайн-проба', () => {
-  test('головна: кнопка запису в першому екрані, без горизонтальної прокрутки, зони ≥ 48', async ({
+  test('AC-M0-02: кнопка запису, ціни і слоти в першому екрані, без горизонтальної прокрутки, зони ≥ 48', async ({
     page,
   }, testInfo) => {
     await page.goto('/');
@@ -17,6 +17,18 @@ test.describe('Дизайн-проба', () => {
       box && viewport && box.y + box.height <= viewport.height,
       'CTA у першому екрані',
     ).toBeTruthy();
+    await expect(cta).toHaveAttribute('href', '/booking');
+    // Ціна роботи і всі рядки табло вільного часу — у першому екрані.
+    const main = page.getByRole('main');
+    await expect(main.getByText(/700\u202f₴/).first()).toBeInViewport();
+    const slots = main
+      .getByRole('heading', { name: 'Найближчий вільний час' })
+      .locator('xpath=following-sibling::ul[1]')
+      .getByRole('link');
+    await expect(slots).toHaveCount(3);
+    for (const slot of await slots.all()) {
+      await expect(slot).toBeInViewport({ ratio: 1 });
+    }
 
     await expectNoHorizontalScroll(page);
     expect(await findSmallTapTargets(page)).toEqual([]);
@@ -42,11 +54,7 @@ test.describe('Дизайн-проба', () => {
   test('AC-M0-08: швидкий запис рахує роботу і передає вибір у майстер', async ({
     page,
   }, testInfo) => {
-    await page.goto('/');
-    await page
-      .getByRole('main')
-      .getByRole('link', { name: /Записатися на ремонт/ })
-      .click();
+    await page.goto('/#book');
     const form = page.getByRole('form', { name: 'Запис за хвилину' });
     await expect(form).toBeInViewport();
     await form.getByText('Позняки', { exact: true }).click();

@@ -29,7 +29,7 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-2 lg:gap-6">
           <a
             href={contactPhone.href}
-            className="hidden min-h-12 items-center gap-2 font-semibold tabular lg:flex"
+            className="hidden min-h-12 items-center gap-2 font-semibold lg:flex"
           >
             <Phone aria-hidden className="size-5" />
             {contactPhone.display}

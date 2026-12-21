@@ -51,8 +51,13 @@ export function QuickBooking() {
   const summary = useMemo(() => quickBookingSummary(selected), [selected]);
   const href = bookingUrl({ branch: branch ?? undefined, services: selected });
   const options = [
-    ...popularServices.map((s) => ({ slug: s.slug, name: s.short, wide: false })),
-    { slug: INSPECTION.slug, name: INSPECTION.name, wide: true },
+    ...popularServices.map((s) => ({
+      slug: s.slug,
+      name: s.short,
+      price: formatUAH(s.priceUah, { from: s.from }),
+      wide: false,
+    })),
+    { slug: INSPECTION.slug, name: INSPECTION.name, price: 'безкоштовно', wide: true },
   ];
 
   return (
@@ -70,7 +75,7 @@ export function QuickBooking() {
               <label
                 key={b.slug}
                 className={cn(
-                  'flex min-h-12 cursor-pointer items-center gap-4 rounded-md border-2 bg-surface px-4 py-2',
+                  'flex min-h-12 cursor-pointer items-center gap-4 rounded-md border-2 bg-surface px-4 py-2 sm:items-start',
                   active ? 'border-ink' : 'border-line-strong hover:border-ink',
                 )}
               >
@@ -80,14 +85,12 @@ export function QuickBooking() {
                   value={b.slug}
                   checked={active}
                   onChange={() => setBranch(b.slug)}
-                  className="size-5 shrink-0 accent-ink"
+                  className="size-5 shrink-0 accent-ink sm:mt-0.5"
                 />
                 <span className="flex min-w-0 flex-col">
                   <span className="font-semibold">{b.name}</span>
                   {/* Адреса на мобільному є в секції «Філії»; тут — лише з sm, в один рядок. */}
-                  <span className="hidden truncate text-sm text-ink-muted sm:block">
-                    {b.address}
-                  </span>
+                  <span className="hidden text-sm text-ink-muted sm:block">{b.address}</span>
                 </span>
               </label>
             );
@@ -118,8 +121,18 @@ export function QuickBooking() {
                   checked={active}
                   onChange={() => toggle(s.slug)}
                 />
-                {active && <Check aria-hidden className="size-4 shrink-0" />}
-                {s.name}
+                <Check aria-hidden className={cn('size-4 shrink-0', !active && 'invisible')} />
+                <span className="flex flex-col">
+                  <span>{s.name}</span>
+                  <span
+                    className={cn(
+                      'text-sm font-normal',
+                      active ? 'text-paper/80' : 'text-ink-muted',
+                    )}
+                  >
+                    {s.price}
+                  </span>
+                </span>
               </label>
             );
           })}
@@ -129,7 +142,7 @@ export function QuickBooking() {
       <div className="flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-base" aria-live="polite">
           {summary ? (
-            <span className="font-semibold tabular">{summary}</span>
+            <span className="font-semibold">{summary}</span>
           ) : (
             <span className="text-ink-muted">Ціну порахуємо, щойно оберете послугу.</span>
           )}

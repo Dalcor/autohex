@@ -38,7 +38,7 @@ export function StatesDemo() {
           onRetry={() => undefined}
         />
         <h3 className="mt-4 font-semibold">Успіх</h3>
-        <SuccessNote title="Ви записані. Номер запису AH-1042">
+        <SuccessNote title="Ви записані. Номер запису AH‑1042">
           Адміністратор передзвонить протягом 30 хвилин і підтвердить час.
         </SuccessNote>
       </div>

@@ -20,6 +20,22 @@ import {
   symptoms,
 } from '@/lib/site';
 
+function serviceBySlug(slug: string) {
+  const s = popularServices.find((x) => x.slug === slug);
+  if (!s) throw new Error(`Немає послуги ${slug} у демо-даних`);
+  return s;
+}
+
+const heroPrices = { brakes: serviceBySlug('brake-pads-front'), oil: serviceBySlug('oil-change') };
+
+const slotFor = (branchSlug: string) => nearestSlots.find((s) => s.branchSlug === branchSlug);
+
+/** «12:30» для сьогодні, «завтра 08:00» для інших днів. */
+function slotButtonLabel(s: { label: string }): string {
+  const [day, time] = s.label.split(', ');
+  return day === 'сьогодні' ? (time ?? s.label) : `${day} ${time ?? ''}`.trim();
+}
+
 export default function HomePage() {
   return (
     <>
@@ -28,9 +44,10 @@ export default function HomePage() {
         {/* Герой: кнопка запису в першому екрані на 360 px + найближчий вільний час по філіях. */}
         <section className="on-dark bg-ink text-paper">
           <div className="mx-auto grid max-w-page gap-8 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-12 lg:gap-6 lg:px-12 lg:py-24 xl:px-0">
-            <div className="flex flex-col gap-6 lg:col-span-7">
+            <div className="flex flex-col gap-4 lg:col-span-7 lg:gap-6">
               <p className="flex flex-wrap items-center gap-x-2 text-base text-paper/85">
-                <span className="basis-full sm:basis-auto">
+                <span className="inline-flex basis-full items-center gap-2 sm:basis-auto">
+                  <MapPin aria-hidden className="size-4 shrink-0" />
                   {branches.length} {pluralUk(branches.length, ['філія', 'філії', 'філій'])} в
                   Києві:
                 </span>
@@ -53,29 +70,45 @@ export default function HomePage() {
                 Ремонт авто з&nbsp;ціною до&nbsp;приїзду
               </h1>
               <p className="max-w-xl text-lg text-paper/85 lg:text-xl">
-                Ціну роботи видно до запису, у&nbsp;чеку буде та сама сума. Адміністратор
-                передзвонить протягом 30&nbsp;хвилин і підтвердить час.
+                Заміна передніх колодок{' '}
+                <span className="font-semibold whitespace-nowrap text-paper">
+                  {formatUAH(heroPrices.brakes.priceUah)}
+                </span>
+                , заміна оливи{' '}
+                <span className="font-semibold whitespace-nowrap text-paper">
+                  {formatUAH(heroPrices.oil.priceUah, { from: true })}
+                </span>
+                . У&nbsp;чеку за роботу буде та сама сума.
               </p>
-              <div className="flex flex-col gap-4 sm:flex-row">
+              <div className="flex flex-col gap-2 sm:flex-row sm:gap-4">
                 <Button asChild size="lg">
-                  <Link href="#book">Записатися на ремонт</Link>
+                  <Link href={bookingUrl({})}>Записатися на ремонт</Link>
                 </Button>
-                <Button asChild size="lg" variant="secondary-on-dark">
-                  <Link href="/services">Послуги і ціни</Link>
-                </Button>
+                <Link
+                  href="/services"
+                  className="flex min-h-12 items-center justify-center font-semibold underline underline-offset-4 sm:hidden"
+                >
+                  Послуги і ціни
+                </Link>
+                {/* Кнопка має власний inline-flex, тому ховаємо обгортку, а не її. */}
+                <div className="hidden sm:flex">
+                  <Button asChild size="lg" variant="secondary-on-dark">
+                    <Link href="/services">Послуги і ціни</Link>
+                  </Button>
+                </div>
               </div>
 
-              <div className="mt-4 max-w-xl">
+              <div className="max-w-xl lg:mt-4">
                 <h2 className="text-base font-semibold text-paper/75">Найближчий вільний час</h2>
                 <ul className="mt-2 border-t border-paper/20">
                   {nearestSlots.map((s) => (
                     <li key={s.branchSlug}>
                       <Link
                         href={bookingUrl({ branch: s.branchSlug, slot: s.startsAt })}
-                        className="group flex min-h-14 items-center gap-4 border-b border-paper/20"
+                        className="group flex min-h-12 items-center gap-4 border-b border-paper/20"
                       >
                         <span className="w-28 shrink-0 font-semibold">{s.branchName}</span>
-                        <span className="flex-1 text-lg font-semibold tabular text-accent underline-offset-4 group-hover:underline">
+                        <span className="flex-1 text-lg font-semibold text-accent underline-offset-4 group-hover:underline">
                           {s.label}
                         </span>
                         <ArrowRight
@@ -153,8 +186,8 @@ export default function HomePage() {
           </p>
         </section>
 
-        {/* Симптоми: запис на безкоштовний огляд з описом проблеми. Єдиний жовтий блок сторінки. */}
-        <section className="on-accent bg-accent">
+        {/* Симптоми: запис на безкоштовний огляд з описом проблеми. Жовте — лише смуги-розмітка, як у цеху. */}
+        <section className="border-y-8 border-accent bg-surface">
           <div className="mx-auto grid max-w-page gap-6 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:px-12 lg:py-16 xl:px-0">
             <div className="flex flex-col gap-2 lg:col-span-4">
               <h2 className="text-2xl font-bold lg:text-[2rem] lg:leading-tight">
@@ -180,7 +213,7 @@ export default function HomePage() {
               </ul>
               <a
                 href={contactPhone.href}
-                className="flex min-h-12 items-center gap-2 self-start text-lg font-semibold tabular"
+                className="flex min-h-12 items-center gap-2 self-start text-lg font-semibold"
               >
                 <Phone aria-hidden className="size-5" />
                 Або подзвоніть: {contactPhone.display}
@@ -228,14 +261,18 @@ export default function HomePage() {
                 </p>
                 <a
                   href={b.phone.href}
-                  className="flex min-h-12 items-center gap-2 font-semibold tabular lg:col-span-2"
+                  className="flex min-h-12 items-center gap-2 font-semibold lg:col-span-2"
                 >
                   <Phone aria-hidden className="size-5 text-ink-muted" />
                   {b.phone.display}
                 </a>
                 <div className="flex gap-2 lg:col-span-3 lg:justify-end">
                   <Button asChild variant="dark" className="flex-1 lg:flex-none">
-                    <Link href={bookingUrl({ branch: b.slug })}>Записатися сюди</Link>
+                    <Link href={bookingUrl({ branch: b.slug, slot: slotFor(b.slug)?.startsAt })}>
+                      {slotFor(b.slug)
+                        ? `Записатися на ${slotButtonLabel(slotFor(b.slug)!)}`
+                        : 'Записатися сюди'}
+                    </Link>
                   </Button>
                   <Button asChild variant="secondary" className="flex-1 lg:flex-none">
                     <a href={routeUrl(b.lat, b.lng)} target="_blank" rel="noopener noreferrer">
