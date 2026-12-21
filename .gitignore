@@ -31,3 +31,7 @@ blob-report/
 .turbo
 .claude/settings.local.json
 apps/api/src/generated/
+
+# сирі варіанти зображень (великі PNG/JPG) — у репозиторій ідуть лише оброблені WebP і selection.json
+assets/images/raw/*
+!assets/images/raw/.gitkeep

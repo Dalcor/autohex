@@ -12,19 +12,25 @@
   "scripts": {
     "dev": "npm run build -w @autohex/contracts && npm run dev --workspaces --if-present",
     "build": "npm run build -w @autohex/contracts && npm run build -w @autohex/api && npm run build -w @autohex/web",
-    "typecheck": "npm run build -w @autohex/contracts && npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run build -w @autohex/contracts && npm run typecheck --workspaces --if-present && tsc -p scripts/tsconfig.json",
     "lint": "npm run lint --workspaces --if-present",
-    "test": "npm run build -w @autohex/contracts && npm run test --workspaces --if-present",
+    "test": "npm run build -w @autohex/contracts && npm run test --workspaces --if-present && vitest run --dir scripts",
     "e2e": "npm run e2e -w @autohex/web",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run lint && npm run test",
     "db:up": "docker compose up -d postgres",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "images:generate": "tsx scripts/generate-images.ts",
+    "images:process": "tsx scripts/process-images.ts"
   },
   "devDependencies": {
     "prettier": "^3.10.3",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "tsx": "^4.23.16",
+    "sharp": "^0.35.6",
+    "vitest": "^5.1.2",
+    "@types/node": "^24.19.5"
   },
   "allowScripts": {
     "@prisma/engines@7.10.1": true,
