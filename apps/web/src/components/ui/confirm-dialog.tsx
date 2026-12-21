@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertDialog } from 'radix-ui';
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Button } from './button';
 import { InlineError } from './inline-error';
 
@@ -48,6 +48,15 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   /** Елемент, що мав фокус до відкриття (зазвичай кнопка, яка відкрила діалог). */
   const returnFocus = useRef<HTMLElement | null>(null);
+
+  // Діалог закрився (Escape, «Не скасовувати», успіх): повернути фокус туди, звідки його відкрили.
+  // Ефект іде вже після того, як вміст діалогу й пастка фокусу прибрані, тож фокус не перехоплюється назад.
+  useEffect(() => {
+    if (open) return;
+    const target = returnFocus.current;
+    returnFocus.current = null;
+    if (target?.isConnected) target.focus();
+  }, [open]);
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => !confirming && onOpenChange(next)}>
       <AlertDialog.Portal>
@@ -59,14 +68,8 @@ export function ConfirmDialog({
             returnFocus.current =
               active instanceof HTMLElement && active !== document.body ? active : null;
           }}
-          onCloseAutoFocus={(e) => {
-            const target = returnFocus.current;
-            returnFocus.current = null;
-            if (target?.isConnected) {
-              e.preventDefault();
-              target.focus();
-            }
-          }}
+          // Фокус повертає ефект нижче; тут лише не даємо Radix кинути його на body (тригера в нього немає).
+          onCloseAutoFocus={(e) => e.preventDefault()}
           className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col gap-4 overflow-y-auto rounded-t-lg border border-ink bg-surface p-4 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-lg sm:p-6"
         >
           <AlertDialog.Title className="text-lg leading-snug font-semibold lg:text-xl">
