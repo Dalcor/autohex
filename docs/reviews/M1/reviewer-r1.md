@@ -22,15 +22,15 @@
 
 ## AC
 
-| AC | Статус | Тест |
-| --- | --- | --- |
-| AC-M1-01 | ✓ | API: `apps/api/src/services/services.test.ts:36` (8 категорій, 20 послуг, порядок, поля без внутрішніх); формат: `apps/web/src/lib/format.test.ts:23`; рендер: `apps/web/src/components/services/services-catalog.test.tsx:74`; браузер: `apps/web/e2e/flows/F-01.spec.ts:55` (8/20, кожна ціна за регекспом, «безкоштовно», «від 450 ₴», примітка під списком) |
-| AC-M1-02 | ✓ | `apps/api/src/services/services.test.ts:77` (справжня БД: `isActive=false` зникає з `GET /services`, категорія без активних — теж). UI-половина — опосередковано: сторінка рендерить рівно відповідь API (`F-01.spec.ts:55`). Прийнятно |
-| AC-M1-03 | ✓ | `apps/web/e2e/flows/F-01.spec.ts:92` (390 px, `tap`, розділ під липкими табами, `aria-current`, один активний, `#brakes`, sticky під шапкою); `services-catalog.test.tsx:113` |
-| AC-M1-04 | ✓ (частково, свідомо) | `F-01.spec.ts:21` → `/booking?service=wheel-alignment-3d`; `services-catalog.test.tsx:101` (рядок не посилання, лише кнопка). «Послуга вже обрана на кроці «Послуги»» — M3 (D-106), погоджено оркестратором |
-| AC-M1-05 | ✓ | `F-01.spec.ts:114` (усі `isPopular` з API, 4–6, ціни, посилання); `services.test.ts:112`; `services-catalog.test.tsx:164` |
-| AC-M0-03 / F-07 для `/services` | ✓ | `apps/web/e2e/flows/F-07.spec.ts:43`; `services-catalog.test.tsx:149` |
-| Стани (0.3) | ✓ | скелетон 3×4, порожній з телефоном, помилка інлайн, мережа, успіх — `apps/web/e2e/flows/M1-services.spec.ts:31,46,64,72,158,168,194` |
+| AC                              | Статус                | Тест                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-M1-01                        | ✓                     | API: `apps/api/src/services/services.test.ts:36` (8 категорій, 20 послуг, порядок, поля без внутрішніх); формат: `apps/web/src/lib/format.test.ts:23`; рендер: `apps/web/src/components/services/services-catalog.test.tsx:74`; браузер: `apps/web/e2e/flows/F-01.spec.ts:55` (8/20, кожна ціна за регекспом, «безкоштовно», «від 450 ₴», примітка під списком) |
+| AC-M1-02                        | ✓                     | `apps/api/src/services/services.test.ts:77` (справжня БД: `isActive=false` зникає з `GET /services`, категорія без активних — теж). UI-половина — опосередковано: сторінка рендерить рівно відповідь API (`F-01.spec.ts:55`). Прийнятно                                                                                                                         |
+| AC-M1-03                        | ✓                     | `apps/web/e2e/flows/F-01.spec.ts:92` (390 px, `tap`, розділ під липкими табами, `aria-current`, один активний, `#brakes`, sticky під шапкою); `services-catalog.test.tsx:113`                                                                                                                                                                                   |
+| AC-M1-04                        | ✓ (частково, свідомо) | `F-01.spec.ts:21` → `/booking?service=wheel-alignment-3d`; `services-catalog.test.tsx:101` (рядок не посилання, лише кнопка). «Послуга вже обрана на кроці «Послуги»» — M3 (D-106), погоджено оркестратором                                                                                                                                                     |
+| AC-M1-05                        | ✓                     | `F-01.spec.ts:114` (усі `isPopular` з API, 4–6, ціни, посилання); `services.test.ts:112`; `services-catalog.test.tsx:164`                                                                                                                                                                                                                                       |
+| AC-M0-03 / F-07 для `/services` | ✓                     | `apps/web/e2e/flows/F-07.spec.ts:43`; `services-catalog.test.tsx:149`                                                                                                                                                                                                                                                                                           |
+| Стани (0.3)                     | ✓                     | скелетон 3×4, порожній з телефоном, помилка інлайн, мережа, успіх — `apps/web/e2e/flows/M1-services.spec.ts:31,46,64,72,158,168,194`                                                                                                                                                                                                                            |
 
 Відповідність spec: модель (крім `bookingItems`, D-100 — обґрунтовано), enum, сид (20 послуг, ціни/хвилини збігаються з таблицею,
 slug-и узгоджені з AC-M0-08 і AC-M1-04), `GET /services` — формат і поля рівно як у spec, лише активні, за `sortOrder`;
@@ -44,7 +44,7 @@ slug-и узгоджені з AC-M0-08 і AC-M1-04), `GET /services` — фор�
    `.env` у worktree немає, CI і `npm run check` змінну не задають, тож після злиття M1 кожна паралельна гілка, що запускає
    `check`, ділить цю базу. **Відтворено:** два одночасні `vitest run src/services/services.test.ts` на одній базі —
    при зсуві 0 і 1 с перший падає (`schema "public" already exists` у `reset-test.ts`, `The table public.ServiceCategory
-   does not exist`), при зсуві ≥ 2 с — збіг таймінгу, теж можливий. Це випадково червоний `check` у чужому модулі
+does not exist`), при зсуві ≥ 2 с — збіг таймінгу, теж можливий. Це випадково червоний `check` у чужому модулі
    (і хибне «НЕ ПРИЙНЯТО» в рев'ю), порушення ізоляції D-030. Тимчасова база рецензента видалена.
    → Зробити назву за замовчуванням унікальною для робочої копії, напр. `autohex_<basename(repoRoot) без autohex->_services_test`
    або з коротким хешем `API_ROOT` (детерміновано на worktree; CI не зачіпає), **або** тримати `pg_advisory_lock` на весь
