@@ -4,9 +4,10 @@ import { expectNoHorizontalScroll, findSmallTapTargets } from '../helpers/a11y';
 
 /**
  * F-08. Мобільна навігація і доступність (M0).
- * /services, /branches і /booking з’являться в M1–M3; кожен з цих модулів додає свою сторінку в PUBLIC_PAGES.
+ * /branches і /booking з’являться в M2–M3; кожен з цих модулів додає свою сторінку в PUBLIC_PAGES.
+ * Сторінки з даними API перевіряються після завантаження (networkidle), а не на скелетоні.
  */
-const PUBLIC_PAGES = ['/', '/privacy', '/design-system', '/nema-takoi'] as const;
+const PUBLIC_PAGES = ['/', '/services', '/privacy', '/design-system', '/nema-takoi'] as const;
 
 test.describe('F-08 Мобільна навігація і доступність', () => {
   test('F-08 AC-M0-06 меню: кнопка 48×48, пункти навігації, Escape закриває і повертає фокус', async ({
@@ -42,14 +43,14 @@ test.describe('F-08 Мобільна навігація і доступніст�
     test(`F-08 AC-M0-01 ${path}: без горизонтальної прокрутки, зони натискання ≥ 48×48`, async ({
       page,
     }) => {
-      await page.goto(path);
+      await page.goto(path, { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready);
       await expectNoHorizontalScroll(page);
       expect(await findSmallTapTargets(page)).toEqual([]);
     });
 
     test(`F-08 axe ${path}: 0 порушень рівня serious/critical`, async ({ page }) => {
-      await page.goto(path);
+      await page.goto(path, { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready);
       const { violations } = await new AxeBuilder({ page }).analyze();
       const serious = violations

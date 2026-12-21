@@ -22,16 +22,13 @@ type AnchorTabsProps = {
 export function AnchorTabs({ items, activeId, onSelect, label, className }: AnchorTabsProps) {
   const listRef = useRef<HTMLUListElement>(null);
 
-  // Активний таб у видимій частині стрічки (прокрутка лише самої стрічки, не сторінки).
+  // Активний таб — посередині стрічки, щоб було видно й сусідні (прокрутка лише стрічки, не сторінки).
   useEffect(() => {
     const list = listRef.current;
     const tab = activeId ? list?.querySelector<HTMLElement>(`[data-tab="${activeId}"]`) : null;
-    if (!list || !tab) return;
-    const left = tab.offsetLeft - list.offsetLeft;
-    const right = left + tab.offsetWidth;
-    if (left < list.scrollLeft) list.scrollLeft = left - 16;
-    else if (right > list.scrollLeft + list.clientWidth)
-      list.scrollLeft = right - list.clientWidth + 16;
+    if (!list || !tab || list.scrollWidth <= list.clientWidth) return;
+    const left = tab.getBoundingClientRect().left - list.getBoundingClientRect().left;
+    list.scrollLeft += left - (list.clientWidth - tab.offsetWidth) / 2;
   }, [activeId]);
 
   return (
