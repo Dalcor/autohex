@@ -20,7 +20,9 @@ test.describe('Дизайн-проба', () => {
     await expect(cta).toHaveAttribute('href', '/booking');
     // Ціна роботи і всі рядки табло вільного часу — у першому екрані.
     const main = page.getByRole('main');
+    // Ціни двох популярних робіт: колодки і олива.
     await expect(main.getByText(/700\u202f₴/).first()).toBeInViewport();
+    await expect(main.getByText(/від 450\u202f₴/).first()).toBeInViewport();
     const slots = main
       .getByRole('heading', { name: 'Найближчий вільний час' })
       .locator('xpath=following-sibling::ul[1]')

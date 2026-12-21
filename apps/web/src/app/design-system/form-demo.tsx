@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select } from '@/components/ui/select';
+import { TextField } from '@/components/ui/text-field';
 import { Textarea } from '@/components/ui/textarea';
 
 const carMakes = [
@@ -21,7 +22,10 @@ const carMakes = [
   'Mazda',
 ].map((m) => ({ value: m, label: m }));
 
-/** Поля кроку «Авто і контакти»: Select, Textarea з лічильником, Checkbox згоди. */
+/**
+ * Поля кроку «Авто і контакти» в порядку майстра M3: марка → модель → рік → держномер, коментар, згода.
+ * Марка й модель показані в стані помилки після невдалої відправки.
+ */
 export function FormDemo() {
   const [make, setMake] = useState<string>();
   const [consent, setConsent] = useState(false);
@@ -33,14 +37,16 @@ export function FormDemo() {
         options={[...carMakes, { value: 'other', label: 'Інша' }]}
         value={make}
         onValueChange={setMake}
+        error={make ? undefined : 'Оберіть марку авто'}
       />
+      <TextField label="Модель" placeholder="Corolla" error="Вкажіть модель авто" />
       <Select
         label="Рік випуску"
         optional
         placeholder="Оберіть рік"
         options={['2024', '2020', '2016', '2012'].map((y) => ({ value: y, label: y }))}
-        error="Рік — від 1980 до 2028"
       />
+      <TextField label="Держномер" optional placeholder="AA 1234 BB" />
       <Textarea
         className="sm:col-span-2"
         label="Що відбувається з авто"
@@ -54,13 +60,15 @@ export function FormDemo() {
           checked={consent}
           onCheckedChange={setConsent}
           label="Погоджуюся на обробку персональних даних для запису"
+          after={
+            <Link
+              href="/privacy"
+              className="flex min-h-12 items-center self-start font-semibold underline underline-offset-4"
+            >
+              Політика конфіденційності
+            </Link>
+          }
         />
-        <Link
-          href="/privacy"
-          className="flex min-h-12 items-center self-start pl-12 font-semibold underline underline-offset-4"
-        >
-          Політика конфіденційності
-        </Link>
         <Checkbox
           label="Погоджуюся на обробку персональних даних для запису"
           error="Потрібна ваша згода на обробку даних"

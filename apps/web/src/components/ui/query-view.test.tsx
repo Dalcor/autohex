@@ -57,6 +57,21 @@ describe('QueryView — чотири стани', () => {
     expect(refetch).toHaveBeenCalledOnce();
   });
 
+  it('контекстний текст збою: «Не вдалося завантажити ціни…»', () => {
+    render(
+      <QueryView
+        query={q({ isError: true, error: new ApiRequestError('INTERNAL', 'x', 500) })}
+        skeleton={null}
+        errorMessage="Не вдалося завантажити ціни. Спробуйте ще раз."
+      >
+        {() => null}
+      </QueryView>,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Не вдалося завантажити ціни. Спробуйте ще раз.',
+    );
+  });
+
   it('порожньо → EmptyState', () => {
     view(q({ data: [] }));
     expect(screen.getByText('Послуг поки немає.')).toBeInTheDocument();

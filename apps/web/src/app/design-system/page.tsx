@@ -44,7 +44,7 @@ export default function DesignSystemPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-page px-4 pb-16 sm:px-6 lg:px-12 xl:px-0">
+      <main className="mx-auto w-full max-w-page px-4 pb-16 sm:px-6 lg:px-12 xl:px-0">
         <div className="py-12">
           <p className="text-ink-muted">Вітрина дизайн-проби. Правила: docs/design.md</p>
           <h1 className="mt-2 text-[1.75rem] font-bold lg:text-[2.5rem]">Дизайн-система AutoHex</h1>
@@ -112,8 +112,6 @@ export default function DesignSystemPage() {
               placeholder="67 123 45 67"
               hint="Адміністратор передзвонить для підтвердження"
             />
-            <TextField label="Модель" defaultValue="" error="Вкажіть модель авто" />
-            <TextField label="Держномер" optional placeholder="AA 1234 BB" />
           </div>
           <FormDemo />
         </Section>

@@ -24,7 +24,7 @@ export const viewport: Viewport = { themeColor: '#16181b' };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="uk" className={`${onest.variable} ${unbounded.variable}`}>
-      <body className="min-h-dvh antialiased">
+      <body className="flex min-h-dvh flex-col antialiased">
         <QueryProvider>{children}</QueryProvider>
       </body>
     </html>

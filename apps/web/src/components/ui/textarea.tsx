@@ -56,7 +56,7 @@ export function Textarea({
         aria-describedby={describedById(fieldId, error, hint)}
         className={cn(
           'min-h-32 w-full resize-y rounded-md border-2 bg-surface px-4 py-2 text-base text-ink outline-none transition-colors',
-          'placeholder:text-ink-muted/70 focus:border-ink',
+          'placeholder:text-ink-muted focus:border-ink',
           error ? 'border-danger' : 'border-line-strong',
         )}
         {...props}

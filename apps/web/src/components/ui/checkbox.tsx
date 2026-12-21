@@ -4,11 +4,16 @@ import { useId, type ReactNode, type Ref } from 'react';
 import { Checkbox as RadixCheckbox } from 'radix-ui';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { FieldMessage } from './field-parts';
+import { describedById, FieldMessage } from './field-parts';
 
 export type CheckboxProps = {
-  /** Текст поруч із прапорцем; може містити посилання («з політикою конфіденційності»). */
+  /** Текст поруч із прапорцем. Посилання сюди не клади — для нього є `after`. */
   label: ReactNode;
+  /**
+   * Вміст під підписом, вирівняний з його текстом: напр. посилання «Політика конфіденційності»
+   * (окремим рядком 48 px — посилання всередині <label> перемикало б прапорець).
+   */
+  after?: ReactNode;
   checked?: boolean;
   defaultChecked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
@@ -28,6 +33,7 @@ export type CheckboxProps = {
  */
 export function Checkbox({
   label,
+  after,
   error,
   hint,
   id,
@@ -48,7 +54,7 @@ export function Checkbox({
           ref={ref}
           id={fieldId}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${fieldId}-error` : hint ? `${fieldId}-hint` : undefined}
+          aria-describedby={describedById(fieldId, error, hint)}
           onCheckedChange={(v) => onCheckedChange?.(v === true)}
           className={cn(
             'flex size-6 shrink-0 items-center justify-center rounded-sm border-2 bg-surface transition-colors',
@@ -63,7 +69,13 @@ export function Checkbox({
         </RadixCheckbox.Root>
         <span className="pt-px">{label}</span>
       </label>
-      <FieldMessage id={fieldId} error={error} hint={hint} />
+      {/* 24 px прапорця + 16 px gap = 40 px: текст під підписом починається там само. */}
+      {after && <div className="pl-10">{after}</div>}
+      {(error || hint) && (
+        <div className="pl-10">
+          <FieldMessage id={fieldId} error={error} hint={hint} />
+        </div>
+      )}
     </div>
   );
 }

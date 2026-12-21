@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { AlertCircle } from 'lucide-react';
+import { Icon } from './icon';
 
 /** Id підказки/помилки поля для aria-describedby. */
 export function describedById(id: string, error?: string, hint?: string): string | undefined {
@@ -31,7 +32,7 @@ export function FieldMessage({ id, error, hint }: { id: string; error?: string; 
   if (error) {
     return (
       <p id={`${id}-error`} className="flex items-start gap-1 text-sm font-medium text-danger">
-        <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <Icon icon={AlertCircle} size="sm" className="mt-0.5" />
         {error}
       </p>
     );

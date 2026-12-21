@@ -44,7 +44,7 @@ export function TextField({
           aria-describedby={describedById(inputId, error, hint)}
           className={cn(
             'min-h-12 w-full min-w-0 rounded-md border-2 bg-surface px-4 text-base text-ink outline-none transition-colors',
-            'placeholder:text-ink-muted/70 focus:border-ink',
+            'placeholder:text-ink-muted focus:border-ink',
             error ? 'border-danger' : 'border-line-strong',
             prefix ? 'pl-16' : undefined,
           )}

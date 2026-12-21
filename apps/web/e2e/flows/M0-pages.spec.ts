@@ -65,6 +65,10 @@ test.describe('M0 сторінки і платформа', () => {
     expect(res?.status()).toBe(200);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Політика конфіденційності');
     await expect(page.getByTestId('legal-review-note')).toContainText('потребує перевірки юристом');
+    // Зміст видно на всіх ширинах, зокрема на телефоні.
+    const toc = page.getByRole('navigation', { name: 'Розділи' });
+    await expect(toc).toBeVisible();
+    await expect(toc.getByRole('link', { name: 'Ваші права' })).toHaveAttribute('href', '#rights');
     for (const h of ['Які дані ми збираємо', 'Скільки зберігаємо', 'Ваші права', 'Як звернутися']) {
       await expect(page.getByRole('heading', { level: 2, name: h })).toBeVisible();
     }
@@ -85,7 +89,9 @@ test.describe('M0 сторінки і платформа', () => {
     await page.goto('/design-system/error-preview');
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1 })).toHaveText('Сторінка не завантажилась');
-    await expect(main).toContainText(apiMessages.internal);
+    await expect(main).toContainText(
+      'Сервер не відповів. Спробуйте ще раз за хвилину або запишіться телефоном.',
+    );
     await expect(main.getByRole('button', { name: 'Спробувати ще раз' })).toBeVisible();
     await expect(main.getByRole('link', { name: 'На головну' })).toHaveAttribute('href', '/');
     expect(await visibleText(main)).not.toMatch(TECH_WORDS);
@@ -100,6 +106,9 @@ test.describe('M0 сторінки і платформа', () => {
     await expect(page.getByRole('textbox', { name: /Що відбувається з авто/ })).toBeVisible();
     await expect(page.getByText('0 / 500')).toBeVisible();
     const consent = page.getByRole('checkbox').first();
+    await expect(
+      page.getByRole('link', { name: 'Політика конфіденційності' }).first(),
+    ).toBeVisible();
     await consent.click();
     await expect(consent).toHaveAttribute('data-state', 'checked');
     for (const s of ['Нова', 'Підтверджена', 'В роботі', 'Виконана', 'Скасована']) {

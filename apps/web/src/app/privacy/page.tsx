@@ -101,8 +101,8 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <p>
         Клієнтам сайт не ставить рекламних чи аналітичних cookie. Незавершений запис браузер тримає
-        у сховищі вкладки, доки ви її не закриєте, щоб дані не загубились при поверненні на
-        попередній крок. Адміністраторам після входу ставиться службовий cookie сесії.
+        у сховищі вкладки, доки ви її не закриєте, щоб дані не загубились, коли ви повертаєтесь на
+        попередній крок. Після входу адміністратору сайт ставить службовий cookie сесії.
       </p>
     ),
   },
@@ -149,7 +149,7 @@ export default function PrivacyPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-page px-4 py-12 sm:px-6 lg:px-12 lg:py-16 xl:px-0">
+      <main className="mx-auto w-full max-w-page px-4 py-12 sm:px-6 lg:px-12 lg:py-16 xl:px-0">
         <div className="grid gap-8 lg:grid-cols-12 lg:gap-6">
           <div className="flex flex-col gap-4 lg:col-span-12">
             <h1 className="text-[1.75rem] leading-tight font-bold lg:text-[2.5rem]">
@@ -164,13 +164,15 @@ export default function PrivacyPage() {
             </p>
           </div>
 
-          <nav aria-label="Розділи" className="hidden lg:col-span-3 lg:block">
-            <ul className="sticky top-24 flex flex-col border-t border-line">
+          {/* Зміст на всіх ширинах: на телефоні сторінка довга, а саме там ним користуються найчастіше. */}
+          <nav aria-label="Розділи" className="lg:col-span-3">
+            <h2 className="mb-2 font-semibold lg:sr-only">Зміст</h2>
+            <ul className="flex flex-col border-t border-line lg:sticky lg:top-24">
               {sections.map((s) => (
                 <li key={s.id}>
                   <a
                     href={`#${s.id}`}
-                    className="flex min-h-12 items-center border-b border-line text-ink-muted hover:text-ink"
+                    className="flex min-h-12 items-center border-b border-line underline-offset-4 hover:underline lg:text-ink-muted lg:no-underline lg:hover:text-ink"
                   >
                     {s.title}
                   </a>
@@ -181,8 +183,12 @@ export default function PrivacyPage() {
 
           <div className="flex max-w-[68ch] flex-col gap-12 lg:col-span-8 lg:col-start-5">
             {sections.map((s) => (
-              <section key={s.id} id={s.id} className="flex scroll-mt-24 flex-col gap-4 text-lg">
-                <h2 className="text-2xl font-bold">{s.title}</h2>
+              <section
+                key={s.id}
+                id={s.id}
+                className="flex scroll-mt-24 flex-col gap-4 text-lg lg:text-xl"
+              >
+                <h2 className="text-2xl font-bold lg:text-[2rem] lg:leading-tight">{s.title}</h2>
                 {s.body}
               </section>
             ))}

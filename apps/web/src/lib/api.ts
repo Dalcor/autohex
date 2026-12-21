@@ -87,13 +87,16 @@ export async function readApiResponse<T>(res: Response, path: string): Promise<T
 
 /**
  * Текст для помилки завантаження даних на місці блоку (AC-M0-03): мережа — про інтернет,
- * збій сервера — «Не вдалося завантажити дані…», інакше — текст з API.
+ * збій сервера — `serverFailed` (за замовчуванням «Не вдалося завантажити дані…»), інакше — текст з API.
  */
-export function loadErrorMessage(error: unknown): string {
+export function loadErrorMessage(
+  error: unknown,
+  serverFailed: string = apiMessages.loadFailed,
+): string {
   if (error instanceof ApiRequestError) {
     if (error.code === 'NETWORK') return apiMessages.network;
-    if (error.status >= 500 || error.code === 'INTERNAL') return apiMessages.loadFailed;
+    if (error.status >= 500 || error.code === 'INTERNAL') return serverFailed;
     return error.message;
   }
-  return apiMessages.loadFailed;
+  return serverFailed;
 }

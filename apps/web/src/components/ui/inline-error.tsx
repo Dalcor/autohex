@@ -3,6 +3,7 @@
 import { apiMessages } from '@autohex/contracts';
 import { AlertCircle } from 'lucide-react';
 import { Button } from './button';
+import { Icon } from './icon';
 
 type InlineErrorProps = {
   message?: string;
@@ -23,7 +24,7 @@ export function InlineError({
       className="flex flex-col gap-4 rounded-md border border-danger/40 bg-surface p-4 sm:flex-row sm:items-center"
     >
       <p className="flex flex-1 items-start gap-2 text-base">
-        <AlertCircle aria-hidden className="mt-0.5 size-5 shrink-0 text-danger" />
+        <Icon icon={AlertCircle} className="mt-0.5 text-danger" />
         {message}
       </p>
       {onRetry && (

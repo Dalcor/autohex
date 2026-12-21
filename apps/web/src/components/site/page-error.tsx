@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { apiMessages } from '@autohex/contracts';
 import { Button } from '@/components/ui/button';
 import { PageNotice } from './page-notice';
 
@@ -21,7 +20,7 @@ export function PageError({ onRetry }: { onRetry: () => void }) {
         </>
       }
     >
-      <p>{apiMessages.internal}</p>
+      <p>Сервер не відповів. Спробуйте ще раз за хвилину або запишіться телефоном.</p>
     </PageNotice>
   );
 }
