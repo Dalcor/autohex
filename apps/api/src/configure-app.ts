@@ -8,6 +8,15 @@ import { ApiExceptionFilter } from './common/api-exception.filter';
 import { toApiError } from './common/to-api-error';
 
 /**
+ * Origin сайту для CORS. Явний WEB_PORT з команди перемагає WEB_ORIGIN з apps/api/.env —
+ * той самий пріоритет, що й для портів API (D-041); WEB_ORIGIN — для production.
+ */
+export function resolveWebOrigin(env: Record<string, string | undefined> = process.env): string {
+  if (env.WEB_PORT) return `http://localhost:${env.WEB_PORT}`;
+  return env.WEB_ORIGIN ?? 'http://localhost:3000';
+}
+
+/**
  * Спільне налаштування застосунку для main.ts і для тестів (supertest),
  * щоб тести перевіряли ту саму поведінку, що й production.
  * Застосунок має бути створений з `{ bodyParser: false }`.
@@ -47,9 +56,6 @@ export function configureApp(app: INestApplication, options: AppOptions): void {
   }
 
   app.useGlobalFilters(new ApiExceptionFilter());
-  app.enableCors({
-    origin: process.env.WEB_ORIGIN ?? `http://localhost:${process.env.WEB_PORT ?? 3000}`,
-    credentials: true,
-  });
+  app.enableCors({ origin: resolveWebOrigin(), credentials: true });
   app.enableShutdownHooks();
 }

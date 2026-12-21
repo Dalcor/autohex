@@ -1,34 +1,63 @@
-/* global process, setInterval, clearInterval */
-// Dev-режим API: tsc --watch + node --watch dist/main.js.
+/* global process, setTimeout, clearTimeout, setInterval, clearInterval, console */
+// Dev-режим API: tsc --watch + перезапуск node dist/main.js після кожної збірки.
 // tsx/esbuild не емітять метадані декораторів, без них DI NestJS тихо підставляє undefined (D-033).
+// Якщо API падає сам (зайнятий порт, немає бази), скрипт завершується з тим самим кодом —
+// кореневий `npm run dev` побачить це і зупинить web.
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, watch } from 'node:fs';
 
-const procs = [];
-const run = (cmd, args) => {
-  const p = spawn(cmd, args, { stdio: 'inherit', env: process.env });
-  procs.push(p);
-  p.on('exit', (code) => {
-    for (const other of procs) if (other !== p) other.kill();
-    process.exit(code ?? 0);
+let server = null;
+let restarting = false;
+let timer = null;
+
+const tsc = spawn('npx', ['tsc', '-p', 'tsconfig.build.json', '--watch', '--preserveWatchOutput'], {
+  stdio: 'inherit',
+  env: process.env,
+});
+tsc.on('exit', (code) => {
+  server?.kill();
+  process.exit(code ?? 1);
+});
+
+function start() {
+  server = spawn('node', ['--enable-source-maps', 'dist/main.js'], {
+    stdio: 'inherit',
+    env: process.env,
   });
-  return p;
-};
+  server.on('exit', (code, signal) => {
+    if (restarting) return;
+    console.error(`API зупинився (${signal ?? `код ${code}`}).`);
+    tsc.kill();
+    process.exit(code || 1);
+  });
+}
 
-const tsc = ['tsc', '-p', 'tsconfig.build.json', '--watch', '--preserveWatchOutput'];
-run('npx', tsc);
-
-// Чекаємо першої збірки, потім запускаємо node з перезапуском на зміни dist.
-const start = () => run('node', ['--watch-path=dist', '--enable-source-maps', 'dist/main.js']);
-const wait = setInterval(() => {
-  if (existsSync('dist/main.js')) {
-    clearInterval(wait);
+function restart() {
+  if (!server) return start();
+  restarting = true;
+  server.once('exit', () => {
+    restarting = false;
     start();
-  }
+  });
+  server.kill();
+}
+
+// Чекаємо першої збірки, далі перезапуск після змін у dist (з паузою, бо tsc пише багато файлів).
+const wait = setInterval(() => {
+  if (!existsSync('dist/main.js')) return;
+  clearInterval(wait);
+  start();
+  watch('dist', { recursive: true }, () => {
+    clearTimeout(timer);
+    timer = setTimeout(restart, 300);
+  });
 }, 300);
 
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, () => {
-    for (const p of procs) p.kill(sig);
+    restarting = true;
+    server?.kill(sig);
+    tsc.kill(sig);
+    process.exit(0);
   });
 }

@@ -10,7 +10,7 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run build -w @autohex/contracts && (npm run dev -w @autohex/api & npm run dev -w @autohex/web & wait)",
+    "dev": "npm run build -w @autohex/contracts && tsx scripts/dev.ts",
     "build": "npm run build -w @autohex/contracts && npm run build -w @autohex/api && npm run build -w @autohex/web",
     "typecheck": "npm run build -w @autohex/contracts && npm run typecheck --workspaces --if-present && tsc -p scripts/tsconfig.json",
     "lint": "npm run lint --workspaces --if-present",

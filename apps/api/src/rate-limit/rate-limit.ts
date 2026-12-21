@@ -74,7 +74,8 @@ export class RateLimitStore {
     return recent.length;
   }
 
-  record(key: string, now: number): void {
+  record(key: string, now: number, windowMs = 0): void {
+    this.maxWindowMs = Math.max(this.maxWindowMs, windowMs);
     const list = this.hits.get(key) ?? [];
     list.push(now);
     this.hits.set(key, list);
@@ -84,6 +85,8 @@ export class RateLimitStore {
   /** Видаляє ключі без свіжих міток, щоб Map не росла від разових IP і телефонів. */
   sweep(now: number): void {
     this.recordsSinceSweep = 0;
+    // Вікно ще невідоме (жодного count/record з вікном) — не знаємо, що «старе», нічого не чіпаємо.
+    if (this.maxWindowMs <= 0) return;
     for (const [key, list] of this.hits) {
       if (!list.some((t) => t > now - this.maxWindowMs)) this.hits.delete(key);
     }
@@ -120,15 +123,15 @@ export class RateLimitGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<Request>();
     const now = this.clock.now().getTime();
 
-    const keys: string[] = [];
+    const keys: { key: string; windowMs: number }[] = [];
     for (const rule of rules) {
       const k = rule.key(req);
       if (!k) continue;
       const key = `${rule.name}:${k}`;
       if (this.store.count(key, rule.windowMs, now) >= rule.limit) throw ApiException.rateLimited();
-      keys.push(key);
+      keys.push({ key, windowMs: rule.windowMs });
     }
-    for (const key of keys) this.store.record(key, now);
+    for (const { key, windowMs } of keys) this.store.record(key, now, windowMs);
     return true;
   }
 }

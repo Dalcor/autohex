@@ -100,4 +100,15 @@ describe('RateLimitStore', () => {
     store.sweep(t0 + HOUR + 1);
     expect(store.size()).toBe(0);
   });
+
+  it('sweep без відомого вікна нічого не видаляє (ліміт не скидається мовчки)', () => {
+    const store = new RateLimitStore();
+    const t0 = Date.parse('2027-01-13T07:00:00Z');
+    store.record('ip:1', t0);
+    store.sweep(t0 + 1);
+    expect(store.size()).toBe(1);
+    store.record('ip:2', t0, HOUR);
+    store.sweep(t0 + 1);
+    expect(store.size()).toBe(2);
+  });
 });
