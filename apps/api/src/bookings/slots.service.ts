@@ -2,6 +2,10 @@ import {
   ACTIVE_BOOKING_STATUSES,
   addDays,
   bookingMessages,
+  daysBetween,
+  formatKyivDateTime,
+  formatKyivTime,
+  kyivDateKey,
   type BranchHours,
   type SlotDay,
   type SlotsQuery,
@@ -12,7 +16,7 @@ import { Clock } from '../clock/clock';
 import { ApiException } from '../common/api-exception';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { bookingWindow, buildSlotDays } from './slots';
+import { bookingWindow, buildSlotDays, nearestFreeSlots } from './slots';
 
 /** Філія для розрахунку слотів і запису: графік і місткість (місткість назовні не віддається, D-202). */
 export type SlotBranch = {
@@ -98,5 +102,28 @@ export class SlotsService {
       capacity: branch.slotCapacity,
       taken,
     });
+  }
+
+  /**
+   * 409 «Цей час щойно зайняли / уже недоступний» з найближчими вільними часами після обраного
+   * (або найближчими взагалі) у `fields.startsAt` — для запису клієнта (M3) і перенесення в адмінці (M5).
+   */
+  async conflict(
+    branch: SlotBranch,
+    startsAt: Date,
+    now: Date,
+    message: (nearest: string[]) => string,
+  ): Promise<ApiException> {
+    const { today, lastDate } = bookingWindow(now);
+    const requested = kyivDateKey(startsAt);
+    const from = requested > today && requested <= lastDate ? requested : today;
+    const days = await this.days(branch, from, daysBetween(from, lastDate) + 1, now);
+    let nearest = nearestFreeSlots(days, startsAt);
+    if (nearest.length === 0) nearest = nearestFreeSlots(days, now);
+    const labels = nearest.map((at) =>
+      kyivDateKey(at) === requested ? formatKyivTime(at) : formatKyivDateTime(at),
+    );
+    const text = message(labels);
+    return new ApiException('CONFLICT', text, { startsAt: text });
   }
 }
