@@ -79,7 +79,10 @@ export function HeroSlots() {
               return (
                 <li key={slug} className={ROW}>
                   <span className={NAME}>{name}</span>
-                  <span role="alert" className="flex min-w-0 flex-1 items-center gap-2 text-paper/85">
+                  <span
+                    role="alert"
+                    className="flex min-w-0 flex-1 items-center gap-2 text-paper/85"
+                  >
                     <Icon icon={AlertCircle} size="sm" className="text-accent" />
                     Час не завантажився.
                   </span>

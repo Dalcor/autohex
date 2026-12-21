@@ -327,3 +327,49 @@ test.describe('M3 час на головній і в /branches (D-043)', () => {
     await saveScreenshot(page, testInfo, 'M3', 'branches-evening');
   });
 });
+
+test.describe('M3 дані філій і послуг з API (D-043)', () => {
+  test.beforeEach(async ({ resetDb }) => {
+    await resetDb();
+  });
+
+  test('D-043 «Запис за хвилину» бере філії і ціни з API, а не з site.ts', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(TEST_NOW));
+    await page.setExtraHTTPHeaders({
+      [TEST_NOW_HEADER]: TEST_NOW,
+      [TEST_CLIENT_FETCH_HEADER]: '1',
+    });
+    // API каже: Теремки вимкнено, колодки подорожчали до 800 ₴.
+    await page.route('**/api/branches', async (route) => {
+      const res = await route.fetch();
+      const list = (await res.json()) as { slug: string }[];
+      await route.fulfill({ response: res, json: list.filter((b) => b.slug !== 'teremky') });
+    });
+    await page.route('**/api/services', async (route) => {
+      const res = await route.fetch();
+      const body = (await res.json()) as {
+        categories: { services: { slug: string; priceUah: number }[] }[];
+      };
+      for (const c of body.categories)
+        for (const s of c.services) if (s.slug === 'brake-pads-front') s.priceUah = 800;
+      await route.fulfill({ response: res, json: body });
+    });
+    await page.goto('/#book');
+    const form = page.getByRole('form', { name: 'Запис за хвилину' });
+    await expect(form.getByRole('radio')).toHaveCount(2);
+    await expect(form.getByText('Теремки', { exact: true })).toHaveCount(0);
+    await form.getByText('Гальмівні колодки').click();
+    await form.getByText('Заміна оливи').click();
+    await expect
+      .poll(async () => (await form.innerText()).replace(/[  ]/g, ' '))
+      .toContain('Робота від 1 250 ₴, близько 1 год 15 хв');
+  });
+
+  test('D-043 /privacy називає філії з їхніми адресами з API', async ({ page }) => {
+    await page.goto('/privacy');
+    const who = page.getByRole('main');
+    await expect(who).toContainText(
+      'філії Оболонь (просп. Степана Бандери, 15), Позняки (вул. Здолбунівська, 7), Теремки (просп. Академіка Глушкова, 40)',
+    );
+  });
+});

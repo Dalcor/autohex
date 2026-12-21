@@ -5,6 +5,7 @@ import { SiteFooter } from '@/components/site/site-footer';
 import { SiteHeader } from '@/components/site/site-header';
 import type { BranchList } from '@autohex/contracts';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { serverApiFetch } from '@/lib/api-server';
 import { branchDistrict } from '@/lib/branches';
 import { contactPhone } from '@/lib/site';
@@ -20,6 +21,8 @@ export const metadata: Metadata = {
  * API недоступний — посилання на сторінку філій замість переліку, сторінка все одно відкривається.
  */
 async function BranchesText() {
+  // Рендер на запит (як / і /branches): під час збірки API немає, а перелік має бути актуальним.
+  await connection();
   let list: BranchList = [];
   try {
     list = await serverApiFetch<BranchList>('/branches', { signal: AbortSignal.timeout(4_000) });

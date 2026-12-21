@@ -70,7 +70,8 @@ function DayStrip({
           const active = d.date === selected;
           const note = dayNote(d, i === 0);
           return (
-            <li key={d.date}>
+            // flex: усі дні однакової висоти, навіть коли «немає місць» переноситься на другий рядок.
+            <li key={d.date} className="flex">
               <button
                 type="button"
                 data-testid={`day-${d.date}`}
@@ -92,7 +93,10 @@ function DayStrip({
                 <span className="text-xl font-bold">
                   <span className="sr-only">, </span>
                   {dayNumber(d.date)}
-                  <span className="sr-only"> {MONTHS_GENITIVE[Number(d.date.slice(5, 7)) - 1]}</span>
+                  <span className="sr-only">
+                    {' '}
+                    {MONTHS_GENITIVE[Number(d.date.slice(5, 7)) - 1]}
+                  </span>
                 </span>
                 <span
                   className={cn(
