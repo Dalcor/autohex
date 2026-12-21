@@ -30,7 +30,7 @@ export function TextField({
     <div className={cn('flex flex-col gap-2', className)}>
       <label htmlFor={inputId} className="text-base font-semibold">
         {label}
-        {optional && <span className="font-normal text-ink-muted"> (необов&apos;язково)</span>}
+        {optional && <span className="font-normal text-ink-muted"> (необов’язково)</span>}
       </label>
       <div
         className={cn(

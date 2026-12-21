@@ -13,7 +13,8 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: `http://localhost:${PORT}`, locale: 'uk-UA', trace: 'retain-on-failure' },
   projects: [
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    // mobile — 360 px: найвужчий поширений Android; саме цю ширину вимагає design.md.
+    { name: 'mobile', use: { ...devices['Pixel 7'], viewport: { width: 360, height: 740 } } },
     {
       name: 'desktop',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },

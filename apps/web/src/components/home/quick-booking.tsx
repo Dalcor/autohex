@@ -8,7 +8,11 @@ import { cn } from '@/lib/cn';
 import { formatUAH } from '@/lib/format';
 import { bookingUrl, branches, popularServices } from '@/lib/site';
 
-const INSPECTION = { slug: 'diagnostics-general', name: 'Не знаю, потрібен огляд' };
+const INSPECTION = {
+  slug: 'diagnostics-general',
+  name: 'Не знаю, потрібен огляд',
+  durationMin: 20,
+};
 
 function durationLabel(totalMin: number): string {
   const h = Math.floor(totalMin / 60);
@@ -30,11 +34,15 @@ export function QuickBooking() {
 
   const summary = useMemo(() => {
     const items = popularServices.filter((s) => selected.includes(s.slug));
-    if (items.length === 0) return null;
+    const inspection = selected.includes(INSPECTION.slug);
+    if (items.length === 0) {
+      return inspection ? `Огляд безкоштовний · ≈ ${durationLabel(INSPECTION.durationMin)}` : null;
+    }
     const price = items.reduce((sum, s) => sum + s.priceUah, 0);
-    const minutes = items.reduce((sum, s) => sum + s.durationMin, 0);
+    const minutes =
+      items.reduce((sum, s) => sum + s.durationMin, 0) + (inspection ? INSPECTION.durationMin : 0);
     const from = items.some((s) => s.from);
-    return `${formatUAH(price, { from })} · ≈ ${durationLabel(minutes)}`;
+    return `Робота: ${formatUAH(price, { from })} · ≈ ${durationLabel(minutes)}`;
   }, [selected]);
 
   const href = bookingUrl({ branch: branch ?? undefined, services: selected });
@@ -45,8 +53,8 @@ export function QuickBooking() {
       className="flex flex-col gap-8"
       onSubmit={(e) => e.preventDefault()}
     >
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-3 text-lg font-semibold">Філія</legend>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 text-lg font-semibold">Філія</legend>
         <div className="grid gap-2 sm:grid-cols-3">
           {branches.map((b) => {
             const active = branch === b.slug;
@@ -54,7 +62,7 @@ export function QuickBooking() {
               <label
                 key={b.slug}
                 className={cn(
-                  'flex min-h-14 cursor-pointer items-center gap-3 rounded-md border-2 bg-surface px-4 py-2',
+                  'flex min-h-14 cursor-pointer items-center gap-2 rounded-md border-2 bg-surface px-4 py-2',
                   active ? 'border-ink' : 'border-line hover:border-line-strong',
                 )}
               >
@@ -76,8 +84,8 @@ export function QuickBooking() {
         </div>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-3 text-lg font-semibold">Що робимо</legend>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 text-lg font-semibold">Що зробити</legend>
         <div className="flex flex-wrap gap-2">
           {[...popularServices.map((s) => ({ slug: s.slug, name: s.short })), INSPECTION].map(
             (s) => {
@@ -87,7 +95,7 @@ export function QuickBooking() {
                   key={s.slug}
                   className={cn(
                     'inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-md border-2 px-4 font-medium',
-                    'has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent',
+                    'has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
                     active
                       ? 'border-ink bg-ink text-paper'
                       : 'border-line-strong bg-surface hover:border-ink',
@@ -111,9 +119,7 @@ export function QuickBooking() {
       <div className="flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-base" aria-live="polite">
           {summary ? (
-            <>
-              Робота: <span className="font-semibold tabular">{summary}</span>
-            </>
+            <span className="font-semibold tabular">{summary}</span>
           ) : (
             <span className="text-ink-muted">Ціну порахуємо, щойно оберете послугу.</span>
           )}

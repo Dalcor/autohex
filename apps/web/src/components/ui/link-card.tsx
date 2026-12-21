@@ -20,7 +20,7 @@ export function LinkCard({ href, title, meta, aside, className }: LinkCardProps)
     <Link
       href={href}
       className={cn(
-        'group flex min-h-16 items-center gap-4 border-b border-line px-1 py-4',
+        'group flex min-h-16 items-center gap-4 border-b border-line py-4',
         'transition-colors hover:border-line-strong',
         className,
       )}

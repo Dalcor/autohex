@@ -24,7 +24,7 @@ export default function HomePage() {
       <SiteHeader />
       <main>
         {/* Герой: кнопка запису в першому екрані на 360 px + найближчий вільний час по філіях. */}
-        <section className="bg-ink text-paper">
+        <section className="on-dark bg-ink text-paper">
           <div className="mx-auto grid max-w-page gap-8 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-12 lg:gap-6 lg:px-12 lg:py-24 xl:px-0">
             <div className="flex flex-col gap-6 lg:col-span-7">
               <p className="text-base font-medium text-paper/75">
@@ -45,7 +45,7 @@ export default function HomePage() {
                   </Link>
                 </Button>
                 <Button asChild size="lg" variant="secondary-on-dark">
-                  <Link href="/services">Ціни на послуги</Link>
+                  <Link href="/services">Послуги і ціни</Link>
                 </Button>
               </div>
 
@@ -72,7 +72,7 @@ export default function HomePage() {
                 </ul>
               </div>
             </div>
-            <div className="lg:col-span-5 lg:pt-12">
+            <div className="hidden lg:col-span-5 lg:block lg:self-center">
               <Image
                 src="/images/placeholders/hero-workshop.webp"
                 alt="Майстер AutoHex знімає колесо з авто на підйомнику"
@@ -100,23 +100,19 @@ export default function HomePage() {
                 Оберіть філію і що зробити з авто. Далі покажемо вільний час на 30 днів уперед.
               </p>
               <p className="text-ink-muted">
-                Реєстрація не потрібна: досить імені, телефону і марки авто.
+                Реєстрація не потрібна: досить імені, телефону й авто.
               </p>
             </div>
-            <div className="lg:col-span-8">
+            <div className="lg:col-span-7 lg:col-start-6">
               <QuickBooking />
             </div>
           </div>
         </section>
 
-        {/* Прайс: щільний список з вирівняними цінами і тривалістю. Рядок веде в запис на послугу. */}
-        <section className="mx-auto max-w-page px-4 py-12 sm:px-6 lg:grid lg:grid-cols-12 lg:gap-6 lg:px-12 lg:py-24 xl:px-0">
-          <div className="flex flex-col gap-4 lg:col-span-4">
-            <h2 className="text-2xl font-bold lg:text-[2rem] lg:leading-tight">Ціни на роботу</h2>
-            <p>Запчастини за чеком або ваші. Гарантія на роботу 6&nbsp;місяців.</p>
-            <p className="text-ink-muted">
-              Якщо під час ремонту знайдемо ще несправність, спершу зателефонуємо і погодимо ціну.
-            </p>
+        {/* Прайс: заголовок рядком, список на всю ширину у дві колонки на десктопі. */}
+        <section className="mx-auto max-w-page px-4 py-12 sm:px-6 lg:px-12 lg:py-24 xl:px-0">
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
+            <h2 className="text-2xl font-bold lg:text-[2rem]">Ціни на роботу</h2>
             <Link
               href="/services"
               className="flex min-h-12 items-center gap-2 font-semibold underline underline-offset-4"
@@ -125,7 +121,7 @@ export default function HomePage() {
               <ArrowRight aria-hidden className="size-5" />
             </Link>
           </div>
-          <div className="mt-6 border-t border-line lg:col-span-7 lg:col-start-6 lg:mt-0">
+          <div className="mt-6 grid border-t border-ink lg:grid-cols-2 lg:gap-x-12">
             {popularServices.map((s) => (
               <LinkCard
                 key={s.slug}
@@ -136,6 +132,10 @@ export default function HomePage() {
               />
             ))}
           </div>
+          <p className="mt-6 text-sm text-ink-muted">
+            Ціна роботи, запчастини окремо. Гарантія на роботу 6&nbsp;місяців. Нову несправність
+            спершу погодимо з вами телефоном.
+          </p>
         </section>
 
         {/* Симптоми: запис на безкоштовний огляд з описом проблеми. Єдиний жовтий блок сторінки. */}
@@ -191,11 +191,11 @@ export default function HomePage() {
             {branches.map((b) => (
               <li
                 key={b.slug}
-                className="grid gap-3 border-b border-line py-6 lg:grid-cols-12 lg:items-center lg:gap-6"
+                className="grid gap-2 border-b border-line py-6 lg:grid-cols-12 lg:items-center lg:gap-6"
               >
                 <div className="lg:col-span-3">
                   <h3 className="text-xl font-bold">{b.name}</h3>
-                  <p className="mt-1 flex items-center gap-2 text-sm font-medium">
+                  <p className="mt-2 flex items-center gap-2 text-sm font-medium">
                     <span
                       aria-hidden
                       className={cn(

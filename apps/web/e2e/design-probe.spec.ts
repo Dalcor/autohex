@@ -9,7 +9,7 @@ test.describe('Дизайн-проба', () => {
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
 
-    const cta = page.getByRole('link', { name: /Записатися на ремонт/ });
+    const cta = page.getByRole('main').getByRole('link', { name: /Записатися на ремонт/ });
     await expect(cta).toBeVisible();
     const box = await cta.boundingBox();
     const viewport = page.viewportSize();
@@ -29,18 +29,26 @@ test.describe('Дизайн-проба', () => {
     page,
   }, testInfo) => {
     await page.goto('/');
-    await page.getByRole('link', { name: /Записатися на ремонт/ }).click();
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: /Записатися на ремонт/ })
+      .click();
     const form = page.getByRole('form', { name: 'Запис за хвилину' });
     await expect(form).toBeInViewport();
     await form.getByText('Позняки', { exact: true }).click();
     await form.getByText('Гальмівні колодки').click();
     await form.getByText('Заміна оливи').click();
-    await expect(form).toContainText('Робота: від 1\u202f150 ₴ · ≈ 1 год 15 хв');
+    await expect(form).toContainText('Робота: від 1\u202f150\u202f₴ · ≈ 1 год 15 хв');
     await expect(form.getByRole('link', { name: /Обрати час/ })).toHaveAttribute(
       'href',
       '/booking?branch=pozniaky&service=brake-pads-front&service=oil-change',
     );
     expect(await findSmallTapTargets(page)).toEqual([]);
+    // Липка шапка не повинна перекривати знімок секції.
+    await page
+      .locator('header')
+      .first()
+      .evaluate((el) => (el.style.visibility = 'hidden'));
     await form.scrollIntoViewIfNeeded();
     await page.locator('#book').screenshot({
       path: screenshotPath(testInfo, 'design-probe', 'home-quick-booking'),

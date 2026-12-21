@@ -9,7 +9,7 @@ model: inherit
 
 ## Підготовка
 
-1. `npm run db:up`, `npm run db:reset:test -w @autohex/api` (коли скрипт з'явиться в M0), `npm run build`.
+1. `npm run db:up`, `npm run db:reset:test -w @autohex/api` (коли скрипт з’явиться в M0), `npm run build`.
 2. Прочитай flows модуля в `docs/user-flows.md` і відповідні AC у `docs/spec.md`.
 
 ## Що робиш

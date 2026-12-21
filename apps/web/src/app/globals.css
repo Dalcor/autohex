@@ -48,13 +48,14 @@
     line-height: 1.5;
   }
 
+  /* Фокус: графітове кільце на світлому тлі (контраст ≥ 3:1), жовте — лише на темному. */
   :focus-visible {
-    outline: 3px solid var(--color-accent);
+    outline: 3px solid var(--color-ink);
     outline-offset: 2px;
   }
 
-  .on-accent :focus-visible {
-    outline-color: var(--color-ink);
+  .on-dark :focus-visible {
+    outline-color: var(--color-accent);
   }
 
   @media (prefers-reduced-motion: reduce) {

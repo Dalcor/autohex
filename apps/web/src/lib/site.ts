@@ -1,4 +1,10 @@
 /**
+ * Демо-«зараз» для всіх статусів і слотів дизайн-проби: середа, 13 січня 2027, 10:00 (Київ).
+ * Статуси філій і найближчий вільний час узгоджені саме з цим моментом.
+ */
+export const DEMO_NOW = '2027-01-13T10:00:00+02:00';
+
+/**
  * Контент дизайн-проби. Після M1/M2 ці дані приходять з API (GET /services, GET /branches);
  * значення дзеркалять сид із docs/spec.md. Адреси й телефони — демо (D-014).
  */
@@ -20,7 +26,7 @@ export const popularServices: PopularService[] = [
   { slug: 'oil-change', name: 'Заміна моторної оливи і фільтра', short: 'Заміна оливи', priceUah: 450, from: true, durationMin: 30, durationLabel: '30 хв' },
   { slug: 'brake-pads-front', name: 'Заміна передніх гальмівних колодок', short: 'Гальмівні колодки', priceUah: 700, durationMin: 45, durationLabel: '45 хв' },
   { slug: 'wheel-alignment-3d', name: 'Розвал-сходження 3D', short: 'Розвал-сходження', priceUah: 900, durationMin: 45, durationLabel: '45 хв' },
-  { slug: 'engine-diagnostics', name: "Комп'ютерна діагностика двигуна", short: 'Діагностика двигуна', priceUah: 600, durationMin: 30, durationLabel: '30 хв' },
+  { slug: 'engine-diagnostics', name: "Комп’ютерна діагностика двигуна", short: 'Діагностика двигуна', priceUah: 600, durationMin: 30, durationLabel: '30 хв' },
   { slug: 'ac-refill', name: 'Заправка кондиціонера', short: 'Кондиціонер', priceUah: 1200, durationMin: 45, durationLabel: '45 хв' },
   { slug: 'tire-fitting-r17-r19', name: 'Шиномонтаж комплекту R17–R19', short: 'Шиномонтаж R17–R19', priceUah: 1200, durationMin: 60, durationLabel: '1 год' },
 ];
@@ -65,8 +71,8 @@ export const branches: BranchPreview[] = [
     name: 'Теремки',
     address: 'просп. Академіка Глушкова, 40',
     hours: 'пн–пт 08:00–18:00, сб 09:00–15:00',
-    todayLabel: 'Зачинено · відкриється о 08:00',
-    isOpenNow: false,
+    todayLabel: 'Відкрито · до 18:00',
+    isOpenNow: true,
     phone: { display: '044 334 12 92', href: 'tel:+380443341292' },
     lat: 50.3757,
     lng: 30.4612,
@@ -89,26 +95,26 @@ export const nearestSlots: NearestSlot[] = [
   {
     branchSlug: 'pozniaky',
     branchName: 'Позняки',
-    label: 'сьогодні, 11:30',
-    startsAt: '2027-01-13T11:30:00+02:00',
+    label: 'сьогодні, 12:00',
+    startsAt: '2027-01-13T12:00:00+02:00',
   },
   {
     branchSlug: 'obolon',
     branchName: 'Оболонь',
-    label: 'сьогодні, 14:00',
-    startsAt: '2027-01-13T14:00:00+02:00',
+    label: 'сьогодні, 12:30',
+    startsAt: '2027-01-13T12:30:00+02:00',
   },
   {
     branchSlug: 'teremky',
     branchName: 'Теремки',
-    label: 'завтра, 08:00',
-    startsAt: '2027-01-14T08:00:00+02:00',
+    label: 'сьогодні, 14:00',
+    startsAt: '2027-01-13T14:00:00+02:00',
   },
 ];
 
 /** Симптоми → запис на безкоштовний огляд з підставленим описом проблеми (параметр symptom). */
 export const symptoms = [
-  { code: 'brake-squeal', label: 'Скрипить при гальмуванні' },
+  { code: 'brake-squeal', label: 'Скрипить під час гальмування' },
   { code: 'check-engine', label: 'Горить Check Engine' },
   { code: 'suspension-knock', label: 'Стукає підвіска на ямах' },
   { code: 'ac-not-cooling', label: 'Кондиціонер не холодить' },

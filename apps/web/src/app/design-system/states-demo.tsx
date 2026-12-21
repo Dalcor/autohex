@@ -1,16 +1,16 @@
 'use client';
 
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { InlineError } from '@/components/ui/inline-error';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SuccessNote } from '@/components/ui/success-note';
 
-/** Демо станів для вітрини: завантаження → помилка → повтор. */
+/** Чотири обов’язкові стани (скіл ui-states) на прикладі запису. */
 export function StatesDemo() {
-  const [loading, setLoading] = useState(false);
   return (
     <div className="grid gap-8 lg:grid-cols-2">
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <h3 className="font-semibold">Завантаження: скелетон рядків прайсу</h3>
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex items-center gap-4 border-b border-line py-4">
@@ -21,22 +21,26 @@ export function StatesDemo() {
             <Skeleton className="h-5 w-16" />
           </div>
         ))}
-      </div>
-      <div className="flex flex-col gap-3">
-        <h3 className="font-semibold">Помилка на місці даних</h3>
-        <InlineError onRetry={() => undefined} />
         <h3 className="mt-4 font-semibold">Кнопка під час відправки</h3>
         <div>
-          <Button
-            loading={loading}
-            onClick={() => {
-              setLoading(true);
-              setTimeout(() => setLoading(false), 1500);
-            }}
-          >
-            Підтвердити запис
-          </Button>
+          <Button loading>Підтвердити запис</Button>
         </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <h3 className="font-semibold">Порожній</h3>
+        <EmptyState
+          message="На цей день вільного часу немає. Найближчий вільний: пт, 15 січня, 08:00."
+          action={<Button variant="secondary">Обрати пт, 15 січня</Button>}
+        />
+        <h3 className="mt-4 font-semibold">Помилка на місці даних</h3>
+        <InlineError
+          message="Не вдалося завантажити ціни. Перевірте інтернет."
+          onRetry={() => undefined}
+        />
+        <h3 className="mt-4 font-semibold">Успіх</h3>
+        <SuccessNote title="Заявку прийнято. Номер AH-1042">
+          Адміністратор передзвонить протягом 30 хвилин і підтвердить час.
+        </SuccessNote>
       </div>
     </div>
   );

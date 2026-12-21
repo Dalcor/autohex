@@ -19,9 +19,12 @@ const colors = [
   ['paper', 'bg-paper', 'Тло сторінки'],
   ['surface', 'bg-surface', 'Поля, рядки'],
   ['line', 'bg-line', 'Рамки'],
+  ['line-strong', 'bg-line-strong', 'Рамка поля, hover рядка'],
   ['accent', 'bg-accent', 'Єдиний акцент'],
+  ['accent-hover', 'bg-accent-hover', 'Hover акцентної кнопки'],
   ['danger', 'bg-danger', 'Лише помилки'],
   ['success', 'bg-success', 'Лише успіх'],
+  ['info', 'bg-info', 'Статус «В роботі»'],
 ] as const;
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -45,17 +48,17 @@ export default function DesignSystemPage() {
 
         <Section title="Кирилиця">
           <p data-testid="cyrillic-onest" className="text-2xl">
-            Onest: Ґанок, їжак, Євген, ім&apos;я — {formatUAH(1200)}
+            Onest: Ґанок, їжак, Євген, ім’я — {formatUAH(1200)}
           </p>
           <p data-testid="cyrillic-unbounded" className="font-display text-2xl font-semibold">
-            Unbounded: Ґанок, їжак, Євген, ім&apos;я
+            Unbounded: Ґанок, їжак, Євген, ім’я
           </p>
         </Section>
 
         <Section title="Логотип">
           <div className="flex flex-wrap items-center gap-8">
             <Logo />
-            <span className="rounded-md bg-ink p-4 text-paper">
+            <span className="on-dark rounded-md bg-ink p-4 text-paper">
               <Logo />
             </span>
             <LogoMark className="size-12" />
@@ -91,7 +94,7 @@ export default function DesignSystemPage() {
               Ціни на послуги
             </Button>
           </div>
-          <div className="rounded-lg bg-ink p-6">
+          <div className="on-dark rounded-lg bg-ink p-6">
             <Button size="lg" variant="secondary-on-dark">
               Ціни на послуги
             </Button>
@@ -100,7 +103,7 @@ export default function DesignSystemPage() {
 
         <Section title="Поля">
           <div className="grid max-w-3xl gap-6 sm:grid-cols-2">
-            <TextField label="Ім'я" placeholder="Олена" autoComplete="given-name" />
+            <TextField label="Ім’я" placeholder="Олена" autoComplete="given-name" />
             <TextField
               label="Телефон"
               prefix="+380"
@@ -117,7 +120,7 @@ export default function DesignSystemPage() {
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
               <h3 className="text-lg font-semibold">AutoHex Оболонь</h3>
-              <p className="mt-1 text-ink-muted">просп. Степана Бандери, 15 · пн–сб 08:00–19:00</p>
+              <p className="mt-2 text-ink-muted">просп. Степана Бандери, 15 · пн–сб 08:00–19:00</p>
               <p className="mt-4 text-sm">Статичний блок: без hover і без заливки акцентом.</p>
             </Card>
             <div className="border-t border-line">

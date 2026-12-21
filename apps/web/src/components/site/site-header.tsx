@@ -19,7 +19,7 @@ export function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
-              className="flex min-h-12 items-center px-3 font-medium underline-offset-4 hover:underline"
+              className="flex min-h-12 items-center px-2 font-medium underline-offset-4 hover:underline"
             >
               {item.label}
             </Link>

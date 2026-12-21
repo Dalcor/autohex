@@ -1,6 +1,6 @@
 ---
 name: code-rules
-description: Правила коду AutoHex — структура монорепо, TypeScript strict, контракти Zod, NestJS/Prisma, TanStack Query/Zustand/RHF, тести з ID критеріїв, коміти, секрети, git. Використовуй перед написанням або рев'ю будь-якого коду.
+description: Правила коду AutoHex — структура монорепо, TypeScript strict, контракти Zod, NestJS/Prisma, TanStack Query/Zustand/RHF, тести з ID критеріїв, коміти, секрети, git. Використовуй перед написанням або рев’ю будь-якого коду.
 ---
 
 # Правила коду AutoHex
