@@ -5,9 +5,9 @@
   "type": "module",
   "description": "AutoHex — публічний сайт і адмінка. Next.js App Router. Деплой: Vercel.",
   "scripts": {
-    "dev": "next dev -p 3000",
+    "dev": "next dev -p ${WEB_PORT:-3000}",
     "build": "next build",
-    "start": "next start -p 3000",
+    "start": "next start -p ${WEB_PORT:-3000}",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",

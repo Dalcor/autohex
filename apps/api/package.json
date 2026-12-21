@@ -12,9 +12,9 @@
     "test": "prisma generate && vitest run",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "tsx prisma/seed.ts",
+    "db:seed": "prisma generate && tsx prisma/seed.ts",
     "start:test": "NODE_ENV=test node dist/main.js",
-    "db:reset:test": "tsx prisma/reset-test.ts"
+    "db:reset:test": "prisma generate && tsx prisma/reset-test.ts"
   },
   "dependencies": {
     "@autohex/contracts": "0.0.0",
