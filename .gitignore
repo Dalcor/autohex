@@ -30,3 +30,4 @@ blob-report/
 .vercel
 .turbo
 .claude/settings.local.json
+apps/api/src/generated/
