@@ -4,7 +4,9 @@ import {
   bookingsHref,
   bookingsTabTitle,
   filtersSearch,
-  formatHistoryTime,
+  bookingHref,
+  formatDateTime,
+  listHref,
   formatVisitShort,
   hasNarrowingFilters,
   parseFilters,
@@ -50,10 +52,20 @@ describe('формат адмінки', () => {
     expect(formatVisitShort('2027-01-14T08:00:00Z')).toBe('чт 14.01 10:00');
   });
 
-  it('час в історії: без року в поточному році, з роком — в іншому', () => {
+  it('дата й час у картці й історії — один формат; рік лише не поточний', () => {
     const now = new Date('2027-01-13T09:10:00+02:00');
-    expect(formatHistoryTime('2027-01-13T09:10:00+02:00', now)).toBe('13.01 09:10');
-    expect(formatHistoryTime('2026-12-21T23:35:00+02:00', now)).toBe('21.12.2026 23:35');
+    expect(formatDateTime('2027-01-13T09:10:00+02:00', now)).toBe('ср, 13 січня, 09:10');
+    expect(formatDateTime('2026-12-21T23:35:00+02:00', now)).toBe('пн, 21 грудня 2026, 23:35');
+  });
+
+  it('«Усі заявки» з картки повертає до тих самих фільтрів і сторінки', () => {
+    const f = parseFilters(new URLSearchParams('branch=pozniaky&page=2'));
+    const href = bookingHref('b1', f);
+    expect(href).toBe('/admin/bookings/b1?list=branch%3Dpozniaky%26page%3D2');
+    const list = new URL(href, 'http://x').searchParams.get('list');
+    expect(listHref(list)).toBe('/admin/bookings?branch=pozniaky&page=2');
+    expect(listHref('evil=1&status=DONE')).toBe('/admin/bookings?status=DONE');
+    expect(listHref(null)).toBe('/admin/bookings');
   });
 
   it('AC-M5-02 заголовок вкладки — «(3) AutoHex Адмінка», без нових — звичайний', () => {

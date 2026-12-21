@@ -1,6 +1,7 @@
 import {
   ADMIN_BOOKINGS_PAGE_SIZE,
   bookingStatuses,
+  formatDateKey,
   formatKyivTime,
   isValidDateKey,
   kyivDateKey,
@@ -111,12 +112,33 @@ export function formatVisitShort(iso: string): string {
   return `${WEEKDAY_SHORT[weekdayOfDateKey(key)]} ${d}.${m} ${formatKyivTime(at)}`;
 }
 
-/** Час запису в історії: «13.01 09:12» або «13.01.2026 09:12», якщо рік інший, ніж у `now`. */
-export function formatHistoryTime(iso: string, now: Date = new Date()): string {
+/**
+ * Дата й час у картці заявки й історії — той самий формат, що й візит: «ср, 13 січня, 09:12»;
+ * рік — лише коли він не поточний: «пн, 21 грудня 2026, 23:47».
+ */
+export function formatDateTime(iso: string, now: Date = new Date()): string {
   const at = new Date(iso);
-  const [y, m, d] = kyivDateKey(at).split('-');
-  const sameYear = y === kyivDateKey(now).slice(0, 4);
-  return `${d}.${m}${sameYear ? '' : `.${y}`} ${formatKyivTime(at)}`;
+  const key = kyivDateKey(at);
+  const [y] = key.split('-');
+  const date = formatDateKey(key);
+  const year = y === kyivDateKey(now).slice(0, 4) ? '' : ` ${y}`;
+  return `${date}${year}, ${formatKyivTime(at)}`;
+}
+
+/**
+ * Куди веде «Усі заявки» з картки: список з тими самими фільтрами й сторінкою, з якими її відкрили (`?list=`).
+ * Значення перевіряється як звичайна адреса списку — сторонні параметри відкидаються.
+ */
+export function listHref(list: string | null | undefined): string {
+  if (!list) return '/admin/bookings';
+  const f = parseFilters(new URLSearchParams(list));
+  return `/admin/bookings${filtersSearch(f)}`;
+}
+
+/** Посилання на картку заявки, що пам’ятає фільтри списку. */
+export function bookingHref(id: string, f: BookingFilters): string {
+  const list = filtersSearch(f);
+  return `/admin/bookings/${encodeURIComponent(id)}${list ? `?list=${encodeURIComponent(list.slice(1))}` : ''}`;
 }
 
 /** Заголовок вкладки: «(3) AutoHex Адмінка», коли є нові заявки (docs/spec.md, M5 «UI»). */
