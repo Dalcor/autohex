@@ -211,7 +211,7 @@ export function StepReview({ onBack }: StepProps) {
       <WizardBar
         summary={
           ready && (
-            <p data-testid="review-total" className="font-semibold">
+            <p data-testid="review-total" className="font-semibold lg:hidden">
               Разом {formatTotal(services)}
             </p>
           )

@@ -52,13 +52,17 @@ export function useDraftData(): {
   };
 }
 
-function stateOf(q: {
+/** Стан одного запиту для зведення (експортовано для юніт-тесту). */
+export function stateOf(q: {
+  data: unknown;
   isPending: boolean;
   isError: boolean;
   isFetching: boolean;
   error: unknown;
   refetch: () => unknown;
 }): DraftDataStatus {
+  // Дані вже є (невдалий лише фоновий перезапит) — показуємо їх, а не помилку замість зведення.
+  if (q.data !== undefined) return { status: 'ok' };
   if (q.isError)
     return {
       status: 'error',

@@ -284,6 +284,8 @@ test.describe('M3 час на головній і в /branches (D-043)', () => {
       'true',
     );
     await saveScreenshot(page, testInfo, 'M3', 'home-hero-slots-loading', { fullPage: false });
+    const cta = page.getByRole('main').getByRole('link', { name: 'Записатися на ремонт' });
+    const ctaBefore = await cta.boundingBox();
 
     hold.state.fail = true;
     hold.release();
@@ -298,6 +300,8 @@ test.describe('M3 час на головній і в /branches (D-043)', () => {
         .getByRole('link', { name: 'Записатися сюди' }),
     ).toBeVisible();
     await expectHumanError(page);
+    // Колонка героя не ширшає від рядка помилки: кнопка першого екрана на тому самому місці.
+    expect(await cta.boundingBox()).toEqual(ctaBefore);
     await saveScreenshot(page, testInfo, 'M3', 'home-hero-slots-error', { fullPage: false });
 
     hold.state.fail = false;
@@ -453,17 +457,43 @@ test.describe('M3 коло 2: «Перевірка» без даних, шапк
     expect(((await draftOf(page))?.serviceSlugs ?? []).length).toBe(10);
   });
 
-  test('помилка слотів: «Далі» неактивна, у помилці — телефон філії', async ({ page }) => {
-    await page.route('**/api/branches/obolon/slots**', (route) =>
+  test('помилка слотів: «Далі» неактивна, у помилці — телефон саме обраної філії', async ({
+    page,
+  }) => {
+    // Позняки: номер філії (044 334 12 91) відрізняється від загального (044 334 12 90, Оболонь).
+    await page.route('**/api/branches/pozniaky/slots**', (route) =>
       route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
     );
-    await page.goto('/booking?branch=obolon&service=oil-change');
+    await page.goto('/booking?branch=pozniaky&service=oil-change');
     await expectStep(page, 'time', 'Дата і час');
     const alert = page.getByRole('main').getByRole('alert');
     await expect(alert).toContainText('Не вдалося завантажити вільний час', { timeout: 15_000 });
     await expect(
-      alert.getByRole('link', { name: 'або зателефонуйте 044 334 12 90' }),
-    ).toHaveAttribute('href', 'tel:+380443341290');
+      alert.getByRole('link', { name: 'або зателефонуйте 044 334 12 91' }),
+    ).toHaveAttribute('href', 'tel:+380443341291');
+    await expect(alert.getByText('044 334 12 90')).toHaveCount(0);
     await expect(primary(page)).toBeDisabled();
+  });
+
+  test('«Ваш запис» каже, якщо обраної послуги вже немає в каталозі', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', '«Ваш запис» видно лише на ≥ 1024');
+    await page.goto('/booking?branch=obolon&service=oil-change');
+    await expectStep(page, 'time', 'Дата і час');
+    await page.route('**/api/services', async (route) => {
+      const res = await route.fetch();
+      const body = (await res.json()) as {
+        categories: { services: { slug: string }[] }[];
+      };
+      for (const c of body.categories)
+        c.services = c.services.filter((x) => x.slug !== 'oil-change');
+      await route.fulfill({ response: res, json: body });
+    });
+    await page.reload();
+    await expectStep(page, 'time', 'Дата і час');
+    await expect(page.getByRole('complementary')).toContainText(
+      'Частини обраних послуг уже немає. Змініть вибір.',
+    );
   });
 });

@@ -31,11 +31,17 @@ export function DraftSummary({ current }: { current: StepId }) {
     services: draft.serviceSlugs.length > 0 && servicesState.status === 'pending',
   };
   const allServices = services.length > 0 && services.length === draft.serviceSlugs.length;
+  // Каталог завантажився, а обраної філії чи послуги в ньому вже немає — кажемо прямо, а не мовчимо.
+  const branchGone = Boolean(draft.branchSlug) && branchState.status === 'ok' && !branch;
+  const servicesGone =
+    draft.serviceSlugs.length > 0 && servicesState.status === 'ok' && !allServices;
   const values: Record<StepId, string | null> = {
-    branch: branch?.name ?? null,
-    services: allServices
-      ? `${services.map((s) => s.name).join(', ')}. Разом ${formatTotal(services)}`
-      : null,
+    branch: branchGone ? 'Цієї філії вже немає. Оберіть іншу.' : (branch?.name ?? null),
+    services: servicesGone
+      ? 'Частини обраних послуг уже немає. Змініть вибір.'
+      : allServices
+        ? `${services.map((s) => s.name).join(', ')}. Разом ${formatTotal(services)}`
+        : null,
     time: draft.startsAt ? formatKyivDateTime(new Date(draft.startsAt)) : null,
     details:
       draft.details.car.make && draft.details.customer.name

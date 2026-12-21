@@ -149,13 +149,11 @@ export async function bookViaApi(
 }
 
 /**
- * Скріншот кроку майстра в docs/screenshots/M3: на мобільному — вікно 360×740 (так видно sticky-панель
- * там, де її бачить клієнт; на знімку всієї сторінки вона «висить» посередині), на десктопі — уся сторінка.
+ * Скріншот кроку майстра в docs/screenshots/M3 — вікно (360×740 / 1440×900), як його бачить клієнт:
+ * на знімку всієї сторінки липкі шапка і панель кроку «висіли» б посередині кадру.
  */
 export async function bookingShot(page: Page, testInfo: TestInfo, name: string) {
-  await saveScreenshot(page, testInfo, 'M3', name, {
-    fullPage: testInfo.project.name !== 'mobile',
-  });
+  await saveScreenshot(page, testInfo, 'M3', name, { fullPage: false });
 }
 
 /** Стан майстра з sessionStorage (zustand persist) — що вже обрано після переходу за посиланням. */

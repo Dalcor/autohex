@@ -83,7 +83,7 @@ function DayStrip({
                 onClick={() => onSelect(d.date)}
                 className={cn(
                   // relative: sr-only-підписи (absolute) лишаються всередині стрічки, а не розширюють сторінку.
-                  'relative flex min-h-20 w-20 flex-col items-center justify-center rounded-md border-2 px-2 transition-colors',
+                  'relative flex min-h-20 w-20 flex-col items-center justify-start rounded-md border-2 px-2 pt-2 pb-2 transition-colors',
                   active
                     ? 'border-ink bg-ink text-paper'
                     : 'border-line-strong bg-surface hover:border-ink',
