@@ -79,19 +79,6 @@ export function nextDateWithSlots(days: readonly SlotDay[], date: string): strin
   return next?.date ?? null;
 }
 
-/** Найближчі `count` вільних слотів після моменту `after` (підсвітка після 409, AC-M3-06). */
-export function nearestFree(days: readonly SlotDay[], after: string, count = 2): string[] {
-  const t = new Date(after).getTime();
-  const out: string[] = [];
-  for (const d of days) {
-    for (const s of d.slots) {
-      if (s.available && new Date(s.startsAt).getTime() > t) out.push(s.startsAt);
-      if (out.length >= count) return out;
-    }
-  }
-  return out;
-}
-
 /** Чи вільний конкретний момент (рівність за часом, а не рядком ISO). */
 export function isSlotFree(days: readonly SlotDay[], startsAt: string): boolean {
   const t = new Date(startsAt).getTime();

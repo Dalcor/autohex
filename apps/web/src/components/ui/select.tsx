@@ -22,6 +22,11 @@ export type SelectProps = {
   name?: string;
   id?: string;
   disabled?: boolean;
+  /**
+   * Після закриття списку Radix повертає фокус на поле; `preventDefault()` тут дозволяє перевести його
+   * деінде (напр. у поле «Яка марка» після «Інша»).
+   */
+  onCloseAutoFocus?: (event: Event) => void;
   required?: boolean;
   className?: string;
 };
@@ -39,6 +44,7 @@ export function Select({
   optional,
   id,
   className,
+  onCloseAutoFocus,
   ...props
 }: SelectProps) {
   const autoId = useId();
@@ -72,6 +78,7 @@ export function Select({
           <RadixSelect.Content
             position="popper"
             sideOffset={4}
+            onCloseAutoFocus={onCloseAutoFocus}
             className="z-50 max-h-[min(var(--radix-select-content-available-height),20rem)] w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md border-2 border-ink bg-surface"
           >
             <RadixSelect.Viewport className="p-1">

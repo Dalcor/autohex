@@ -30,7 +30,7 @@ export default async function HomePage() {
       <main>
         {/* Герой: кнопка запису в першому екрані на 360 px + найближчий вільний час по філіях. */}
         <section className="on-dark bg-ink text-paper">
-          <div className="mx-auto grid max-w-page gap-8 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-12 lg:gap-6 lg:px-12 lg:py-24 xl:px-0">
+          <div className="mx-auto grid max-w-page grid-cols-1 gap-8 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-12 lg:gap-6 lg:px-12 lg:py-24 xl:px-0">
             <div className="flex flex-col gap-4 lg:col-span-7 lg:gap-6">
               <HeroBranches />
               <h1 className="font-display text-display font-semibold lg:text-display-lg">

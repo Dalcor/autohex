@@ -53,6 +53,10 @@ function Details({ booking, token }: { booking: PublicBooking; token: string }) 
             {booking.number}
           </strong>
         </p>
+        {/* Що далі — у першому екрані, одразу під номером. */}
+        <p className="max-w-[68ch] text-ink-muted">
+          Адміністратор зателефонує вам протягом 30 хвилин у робочий час для підтвердження.
+        </p>
       </div>
 
       <dl className="grid max-w-2xl border-t border-ink">
@@ -85,13 +89,13 @@ function Details({ booking, token }: { booking: PublicBooking; token: string }) 
               {booking.services.map((s) => (
                 <li key={s.name} className="flex justify-between gap-4">
                   <span>{s.name}</span>
-                  <span className="shrink-0 tabular">{formatServicePrice(s)}</span>
+                  <span className="shrink-0">{formatServicePrice(s)}</span>
                 </li>
               ))}
             </ul>
             <p className="mt-2 flex justify-between gap-4 font-semibold">
               <span>Разом, близько {formatDuration(booking.estimatedMin)}</span>
-              <span className="shrink-0 tabular">{formatTotal(booking.services)}</span>
+              <span className="shrink-0">{formatTotal(booking.services)}</span>
             </p>
           </dd>
         </div>
@@ -104,17 +108,16 @@ function Details({ booking, token }: { booking: PublicBooking; token: string }) 
             Маршрут
           </a>
         </Button>
+        {/* Без атрибута download: файл віддає API з Content-Disposition: attachment, а помилку (запис
+            видалили) браузер покаже сторінкою, а не збереже як .ics. */}
         <Button asChild variant="secondary">
-          <a href={`/api/bookings/public/${encodeURIComponent(token)}/calendar.ics`} download>
+          <a href={`/api/bookings/public/${encodeURIComponent(token)}/calendar.ics`}>
             <Icon icon={CalendarPlus} />
             Додати в календар
           </a>
         </Button>
       </div>
 
-      <p className="max-w-[68ch] text-lg">
-        Адміністратор зателефонує вам протягом 30 хвилин у робочий час для підтвердження.
-      </p>
       <Link
         href="/"
         className="flex min-h-12 items-center self-start font-semibold underline underline-offset-4"

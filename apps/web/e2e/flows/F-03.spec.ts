@@ -133,7 +133,7 @@ test.describe('F-03 Запис з філії', () => {
     await expectStep(page, 'services', 'Послуги');
     await expect.poll(async () => (await draftOf(page))?.branchSlug).toBe('pozniaky');
     // Філія видна в підсумку («Ваш запис» на десктопі / крок «Філія» доступний назад).
-    await checkService(page, /^Огляд і консультація майстра/);
+    await checkService(page, /^Не знаю, потрібна діагностика/);
     await expect(page.getByTestId('services-summary')).toContainText('безкоштовно');
     await bookingShot(page, testInfo, 'F-03-booking-services');
     await primary(page).click();

@@ -2,7 +2,6 @@ import { expect, test } from '../fixtures';
 import {
   bookingShot,
   bookViaApi,
-  chooseSlot,
   dbBookings,
   draftOf,
   expectStep,
@@ -63,8 +62,16 @@ test.describe('F-04 Конфлікт слота', () => {
       consent: true,
     });
 
-    // 6. Обирає 10:30 і завершує запис: деталі вже заповнені — одразу «Далі».
-    await chooseSlot(page, '2027-01-14', '10:30');
+    // Найближчі вільні — кнопками в самому повідомленні (на мобільному сітка нижче першого екрана).
+    const notice = page.getByRole('alert').filter({ has: page.getByTestId('slot-notice') });
+    await expect(notice.getByRole('button')).toHaveText(['Обрати 10:30', 'Обрати 11:00']);
+    await expect(notice.getByRole('button', { name: 'Обрати 10:30' })).toBeInViewport();
+
+    // 6. Обирає 10:30 кнопкою з повідомлення і завершує запис: деталі вже заповнені — одразу «Далі».
+    await notice.getByRole('button', { name: 'Обрати 10:30' }).click();
+    await expect(page.getByTestId('time-summary')).toHaveText(
+      'AutoHex Оболонь, чт, 14 січня, 10:30',
+    );
     await expect(page.getByTestId('slot-notice')).toHaveCount(0);
     await primary(page).click();
     await expectStep(page, 'details', 'Авто і контакти');

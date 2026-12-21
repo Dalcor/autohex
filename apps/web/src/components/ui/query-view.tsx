@@ -20,6 +20,8 @@ type QueryViewProps<T> = {
    * За замовчуванням — текст AC-M0-03 «Не вдалося завантажити дані…». Мережа — завжди про інтернет.
    */
   errorMessage?: string;
+  /** Додаткова дія поруч із повтором (напр. «або зателефонуйте …» у майстрі запису). */
+  errorActions?: ReactNode;
   children: (data: T) => ReactNode;
 };
 
@@ -33,6 +35,7 @@ export function QueryView<T>({
   empty,
   isEmpty,
   errorMessage,
+  errorActions,
   children,
 }: QueryViewProps<T>) {
   if (query.isPending) return <>{skeleton}</>;
@@ -42,6 +45,7 @@ export function QueryView<T>({
         message={loadErrorMessage(query.error, errorMessage)}
         retrying={query.isFetching}
         onRetry={() => void query.refetch()}
+        actions={errorActions}
       />
     );
   }

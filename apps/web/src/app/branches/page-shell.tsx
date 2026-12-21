@@ -21,8 +21,8 @@ export function BranchesPageShell({
         <div className="flex max-w-2xl flex-col gap-4">
           <h1 className="text-[1.75rem] leading-tight font-bold lg:text-[2.5rem]">Філії в Києві</h1>
           <p className="max-w-[68ch] text-lg">
-            Адреси, графік роботи і прямі телефони філій. Адміністратор підкаже вільний час і ціну
-            роботи.
+            Адреси, графік роботи і прямі телефони філій. Найближчий вільний час видно на кнопці
+            запису.
           </p>
         </div>
         <div className="mt-8 lg:mt-12">{children}</div>
