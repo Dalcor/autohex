@@ -191,6 +191,19 @@ describe('M4 Вхід адміністратора — API', () => {
     expect((await login(LOCAL_ADMIN.email, 'wrong')).status).toBe(429);
   });
 
+  it('ліміт на IP: 50 невдалих спроб з різними email → 51-ша 429; успішні входи ліміт IP не з’їдають', async () => {
+    for (let i = 0; i < 15; i++) expect((await login()).status).toBe(200);
+    for (let i = 0; i < 50; i++) {
+      expect((await login(`guess-${i}@autohex.local`, 'x')).status).toBe(401);
+    }
+    const blocked = await login('guess-x@autohex.local', 'x');
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.message).toBe(apiMessages.rateLimited);
+    // Ліміт IP закриває й правильний пароль з цього IP; інший IP працює.
+    expect((await login()).status).toBe(429);
+    expect((await login(undefined, undefined, { ip: '10.0.0.9' })).status).toBe(200);
+  }, 30_000);
+
   it('AC-M4-07 у БД — scrypt-хеш пароля і SHA-256 токена, а не пароль і сирий токен', async () => {
     const res = await login();
     const token = tokenOf(sessionSetCookie(res));

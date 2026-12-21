@@ -1,26 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import type { UserRole } from '@autohex/contracts';
+import type { Session, User } from '../src/generated/prisma/client';
 
 /**
  * In-memory замінник PrismaService для юніт-тестів auth: лише ті виклики `user` і `session`,
  * що роблять AuthService, сід адміністратора і /__test__/customer-session. Тести не залежать від БД,
  * а `users`/`sessions` можна перевірити напряму («що лежить у БД», AC-M4-07).
  */
-export type FakeUser = {
-  id: string;
-  email: string;
-  passwordHash: string | null;
-  name: string;
-  role: UserRole;
-  createdAt: Date;
-};
-export type FakeSession = {
-  id: string;
-  userId: string;
-  tokenHash: string;
-  expiresAt: Date;
-  createdAt: Date;
-};
+/** Рядки таблиць — типи з Prisma, щоб фейк не розходився зі схемою. */
+export type FakeUser = User;
+export type FakeSession = Session;
 
 type UserWhere = { id?: string; email?: string };
 type SessionWhere = {

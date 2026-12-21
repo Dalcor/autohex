@@ -28,6 +28,17 @@ export const loginRateLimit: RateLimitRule = {
   },
 };
 
+/**
+ * Другий ліміт — на IP незалежно від email (D-412): кожна спроба коштує scrypt, і перебір різних email з одного IP
+ * не має навантажувати API без меж. Успішний вхід цю спробу повертає, невдалі — рахуються.
+ */
+export const loginIpRateLimit: RateLimitRule = {
+  name: 'auth-login-ip',
+  limit: 50,
+  windowMs: 15 * 60 * 1000,
+  key: byIp,
+};
+
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -35,11 +46,14 @@ export class AuthController {
     private readonly rateLimits: RateLimitStore,
   ) {}
 
-  /** 200 `{ user }` + cookie ah_session; 401 «Невірний email або пароль»; 11-та спроба за 15 хв — 429. */
+  /**
+   * 200 `{ user }` + cookie ah_session; 401 «Невірний email або пароль»;
+   * 11-та спроба за 15 хв на email+IP або 51-ша невдала з IP — 429.
+   */
   @Post('login')
   @HttpCode(200)
   @UseGuards(RateLimitGuard)
-  @RateLimit(loginRateLimit)
+  @RateLimit(loginRateLimit, loginIpRateLimit)
   async login(
     @Body(new ZodValidationPipe(loginSchema)) body: Login,
     @Req() req: Request,
@@ -49,6 +63,7 @@ export class AuthController {
     // Попередня сесія цього браузера (інший користувач чи старий вхід) більше не потрібна.
     await this.auth.logout(readSessionToken(req));
     this.rateLimits.forget(loginRateLimit, req);
+    this.rateLimits.refund(loginIpRateLimit, req);
     setSessionCookie(res, token);
     return { user };
   }
