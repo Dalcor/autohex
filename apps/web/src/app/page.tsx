@@ -74,7 +74,7 @@ export default function HomePage() {
             </div>
             <div className="hidden lg:col-span-5 lg:block lg:self-center">
               <Image
-                src="/images/placeholders/hero-workshop.webp"
+                src="/images/home/hero-workshop.webp"
                 alt="Майстер AutoHex знімає колесо з авто на підйомнику"
                 width={960}
                 height={720}
