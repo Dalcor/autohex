@@ -362,6 +362,72 @@ test.describe('F-10 e2e: вхід адміністратора очима люд
     await expect(page).toHaveURL(/\/admin\/login$/);
   });
 
+  test('F-10 повтор виходу: повторний збій лишає блок і фокус на повторі; потім успіх веде на вхід', async ({
+    adminPage: page,
+    context,
+  }, testInfo) => {
+    await page.goto('/admin/bookings');
+    await expect(page.getByRole('heading', { level: 1, name: 'Заявки' })).toBeVisible();
+    const banner = page.getByRole('banner');
+    const alert = page.getByRole('main').getByRole('alert');
+    const headerLogout = banner.getByRole('button', { name: 'Вийти' });
+
+    // Перший збій.
+    await page.route('**/api/auth/logout', (route) => route.abort('internetdisconnected'));
+    await headerLogout.click();
+    await expectHumanError(page, apiMessages.network);
+    await page.unroute('**/api/auth/logout');
+
+    // Повтор → знову збій (сервер 500 з технічним тілом).
+    let release: () => void = () => undefined;
+    let gate = new Promise<void>((r) => (release = r));
+    await page.route('**/api/auth/logout', async (route) => {
+      await gate;
+      await route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 'INTERNAL', message: 'Error: boom {stack}' }),
+      });
+    });
+    await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    const busy = alert.getByRole('button', { name: 'Виходимо…' });
+    await expect(busy).toBeVisible();
+    await expect(busy).toHaveAttribute('aria-busy', 'true');
+    await expect(busy).toBeDisabled();
+    await expect(headerLogout).toBeDisabled();
+    await expect(banner).not.toContainText('Виходимо…');
+    // Фокус не падає на body, поки йде запит.
+    expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
+    release();
+    await expectHumanError(page, authMessages.logoutFailed);
+    const retry = alert.getByRole('button', { name: 'Спробувати ще раз' });
+    await expect(retry).toBeFocused();
+    await expect(retry).toBeEnabled();
+    await expect(headerLogout).toBeEnabled();
+    await expect(page).toHaveURL(/\/admin\/bookings$/);
+    await expect(page.getByRole('main').getByRole('alert')).toHaveCount(1);
+    expect.soft(await seriousAxe(page), 'повторний збій виходу').toEqual([]);
+    expect(await findSmallTapTargets(page)).toEqual([]);
+    await expectNoHorizontalScroll(page);
+    await saveScreenshot(page, testInfo, 'M4', 'F-10-e2e-logout-failed-again');
+    await page.unroute('**/api/auth/logout');
+
+    // Повтор → успіх: «Виходимо…» у блоці, потім вхід, cookie прибрано, «Назад» — знову вхід.
+    gate = new Promise<void>((r) => (release = r));
+    await page.route('**/api/auth/logout', async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.keyboard.press('Enter');
+    await expect(alert.getByRole('button', { name: 'Виходимо…' })).toBeVisible();
+    await expect(page.getByText('Виходимо…')).toHaveCount(1);
+    release();
+    await expect(page).toHaveURL(/\/admin\/login$/);
+    expect((await context.cookies()).some((c) => c.name === 'ah_session')).toBe(false);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/admin\/login\?next=%2Fadmin%2Fbookings$/);
+  });
+
   test('F-10 лого адмінки: доступне ім’я — видимий текст «AutoHex Адмінка», веде в адмінку', async ({
     adminPage: page,
   }) => {
