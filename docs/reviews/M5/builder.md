@@ -87,3 +87,33 @@
 Спільні файли: `apps/api/prisma/schema.prisma` (M5 додає рядок `history` у `Booking` і модель в кінці), `booking-events.ts`
 (M5 додає `onStatusChanged/emitStatusChanged` і спільний приватний `run`; `onCreated/emitCreated` поводяться як раніше),
 `bookings.service.ts` (`conflict` делегує в `SlotsService.conflict`). Міграція M5 — окремий файл.
+
+## Коло 2
+
+Звіти кола 1: `docs/reviews/M5/reviewer-r1.md` (прийнято з зауваженнями), `docs/reviews/M5/design-r1.md` (не прийнято).
+
+| Зауваження                                      | Що зроблено                                                                                                                     | Тест                                                                                       |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| design 1 — дві кнопки скидання, вихід за край   | Одна «Скинути фільтри»: під фільтрами, лише коли список не порожній; у порожньому стані — лише там. Mobile: пошук + 48×48 в ряд | `apps/web/e2e/flows/F-14.spec.ts:80`, `:106` (D-515)                                       |
+| design 2 — нативний хрестик                     | Прихований у `globals.css`; своя кнопка «Очистити пошук» 48×48 `ink-muted` (`TextField trailing`)                               | `apps/web/e2e/flows/F-14.spec.ts:114` (розмір ≥ 48, очищує адресу)                         |
+| design 3 — текст конфлікту                      | «Інший адміністратор уже змінив статус на «…». Перевірте і виберіть дію ще раз.» зі свіжої заявки                               | `booking-card.test.tsx:104`, `:125`; `apps/web/e2e/flows/M5-states.spec.ts:146` (D-517)    |
+| D-505 — таб «Заявки» в шапці                    | Таб на десктопі повернуто; H1 списку `lg:sr-only` (на телефоні видимий)                                                         | `apps/web/e2e/flows/F-10.spec.ts` (активний таб), F-15 — 200                               |
+| reviewer 1–2 — черга нотатки, вихід зі сторінки | Запити строго по черзі з найсвіжішим текстом; при виході — `keepalive` після запиту в дорозі                                    | `booking-card.test.tsx:135`, `:171`; `apps/web/e2e/flows/M5-states.spec.ts:215` (D-518)    |
+| reviewer 3 — «Нова» → 400                       | 409 «Заявку зі статусом „…“ не можна перевести в „Нова“.»                                                                       | `apps/api/src/admin-bookings/admin-bookings.test.ts:288` (D-516)                           |
+| reviewer 4 — 401/403                            | Усі 4 маршрути: без сесії 401, з сесією клієнта 403                                                                             | `apps/api/src/admin-bookings/admin-bookings.test.ts:375`                                   |
+| reviewer 5 — «від» у списку                     | `estimateFrom` у відповіді списку; 0 — «—»                                                                                      | `apps/api/src/admin-bookings/admin-bookings.test.ts:143` (D-519)                           |
+| reviewer 7 — «Усі заявки» губить фільтри        | `?list=` у посиланні на картку, повернення в той самий список                                                                   | `apps/web/src/lib/admin-bookings.test.ts:63`; `apps/web/e2e/flows/F-14.spec.ts:70` (D-520) |
+| reviewer 8 — `%`/`_`                            | Екранування перед `ILIKE`                                                                                                       | `apps/api/src/admin-bookings/admin-bookings.test.ts:183` (D-523)                           |
+| design 4 — щільність                            | Рядок ≈64 px (`py-2`), `table-fixed`                                                                                            | скріншот `F-14-admin-filters-desktop` (D-524)                                              |
+| design 5 — скелетон                             | Та сама таблиця з колонками; справжні таби з плашками на місці лічильників                                                      | `apps/web/e2e/flows/M5-states.spec.ts:44` (10 рядків `tbody tr`)                           |
+| design 6 — формати дат                          | «ср, 13 січня, 09:10» (рік — лише не поточний) у картці й історії                                                               | `apps/web/src/lib/admin-bookings.test.ts:57`; `apps/web/e2e/flows/F-11.spec.ts:63` (D-521) |
+| design 7 — тестові дані                         | `__test__/bookings` — справжні послуги, суми, різні клієнти й авто                                                              | скріншоти F-14 (D-522)                                                                     |
+| design 8 — дія в загальному порожньому стані    | «Відкрити сторінку запису» (`/booking`, нова вкладка)                                                                           | `apps/web/e2e/flows/F-13.spec.ts:25`                                                       |
+| design 9 — помилка нотатки                      | Текст помилки — на місці підказки поля, «Зберегти ще раз» лишається                                                             | `booking-card.test.tsx:189`; `apps/web/e2e/flows/M5-states.spec.ts:190`                    |
+| design 10 — висяче «і»                          | Нерозривний пробіл після однолітерних слів (`keepShortWords`)                                                                   | `apps/web/src/lib/format.test.ts:41`                                                       |
+
+`booking-card.test.tsx` — `apps/web/src/components/admin/bookings/booking-card.test.tsx`. Рішення кола 2 — D-515…D-524, D-505 і D-508 оновлено.
+reviewer 9 (великі коміти) — у колі 2 правки розбито на окремі коміти за темами.
+
+Перевірки кола 2 (після злиття `autohex-step1`): `npm run check` — зелено (contracts 27, api 106, web 92, scripts 15); `npm run build` — зелено;
+`npm run e2e` — 350 passed, 12 skipped (mobile/desktop-only). Скріншоти `docs/screenshots/M5/` (і зачеплені M4) перезняті.
