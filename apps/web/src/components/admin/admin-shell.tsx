@@ -63,10 +63,10 @@ function ShellSkeleton() {
 }
 
 /**
- * Рядок розділів — лише коли їх більше одного: інакше таб «Заявки» дублює H1 сторінки
- * (D-414 на мобільному, D-505 і на десктопі). З’явиться сам, коли M8 додасть «Статистику».
+ * Розділи на мобільному — лише коли їх більше одного: інакше таб дублює заголовок сторінки (D-414).
+ * На десктопі таб «Заявки» є завжди (spec M5 «UI»); H1 списку заявок там візуально прихований (D-505).
  */
-const showNav = adminNav.length > 1;
+const showNavOnMobile = adminNav.length > 1;
 
 /**
  * Оболонка сторінок адмінки: шапка з розділами, ім’ям адміністратора і «Вийти».
@@ -167,7 +167,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   else if (user)
     mobileRow = (
       <div className="flex items-center justify-between gap-4">
-        {isAdmin && showNav && <AdminNav />}
+        {isAdmin && showNavOnMobile && <AdminNav />}
         <SignedInAs name={user.name} />
       </div>
     );
@@ -196,7 +196,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <>
       <AdminBar
         nav={
-          !showNav ? undefined : checking ? (
+          checking ? (
             <Skeleton className="h-6 w-20 bg-paper/20" />
           ) : isAdmin ? (
             <AdminNav />
