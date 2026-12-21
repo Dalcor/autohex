@@ -1,0 +1,84 @@
+import { expect, test } from '@playwright/test';
+import { expectNoHorizontalScroll, findSmallTapTargets } from './helpers/a11y';
+import { saveScreenshot, screenshotPath } from './helpers/screens';
+
+test.describe('Дизайн-проба', () => {
+  test('головна: кнопка запису в першому екрані, без горизонтальної прокрутки, зони ≥ 48', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+
+    const cta = page.getByRole('link', { name: /Записатися на ремонт/ });
+    await expect(cta).toBeVisible();
+    const box = await cta.boundingBox();
+    const viewport = page.viewportSize();
+    expect(
+      box && viewport && box.y + box.height <= viewport.height,
+      'CTA у першому екрані',
+    ).toBeTruthy();
+
+    await expectNoHorizontalScroll(page);
+    expect(await findSmallTapTargets(page)).toEqual([]);
+
+    await saveScreenshot(page, testInfo, 'design-probe', 'home-first-screen', { fullPage: false });
+    await saveScreenshot(page, testInfo, 'design-probe', 'home-full');
+  });
+
+  test('AC-M0-07: кирилиця рендериться обраними шрифтами', async ({ page }, testInfo) => {
+    await page.goto('/design-system');
+    await page.evaluate(() => document.fonts.ready);
+
+    const families = await page.evaluate(() => ({
+      onest: getComputedStyle(document.querySelector('[data-testid="cyrillic-onest"]')!).fontFamily,
+      unbounded: getComputedStyle(document.querySelector('[data-testid="cyrillic-unbounded"]')!)
+        .fontFamily,
+    }));
+    expect(families.onest).toMatch(/Onest/i);
+    expect(families.unbounded).toMatch(/Unbounded/i);
+
+    // Шрифти з subsets: ['cyrillic'] мають завантажитись саме для кириличних гліфів.
+    const loaded = await page.evaluate(() =>
+      Array.from(document.fonts)
+        .filter((f) => f.status === 'loaded')
+        .map((f) => `${f.family} ${f.unicodeRange}`),
+    );
+    expect(
+      loaded.some((f) => /Onest/i.test(f) && /U\+400-45F/i.test(f) && /U\+490-491/i.test(f)),
+      'Onest cyrillic',
+    ).toBeTruthy();
+    expect(
+      loaded.some((f) => /Unbounded/i.test(f) && /U\+400-45F/i.test(f) && /U\+490-491/i.test(f)),
+      'Unbounded cyrillic',
+    ).toBeTruthy();
+
+    await page.getByTestId('cyrillic-onest').scrollIntoViewIfNeeded();
+    await page.locator('section', { has: page.getByTestId('cyrillic-onest') }).screenshot({
+      path: screenshotPath(testInfo, 'design-probe', 'cyrillic-check'),
+      animations: 'disabled',
+    });
+  });
+
+  test('вітрина компонентів', async ({ page }, testInfo) => {
+    await page.goto('/design-system');
+    await page.evaluate(() => document.fonts.ready);
+    await expectNoHorizontalScroll(page);
+    await saveScreenshot(page, testInfo, 'design-probe', 'components');
+  });
+
+  test('мобільне меню: відкривається, Escape закриває і повертає фокус', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'меню лише на мобільному');
+    await page.goto('/');
+    const trigger = page.getByRole('button', { name: 'Відкрити меню' });
+    await trigger.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('link', { name: 'Послуги і ціни' })).toBeVisible();
+    expect(await findSmallTapTargets(page)).toEqual([]);
+    await saveScreenshot(page, testInfo, 'design-probe', 'mobile-menu', { fullPage: false });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+});
