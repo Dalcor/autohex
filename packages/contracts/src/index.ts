@@ -9,3 +9,4 @@ export * from './services';
 export * from './test-support';
 export * from './branches';
 export * from './time';
+export * from './bookings';

@@ -24,3 +24,18 @@ export const TEST_NOW_HEADER = 'x-test-now';
  * бере їх у браузері — тоді тест може перехопити `/api/*` і перевірити скелетон, порожній стан і помилку (D-200).
  */
 export const TEST_CLIENT_FETCH_HEADER = 'x-test-client-fetch';
+
+/**
+ * POST /__test__/bookings (лише NODE_ENV=test): заповнити слоти напряму в БД, минаючи ліміти й перевірки,
+ * — підготовка F-04, F-06, F-12 («усі слоти четверга зайняті»). `count` — скільки заявок на кожен час.
+ */
+export const testBookingsSchema = z.object({
+  branchSlug: z.string().min(1),
+  startsAt: z
+    .array(z.iso.datetime({ offset: true }))
+    .min(1)
+    .max(200),
+  count: z.number().int().min(1).max(10).default(1),
+  status: z.enum(['NEW', 'CONFIRMED', 'IN_PROGRESS', 'DONE', 'CANCELLED']).default('NEW'),
+});
+export type TestBookingsInput = z.input<typeof testBookingsSchema>;
