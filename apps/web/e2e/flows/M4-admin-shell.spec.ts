@@ -50,7 +50,11 @@ test.describe('M4 Оболонка адмінки', () => {
 
     release();
     const alert = main.getByRole('alert');
-    await expect(alert).toContainText(apiMessages.loadFailed, { timeout: 15_000 });
+    await expect(alert).toContainText(authMessages.sessionCheckFailed, { timeout: 15_000 });
+    // Дія в шапці — повернутися на сайт; кнопки «Вийти» без підтвердженого входу немає.
+    await expect(
+      adminPage.getByRole('banner').getByRole('link', { name: 'На сайт' }),
+    ).toBeVisible();
     expect(await visibleText(main)).not.toMatch(TECH_LEAK);
     await expectNoHorizontalScroll(adminPage);
     await saveScreenshot(adminPage, testInfo, 'M4', 'M4-admin-error');
@@ -76,11 +80,24 @@ test.describe('M4 Оболонка адмінки', () => {
   test('M4 користувач без ролі ADMIN бачить пояснення і може вийти', async ({ page }, testInfo) => {
     expect((await page.request.post('/api/__test__/customer-session')).status()).toBe(201);
     await page.goto('/admin/bookings');
-    await expect(page.getByRole('main').getByRole('alert')).toHaveText(authMessages.notAdmin);
+    const alert = page.getByRole('main').getByRole('alert');
+    await expect(alert).toContainText(authMessages.notAdmin);
+    await expect(alert).toContainText('Увійдіть обліковим записом адміністратора.');
+    await expect(alert.getByRole('link', { name: 'На сайт' })).toHaveAttribute('href', '/');
     await expect(page.getByRole('heading', { name: 'Заявки' })).toHaveCount(0);
+    // Ім’я поточного запису видно на обох ширинах.
+    await expect(
+      page
+        .getByRole('banner')
+        .getByText('Олена Тестова', { exact: true })
+        .filter({ visible: true }),
+    ).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    expect(await findSmallTapTargets(page)).toEqual([]);
     await saveScreenshot(page, testInfo, 'M4', 'M4-admin-not-admin');
-    await page.getByRole('button', { name: 'Вийти' }).click();
+    await alert.getByRole('button', { name: 'Увійти іншим записом' }).click();
     await expect(page).toHaveURL(/\/admin\/login$/);
+    expect((await page.context().cookies()).some((c) => c.name === 'ah_session')).toBe(false);
   });
 
   test('M4 вихід без мережі → «Немає з’єднання…», адміністратор лишається в адмінці', async ({
@@ -90,9 +107,15 @@ test.describe('M4 Оболонка адмінки', () => {
     await expect(adminPage.getByRole('heading', { level: 1, name: 'Заявки' })).toBeVisible();
     await adminPage.route('**/api/auth/logout', (route) => route.abort('internetdisconnected'));
     await adminPage.getByRole('button', { name: 'Вийти' }).click();
-    await expect(adminPage.getByRole('main').getByRole('alert')).toHaveText(apiMessages.network);
+    const alert = adminPage.getByRole('main').getByRole('alert');
+    await expect(alert).toContainText(apiMessages.network);
     await expect(adminPage).toHaveURL(/\/admin\/bookings$/);
     expect(await findSmallTapTargets(adminPage)).toEqual([]);
     await saveScreenshot(adminPage, testInfo, 'M4', 'M4-admin-logout-error');
+
+    // Повтор виходу — у самому блоці помилки.
+    await adminPage.unroute('**/api/auth/logout');
+    await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    await expect(adminPage).toHaveURL(/\/admin\/login$/);
   });
 });

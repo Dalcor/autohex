@@ -3,13 +3,12 @@
 import { apiMessages, loginSchema, type Login, type LoginInput } from '@autohex/contracts';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Icon } from '@/components/ui/icon';
+import { InlineError } from '@/components/ui/inline-error';
 import { PasswordField } from '@/components/ui/password-field';
 import { TextField } from '@/components/ui/text-field';
 import { ApiRequestError } from '@/lib/api';
@@ -99,15 +98,7 @@ export function LoginForm({ next }: { next: string }) {
           error={errors.password?.message}
           {...register('password')}
         />
-        {formError && (
-          <p
-            role="alert"
-            className="flex items-start gap-2 rounded-md border border-danger/40 bg-surface p-4 text-base"
-          >
-            <Icon icon={AlertCircle} className="mt-0.5 text-danger" />
-            {formError}
-          </p>
-        )}
+        {formError && <InlineError message={formError} />}
         <Button
           type="submit"
           size="lg"

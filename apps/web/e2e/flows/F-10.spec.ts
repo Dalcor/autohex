@@ -58,10 +58,16 @@ test.describe('F-10 Вхід, помилка входу, вихід', () => {
     await expect(
       page.getByRole('banner').getByText(ADMIN.name, { exact: true }).filter({ visible: true }),
     ).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Заявки' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    if (testInfo.project.name === 'desktop') {
+      await expect(page.getByRole('link', { name: 'Заявки' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+    } else {
+      // Один розділ — на мобільному таб не дублює заголовок «Заявки» (D-414); видно, хто увійшов.
+      await expect(page.getByRole('banner').getByRole('link', { name: 'Заявки' })).toHaveCount(0);
+      await expect(page.getByRole('banner')).toContainText(`Увійшли як ${ADMIN.name}`);
+    }
     const session = (await context.cookies()).find((c) => c.name === 'ah_session');
     expect(session?.httpOnly).toBe(true);
     expect(session?.sameSite).toBe('Lax');

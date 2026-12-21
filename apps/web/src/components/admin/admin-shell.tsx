@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { adminLoginUrl, ADMIN_LOGIN_PATH } from '@/lib/admin-auth';
 import { loadErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { AdminBar } from './admin-bar';
+import { AdminBar, ToSiteLink } from './admin-bar';
 import { isUnauthorized, useLogout, useMe } from './auth-queries';
 
 /** Розділи адмінки. «Статистика» з’явиться в 1.1 (M8). */
@@ -30,8 +30,9 @@ function AdminNav() {
             href={item.href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'flex min-h-12 items-center border-b-4 px-2 font-semibold lg:min-h-16',
-              active ? 'border-accent' : 'border-transparent hover:border-paper/40',
+              // Рамка зверху прозора: текст табу стоїть на одній лінії з лого.
+              'flex min-h-12 items-center border-y-4 border-t-transparent px-2 font-semibold lg:min-h-16',
+              active ? 'border-b-accent' : 'border-b-transparent hover:border-b-paper/40',
             )}
           >
             {item.label}
@@ -42,24 +43,12 @@ function AdminNav() {
   );
 }
 
-function LogoutButton({ onError }: { onError: (message: string | null) => void }) {
-  const logout = useLogout();
+/** Хто увійшов — на мобільному окремим тихим рядком під шапкою (на десктопі ім’я стоїть поруч із «Вийти»). */
+function SignedInAs({ name }: { name: string }) {
   return (
-    <Button
-      variant="secondary-on-dark"
-      loading={logout.isPending}
-      loadingText="Виходимо…"
-      onClick={() => {
-        onError(null);
-        logout.mutate(undefined, {
-          // Повне перезавантаження: кеш запитів і стан адмінки не переживають вихід.
-          onSuccess: () => window.location.assign(ADMIN_LOGIN_PATH),
-          onError: (e) => onError(loadErrorMessage(e, authMessages.logoutFailed)),
-        });
-      }}
-    >
-      Вийти
-    </Button>
+    <p className="truncate py-2 text-sm leading-6 text-paper/80">
+      Увійшли як <span className="font-semibold text-paper">{name}</span>
+    </p>
   );
 }
 
@@ -73,13 +62,18 @@ function ShellSkeleton() {
   );
 }
 
+/** Розділи на мобільному — лише коли їх більше одного: інакше таб дублює заголовок сторінки (D-414). */
+const showNavOnMobile = adminNav.length > 1;
+
 /**
  * Оболонка сторінок адмінки: шапка з розділами, ім’ям адміністратора і «Вийти».
- * Сесію перевіряє GET /auth/me: поки йде — скелетон, 401 — на вхід з `next`, збій — помилка з повтором,
- * роль не ADMIN — пояснення і «Вийти». Сторінку з кешу браузера («Назад» після виходу) перезавантажує (AC-M4-05).
+ * Сесію перевіряє GET /auth/me: поки йде — скелетон, 401 — на вхід з `next`, збій — помилка з повтором і «На сайт»,
+ * роль не ADMIN — пояснення, «Увійти іншим записом» і «На сайт». Сторінку з кешу браузера («Назад» після виходу)
+ * перезавантажує (AC-M4-05).
  */
 export function AdminShell({ children }: { children: ReactNode }) {
   const me = useMe();
+  const logout = useLogout();
   const router = useRouter();
   const pathname = usePathname();
   const unauthorized = me.isError && isUnauthorized(me.error);
@@ -97,53 +91,107 @@ export function AdminShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('pageshow', onPageShow);
   }, []);
 
+  const signOut = () => {
+    setLogoutError(null);
+    logout.mutate(undefined, {
+      // Повне перезавантаження: кеш запитів і стан адмінки не переживають вихід.
+      onSuccess: () => window.location.assign(ADMIN_LOGIN_PATH),
+      onError: (e) => setLogoutError(loadErrorMessage(e, authMessages.logoutFailed)),
+    });
+  };
+
+  const checking = me.isPending || unauthorized;
   const user: AuthUser | undefined = me.data?.user;
   const isAdmin = user?.role === 'ADMIN';
 
   let content: ReactNode;
-  if (me.isPending || unauthorized) content = <ShellSkeleton />;
+  if (checking) content = <ShellSkeleton />;
   else if (me.isError)
     content = (
-      <InlineError
-        message={loadErrorMessage(me.error)}
-        retrying={me.isFetching}
-        onRetry={() => void me.refetch()}
-      />
+      <div className="max-w-2xl">
+        <InlineError
+          message={loadErrorMessage(me.error, authMessages.sessionCheckFailed)}
+          retrying={me.isFetching}
+          onRetry={() => void me.refetch()}
+        />
+      </div>
     );
-  else if (!isAdmin) content = <InlineError message={authMessages.notAdmin} />;
+  else if (!isAdmin)
+    content = (
+      <div className="max-w-2xl">
+        <InlineError
+          message={authMessages.notAdmin}
+          actions={
+            <>
+              <Button
+                variant="secondary"
+                loading={logout.isPending}
+                loadingText="Виходимо…"
+                onClick={signOut}
+              >
+                Увійти іншим записом
+              </Button>
+              <Button asChild variant="ghost">
+                <Link href="/">На сайт</Link>
+              </Button>
+            </>
+          }
+        />
+      </div>
+    );
   else content = children;
+
+  let mobileRow: ReactNode;
+  if (checking) mobileRow = <Skeleton className="my-2 h-6 w-48 bg-paper/20" />;
+  else if (user)
+    mobileRow = (
+      <div className="flex items-center justify-between gap-4">
+        {isAdmin && showNavOnMobile && <AdminNav />}
+        <SignedInAs name={user.name} />
+      </div>
+    );
+
+  let actions: ReactNode;
+  if (checking) actions = <Skeleton className="h-12 w-24 bg-paper/20" />;
+  else if (user)
+    actions = (
+      <>
+        <span className="hidden max-w-48 truncate text-paper/80 lg:block">{user.name}</span>
+        <Button
+          variant="secondary-on-dark"
+          loading={logout.isPending}
+          loadingText="Виходимо…"
+          onClick={signOut}
+        >
+          Вийти
+        </Button>
+      </>
+    );
+  // Збій перевірки входу: дія в шапці — повернутися на сайт.
+  else actions = <ToSiteLink />;
 
   return (
     <>
       <AdminBar
         nav={
-          me.isPending || unauthorized ? (
-            <div className="flex min-h-12 items-center lg:min-h-16">
-              <Skeleton className="h-6 w-20 bg-paper/20" />
-            </div>
-          ) : isAdmin && user ? (
-            <div className="flex items-center justify-between gap-4">
-              <AdminNav />
-              {/* На мобільному ім’я — у рядку розділів, на десктопі — поруч із «Вийти». */}
-              <span className="truncate text-sm text-paper/80 lg:hidden">{user.name}</span>
-            </div>
+          checking ? (
+            <Skeleton className="h-6 w-20 bg-paper/20" />
+          ) : isAdmin ? (
+            <AdminNav />
           ) : undefined
         }
-        actions={
-          me.isPending || unauthorized ? (
-            <Skeleton className="h-12 w-24 bg-paper/20" />
-          ) : user ? (
-            <>
-              <span className="hidden max-w-48 truncate text-paper/80 lg:block">{user.name}</span>
-              <LogoutButton onError={setLogoutError} />
-            </>
-          ) : null
-        }
+        mobileRow={mobileRow}
+        actions={actions}
       />
       <main className={pageClass} aria-busy={me.isPending || undefined}>
         {logoutError && (
-          <div className="mb-6">
-            <InlineError message={logoutError} />
+          <div className="mb-6 max-w-2xl">
+            <InlineError
+              message={logoutError}
+              onRetry={signOut}
+              retrying={logout.isPending}
+              retryingText="Виходимо…"
+            />
           </div>
         )}
         {content}

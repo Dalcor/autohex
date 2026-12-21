@@ -21,6 +21,11 @@ describe('PasswordField', () => {
 
   it('помилка під полем через aria-describedby', () => {
     render(<PasswordField label="Пароль" error="Вкажіть пароль" />);
-    expect(screen.getByLabelText('Пароль')).toHaveAccessibleDescription('Вкажіть пароль');
+    const input = screen.getByLabelText('Пароль');
+    expect(input).toHaveAccessibleDescription('Вкажіть пароль');
+    // Червона рамка лишається і у фокусі; фокус показує кільце :focus-visible.
+    expect(input.className).toContain('border-danger');
+    expect(input.className).not.toContain('focus:border-ink');
+    expect(input.className).not.toContain('outline-none');
   });
 });

@@ -4,7 +4,7 @@
 
 ## Перевірки
 
-- `npm run check` — зелений: contracts 6, api 40, web 47, scripts 4 тести.
+- `npm run check` — зелений: contracts 6, api 43, web 47, scripts 4 тести (після кола 2).
 - `npm run build` — зелений; `/admin`, `/admin/login`, `/admin/bookings` — динамічні, `ƒ Proxy (Middleware)` зібрано.
 - `npm run e2e` (`WEB_PORT=3104 API_PORT=4104 TEST_DATABASE_URL=…/autohex_m4_test`) — **104 пройдено, 8 пропущено**
   (6 — тести M0 лише для однієї ширини, 2 — F-15 на desktop: перевірка API без браузера йде один раз).
@@ -61,15 +61,15 @@
 | -------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
 | AC-M4-01 | `apps/api/src/auth/auth.test.ts:77`, `apps/web/src/components/admin/login-form.test.tsx:51`                        | `apps/web/e2e/flows/F-10.spec.ts:33` (крок 2)                         |
 | AC-M4-02 | `apps/api/src/auth/auth.test.ts:103`, `apps/web/src/components/admin/login-form.test.tsx:32`                       | `apps/web/e2e/flows/F-10.spec.ts:33` (крок 1)                         |
-| AC-M4-03 | `apps/web/src/proxy.test.ts:11`, `apps/web/src/lib/admin-auth.test.ts:32`                                          | `apps/web/e2e/flows/F-10.spec.ts:82`, `:100`                          |
+| AC-M4-03 | `apps/web/src/proxy.test.ts:11`, `apps/web/src/lib/admin-auth.test.ts:32`                                          | `apps/web/e2e/flows/F-10.spec.ts:88`, `:106`                          |
 | AC-M4-04 | `apps/api/src/auth/auth.test.ts:123`                                                                               | `apps/web/e2e/flows/F-15.spec.ts:14`                                  |
 | AC-M4-05 | `apps/api/src/auth/auth.test.ts:156`, `apps/web/src/proxy.test.ts:29`                                              | `apps/web/e2e/flows/F-10.spec.ts:33` (крок 3: cookie зникла, «Назад») |
-| AC-M4-06 | `apps/api/src/auth/auth.test.ts:170`, `:187`; `apps/web/src/components/admin/login-form.test.tsx:85`               | `apps/web/e2e/flows/F-10.spec.ts:118`                                 |
-| AC-M4-07 | `apps/api/src/auth/auth.test.ts:194`, `apps/api/src/auth/password.test.ts:5`, `apps/api/src/seed/admin.test.ts:20` | — (перевірка вмісту БД — у юніт-тестах)                               |
+| AC-M4-06 | `apps/api/src/auth/auth.test.ts:170`, `:187`; `apps/web/src/components/admin/login-form.test.tsx:85`               | `apps/web/e2e/flows/F-10.spec.ts:124`                                 |
+| AC-M4-07 | `apps/api/src/auth/auth.test.ts:207`, `apps/api/src/auth/password.test.ts:5`, `apps/api/src/seed/admin.test.ts:20` | — (перевірка вмісту БД — у юніт-тестах)                               |
 
-Додатково: CSRF/Origin — `auth.test.ts:247`, `F-15.spec.ts:43`; продовження/прострочення сесії — `auth.test.ts:210`; недійсна cookie —
-`auth.test.ts:148`, `M4-admin-shell.spec.ts:63`; стани оболонки — `M4-admin-shell.spec.ts:31` (скелетон, помилка, повтор), `:76` (не ADMIN),
-`:86` (вихід без мережі); форма — `F-10.spec.ts:135` (порожня форма, «Показати пароль» 48×48), `:164` («Входимо…», без мережі, повтор).
+Додатково: CSRF/Origin — `auth.test.ts:260`, `F-15.spec.ts:43`; продовження/прострочення сесії — `auth.test.ts:223`; недійсна cookie —
+`auth.test.ts:148`, `M4-admin-shell.spec.ts:67`; стани оболонки — `M4-admin-shell.spec.ts:31` (скелетон, помилка, повтор), `:80` (не ADMIN),
+`:103` (вихід без мережі); форма — `F-10.spec.ts:141` (порожня форма, «Показати пароль» 48×48), `:170` («Входимо…», без мережі, повтор).
 
 AC-M4-07 у юніт-тестах перевіряється на in-memory Prisma (те, що сервіс записує в `User`/`Session`), бо `npm run check` у CI іде без міграцій;
 e2e на справжній базі опосередковано підтверджує те саме: вхід знаходить сесію лише за SHA-256 токена.
@@ -103,3 +103,40 @@ D-400…D-410 у `docs/decisions.md`; `docs/setup.md` — `ADMIN_NAME`, фікс
 - Зміна пароля і відновлення доступу через UI — у спеці v1 немає; пароль змінюється через `ADMIN_PASSWORD` + сід (D-401).
 - Перенаправлення вже увійденого адміністратора зі сторінки входу — не вимагається; proxy цього не робить, щоб недійсна cookie не дала циклу переходів.
 - `SESSION_SECRET` не використовується (D-408).
+
+## Коло 2 (зауваження reviewer-r1 і design-r1)
+
+Перевірки після правок: `npm run check` (contracts 6, api 43, web 47, scripts 4), `npm run build`, `prettier --check .` — зелені;
+`npm run e2e` (3104/4104, `autohex_m4_test`) — 104 пройдено, 8 пропущено. Скріншоти `docs/screenshots/M4/` перезняті.
+
+**Reviewer**
+
+1. [важливо] Сід відмовляє (`UnsafeAdminSeedError` з поясненням і посиланням на setup.md), коли пароль — локальний `admin-local-only`,
+   а `NODE_ENV=production` або хост `DATABASE_URL` не localhost/127.0.0.1/::1; без `ADMIN_*` у нелокальній базі локальні значення
+   не підставляються — `apps/api/src/seed/admin.ts`, тести `apps/api/src/seed/admin.test.ts:47`, `:80` (D-411).
+   `docs/setup.md`, «Деплой»: крок «Перший адміністратор» (Render Shell або локально з `NODE_ENV=production`), `ADMIN_*` у переліку env
+   Render; у таблиці змінних замість «після першого входу змінити» — зміна через `ADMIN_PASSWORD` + сід.
+2. Ліміт на IP: 50 спроб за 15 хв, успішний вхід повертає свою спробу (`RateLimitStore.refund`) — `auth.controller.ts`,
+   тест `apps/api/src/auth/auth.test.ts:194` (D-412).
+3. Класи поля — `inputClass` у `components/ui/field-parts.tsx`, ним користуються `TextField` і `PasswordField`.
+4. `test/fake-prisma.ts` і `AdminSeedDb` беруть `User`/`Session` зі згенерованого Prisma-клієнта.
+5. Коментар `SESSION_SECRET` в `apps/api/.env.example` узгоджено з D-408.
+6. `console.warn` у сіді → `Logger` з `@nestjs/common`.
+7. setup.md: зміна `ADMIN_EMAIL` створює ще одного адміністратора, старий прибирають вручну (SQL наведено).
+8. Origin для preview-деплоїв Vercel не змінював; обмеження описане в setup.md («Обмеження входу в адмінку»).
+
+**Design**
+
+1. [важливо] Стан «немає доступу»: «Цей обліковий запис не має доступу до адмінки. Увійдіть обліковим записом адміністратора.»,
+   кнопка `secondary` «Увійти іншим записом» (вихід → `/admin/login`) і посилання «На сайт» у блоці; ім’я запису видно на 360 px
+   (рядок «Увійшли як …») — `M4-admin-shell.spec.ts:80`, скріншот `M4-admin-not-admin-*`.
+2. Поле з помилкою лишається червоним і у фокусі, фокус — кільце `:focus-visible` (D-413), `password-field.test.tsx`, скріншот `F-10-login-validation-*`.
+3. Блоки помилок в оболонці обмежені `max-w-2xl`; помилка виходу має «Спробувати ще раз» («Виходимо…») — `M4-admin-shell.spec.ts:103`.
+4. Збій `/auth/me`: текст «Не вдалося перевірити вхід. Спробуйте ще раз.», у шапці — «На сайт» — `M4-admin-shell.spec.ts:31`.
+5. Мобільна шапка: рядок табів лише від двох розділів, тож «Заявки» більше не стоїть двічі; другим рядком — «Увійшли як …» (D-414),
+   перевірка в `F-10.spec.ts:33` (mobile: таба в шапці немає, ім’я є).
+6. Таб: `border-y-4 border-t-transparent` — текст на одній лінії з лого.
+7. Не зроблено: текст ліміту задано в spec.md 0.5 і AC-M4-06, при ковзному вікні точного часу очікування немає (D-415).
+8. Помилка форми входу — `InlineError` (додано проп `actions` і `retryingText`), ручну верстку прибрано.
+
+Нові рішення: D-411…D-415.

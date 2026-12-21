@@ -2,14 +2,37 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/ui/logo';
 
+const container = 'mx-auto max-w-page px-4 sm:px-6 lg:px-12 xl:px-0';
+
+/** «На сайт» у темній шапці: вихід з адмінки на публічний сайт без виходу з облікового запису. */
+export function ToSiteLink() {
+  return (
+    <Link
+      href="/"
+      className="flex min-h-12 items-center px-2 font-semibold underline-offset-4 hover:underline"
+    >
+      На сайт
+    </Link>
+  );
+}
+
 /**
  * Темна смуга адмінки: відрізняє робоче місце адміністратора від світлого публічного сайту з першого погляду.
- * `actions` — праворуч (ім’я і «Вийти» або «На сайт»), `nav` — розділи адмінки (на мобільному — другим рядком).
+ * `nav` — розділи в одному рядку з лого (від 1024 px); `actions` — праворуч (ім’я і «Вийти» або «На сайт»);
+ * `mobileRow` — другий рядок лише на мобільному (хто увійшов, розділи, коли їх більше одного).
  */
-export function AdminBar({ actions, nav }: { actions?: ReactNode; nav?: ReactNode }) {
+export function AdminBar({
+  actions,
+  nav,
+  mobileRow,
+}: {
+  actions?: ReactNode;
+  nav?: ReactNode;
+  mobileRow?: ReactNode;
+}) {
   return (
     <header className="on-dark border-b border-ink bg-ink text-paper">
-      <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-4 lg:gap-x-8 px-4 sm:px-6 lg:flex-nowrap lg:px-12 xl:px-0">
+      <div className={`${container} flex items-center gap-x-4 lg:gap-x-8`}>
         <Link
           href="/admin"
           aria-label="AutoHex Адмінка — на головну адмінки"
@@ -18,13 +41,14 @@ export function AdminBar({ actions, nav }: { actions?: ReactNode; nav?: ReactNod
           <Logo />
           <span className="text-base font-semibold text-paper/80">Адмінка</span>
         </Link>
-        {nav && (
-          <div className="order-last w-full border-t border-paper/20 lg:order-none lg:w-auto lg:border-0">
-            {nav}
-          </div>
-        )}
+        {nav && <div className="hidden lg:block">{nav}</div>}
         {actions && <div className="ml-auto flex items-center gap-4">{actions}</div>}
       </div>
+      {mobileRow && (
+        <div className="border-t border-paper/20 lg:hidden">
+          <div className={container}>{mobileRow}</div>
+        </div>
+      )}
     </header>
   );
 }

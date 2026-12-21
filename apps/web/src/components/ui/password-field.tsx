@@ -3,7 +3,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useId, useState, type InputHTMLAttributes, type Ref } from 'react';
 import { cn } from '@/lib/cn';
-import { describedById, FieldLabel, FieldMessage } from './field-parts';
+import { describedById, FieldLabel, FieldMessage, inputClass } from './field-parts';
 import { Icon } from './icon';
 
 export type PasswordFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
@@ -34,11 +34,7 @@ export function PasswordField({ label, hint, error, id, className, ...props }: P
           spellCheck={false}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedById(inputId, error, hint)}
-          className={cn(
-            'min-h-12 w-full min-w-0 rounded-md border-2 bg-surface pr-14 pl-4 text-base text-ink outline-none transition-colors',
-            'placeholder:text-ink-muted focus:border-ink',
-            error ? 'border-danger' : 'border-line-strong',
-          )}
+          className={inputClass(error, 'pr-14')}
           {...props}
         />
         <button
