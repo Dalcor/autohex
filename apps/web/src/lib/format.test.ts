@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, formatServicePrice, formatUAH } from './format';
+import { formatDuration, formatServicePrice, formatUAH, keepShortWords } from './format';
 
 describe('formatUAH', () => {
   it('групує тисячі нерозривним пробілом, ₴ — через вузький нерозривний', () => {
@@ -35,5 +35,14 @@ describe('formatDuration', () => {
     expect(formatDuration(60)).toBe('1 год');
     expect(formatDuration(75)).toBe('1 год 15 хв');
     expect(formatDuration(480)).toBe('8 год');
+  });
+});
+
+describe('keepShortWords', () => {
+  it('після «і», «в», «з» — нерозривний пробіл', () => {
+    expect(keepShortWords('Заміна оливи і масляного фільтра')).toBe(
+      'Заміна оливи і масляного фільтра',
+    );
+    expect(keepShortWords('Заміна дисків і колодок (одна вісь)')).toContain('і колодок');
   });
 });

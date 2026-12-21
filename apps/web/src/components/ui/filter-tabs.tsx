@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
+import { Skeleton } from './skeleton';
 
 export type FilterTab = {
   key: string;
   label: string;
-  /** Лічильник поруч із підписом: «Нові 3». undefined — ще завантажується. */
-  count?: number;
+  /** Лічильник поруч із підписом: «Нові 3». `null` — ще вантажиться (сіра плашка того ж розміру), undefined — без лічильника. */
+  count?: number | null;
   href: string;
   active: boolean;
 };
@@ -32,8 +33,9 @@ export function FilterTabs({ tabs, label }: { tabs: readonly FilterTab[]; label:
             >
               {t.label}
               {/* Пробіл — щоб доступне ім’я було «Нові 3», а не «Нові3». */}
-              {t.count !== undefined && ' '}
-              {t.count !== undefined && (
+              {typeof t.count === 'number' && ' '}
+              {t.count === null && <Skeleton className="h-5 w-7" />}
+              {typeof t.count === 'number' && (
                 <span
                   className={cn(
                     'min-w-7 rounded-sm px-1 text-center text-sm tabular',

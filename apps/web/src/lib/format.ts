@@ -34,3 +34,11 @@ export function formatDuration(totalMin: number): string {
   if (h === 0) return `${m} хв`;
   return m === 0 ? `${h} год` : `${h} год ${m} хв`;
 }
+
+/**
+ * Нерозривний пробіл після однолітерних слів («і», «в», «з», «у», «а», «о»): сполучник не висить у кінці рядка
+ * («…оливи і / масляного фільтра» → «…оливи / і масляного фільтра»).
+ */
+export function keepShortWords(text: string): string {
+  return text.replace(/(^|\s)([іївзуаоІВЗУАО])\s+/gu, `$1$2${NBSP}`);
+}

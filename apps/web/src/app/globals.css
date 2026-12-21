@@ -54,6 +54,13 @@
     outline-offset: 2px;
   }
 
+  /* Нативний «×» поля пошуку: синій і 12 px — поза токенами й зоною 48. Очищення — власна кнопка (TextField trailing). */
+  input[type='search']::-webkit-search-cancel-button,
+  input[type='search']::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
   .on-dark :focus-visible {
     outline-color: var(--color-accent);
   }
