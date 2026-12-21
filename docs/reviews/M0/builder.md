@@ -139,3 +139,27 @@ D-032 … D-040 у `docs/decisions.md`.
 
 Додатково: у `vitest.setup.ts` додано `cleanup` після кожного тесту (без globals Testing Library не чистила DOM між тестами).
 Рішення — D-041.
+
+## Коло 2b
+
+Перевірки: `npm run check` зелений (contracts 3, api 24, web 33, scripts 4), `npm run build` зелений, `prettier --check .` зелений,
+`npm run e2e` (3100/4100, `autohex_m0_test`) — 54 пройдено, 2 пропущено (мобільне меню на desktop). Змінились і перезняті
+скріншоти `design-system-*` і `privacy-mobile`; решта не змінилась побайтово.
+
+1. `docs/setup.md`: таблицю змінних і п. 2 розділу E2E вирівняно з D-041 — `API_PORT` → `PORT`, адреса API в web: `API_PORT` →
+   `API_URL` → `localhost:4000`, Playwright передає web `API_PORT`; додано рядок `WEB_ORIGIN`.
+2. `WEB_ORIGIN`: `resolveWebOrigin` (`apps/api/src/configure-app.ts`) — явний `WEB_PORT` перемагає `WEB_ORIGIN` з `apps/api/.env`;
+   у `.env.example` `WEB_ORIGIN` закоментовано як «лише production»; тест `apps/api/src/configure-app.test.ts`.
+3. `RateLimitStore`: `record` приймає вікно правила, `sweep` нічого не видаляє, поки вікно невідоме (0); тест у `rate-limit.test.ts`.
+4. `npm run dev` — `scripts/dev.ts`: API і web паралельно з префіксами `[api]`/`[web]`; якщо один завершився, зупиняє другий і
+   виходить з кодом помилки. `apps/api/scripts/dev.mjs` більше не використовує `node --watch` (той чекав змін після падіння) — сам
+   перезапускає сервер після збірки і завершується, якщо API впав. Перевірено: з зайнятим портом 4100 `npm run dev` виходить з
+   кодом 1 і повідомленням «[api] завершився (код 1) — зупиняю решту», web теж зупиняється; у нормальному запуску `/api/health`
+   відповідає, після SIGINT процесів не лишається.
+5. Текст сторінки помилки — константа `PAGE_ERROR_TEXT` (`apps/web/src/components/site/page-error-text.ts`), її беруть
+   `PageError` і `M0-pages.spec.ts`.
+6. Зміст /privacy на телефоні — постійне підкреслення (від lg — як було: приглушений текст, підкреслення на hover).
+7. Вітрина: «Модель» — «Напр. Octavia», підказка змінюється з обраною маркою (Skoda → Octavia, Toyota → Corolla…), e2e це перевіряє;
+   «Держномер» — «Напр. АА 1234 ВВ»; у «Ім’я» плейсхолдер прибрано.
+
+design-r2, п. 3 (контекстний `errorMessage` для блоків цін і філій) — для M1, у M0 живого блоку цін немає.
