@@ -69,7 +69,8 @@ WEB_PORT=3101 API_PORT=4101 TEST_DATABASE_URL=postgresql://autohex:autohex@local
 
 1. API: збірка contracts і api → `db:reset:test` (порожня схема → `prisma migrate deploy` → сід) → `NODE_ENV=test node dist/main.js`
    на `API_PORT` з `DATABASE_URL=TEST_DATABASE_URL`. Лише в `NODE_ENV=test` працюють заголовок `x-test-now`,
-   `GET /__test__/mail` і `POST /__test__/reset`.
+   `GET /__test__/mail`, `POST /__test__/reset`, а також `POST /__test__/bookings` (заповнити слоти напряму, без лімітів:
+   `{ branchSlug, startsAt: [ISO…], count }`) і `GET /__test__/bookings` (заявки з часом Києва) — для F-04, F-05, F-06 (D-311).
 2. Web: `next dev` (у CI — `next start`) на `WEB_PORT` з `API_PORT` — rewrite `/api/*` веде на цей API (`resolveApiUrl`).
 
 Якщо на цих портах уже щось слухає, Playwright його перевикористає (поза CI) — тоді API має бути запущений з `NODE_ENV=test`.
