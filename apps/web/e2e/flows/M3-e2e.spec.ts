@@ -416,8 +416,8 @@ test.describe('M3 e2e: «Назад», перезавантаження, вал�
     // «Інша» марка — власне поле, порожнє → помилка під ним.
     await page.getByRole('combobox', { name: 'Марка' }).click();
     await page.getByRole('option', { name: 'Інша', exact: true }).click();
-    // Фокус після «Інша» не перевіряємо: Radix повертає його на список марок (див. звіт e2e-r1, зауваження).
-    await expect(page.getByLabel('Яка марка')).toBeVisible();
+    // Після «Інша» фокус — у полі «Яка марка» (e2e-r1, зауваження 2).
+    await expect(page.getByLabel('Яка марка')).toBeFocused();
     await primary(page).click();
     await expect(page.getByLabel('Яка марка')).toBeFocused();
     await expect(page.getByLabel('Яка марка')).toHaveAccessibleDescription(/Вкажіть марку авто/);
@@ -591,6 +591,9 @@ test.describe('M3 e2e: гонка, ліміт, дубль, немає часу',
       page.getByRole('main').getByRole('link', { name: /044 334 12 91/ }),
     ).toHaveAttribute('href', 'tel:+380443341291');
     await expect(page.getByTestId('slot')).toHaveCount(0);
+    // Обрати нічого не можна: «Далі» неактивна, «Інші дати» сховано (e2e-r1, зауваження 3).
+    await expect(primary(page)).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Інші дати' })).toHaveCount(0);
     await expectPageOk(page);
     await shot(page, testInfo, 'e2e-booking-no-slots-30');
   });

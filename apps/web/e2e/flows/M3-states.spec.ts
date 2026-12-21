@@ -7,7 +7,9 @@ import {
   checkService,
   draftOf,
   expectStep,
+  fillDetails,
   fillSlots,
+  OLENA,
   plain,
   primary,
   walkToReview,
@@ -495,5 +497,66 @@ test.describe('M3 коло 2: «Перевірка» без даних, шапк
     await expect(page.getByRole('complementary')).toContainText(
       'Частини обраних послуг уже немає. Змініть вибір.',
     );
+  });
+});
+
+test.describe('M3 коло 3: кроки без запиту до сервера, довгий email', () => {
+  test.beforeEach(async ({ resetDb, freezeTime }) => {
+    await resetDb();
+    await freezeTime();
+  });
+
+  test('D-324 «Далі» і «Назад» без мережі лишають у майстрі; кнопки браузера «Назад»/«Вперед» і перезавантаження працюють', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/booking?branch=obolon&service=oil-change');
+    await expectStep(page, 'time', 'Дата і час');
+    // Зміна кроку не робить жодного запиту до Next (ні документа, ні RSC).
+    const navRequests: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().includes('/booking') && !r.url().includes('/api/')) navRequests.push(r.url());
+    });
+    await context.setOffline(true);
+    await page.getByTestId('wizard-bar').getByRole('button', { name: 'Назад' }).click();
+    await expectStep(page, 'services', 'Послуги');
+    await expect(page.getByRole('checkbox', { name: /^Заміна моторної оливи/ })).toBeChecked();
+    await primary(page).click();
+    await expectStep(page, 'time', 'Дата і час');
+    await page.getByTestId('slot').first().click();
+    await primary(page).click();
+    await expectStep(page, 'details', 'Авто і контакти');
+    expect(navRequests).toEqual([]);
+    await context.setOffline(false);
+
+    // Кнопки браузера ходять по кроках, як по сторінках.
+    await page.goBack();
+    await expectStep(page, 'time', 'Дата і час');
+    await page.goBack();
+    await expectStep(page, 'services', 'Послуги');
+    await page.goForward();
+    await expectStep(page, 'time', 'Дата і час');
+    await page.reload();
+    await expectStep(page, 'time', 'Дата і час');
+    await expect(page.getByTestId('time-summary')).toContainText('AutoHex Оболонь');
+  });
+
+  test('«Перевірка» на 360 px: email на 48 символів переноситься, без горизонтальної прокрутки', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/booking?branch=obolon&service=oil-change');
+    await expectStep(page, 'time', 'Дата і час');
+    await page.getByTestId('slot').first().click();
+    await primary(page).click();
+    await expectStep(page, 'details', 'Авто і контакти');
+    await fillDetails(page, OLENA);
+    const email = 'olena.kovalenko.long.address.for.tests@autohex.ua';
+    expect(email.length).toBeGreaterThanOrEqual(48);
+    await page.getByLabel(/Email/).fill(email);
+    await primary(page).click();
+    await expectStep(page, 'review', 'Перевірка');
+    await expect(page.getByTestId('booking-review')).toContainText(email);
+    await expectNoHorizontalScroll(page);
+    await bookingShot(page, testInfo, 'booking-review-long-email');
   });
 });
