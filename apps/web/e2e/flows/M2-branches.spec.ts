@@ -200,11 +200,22 @@ test.describe('M2 головна: герой і секція «Філії» з G
     await expect(hero).toHaveAttribute('role', 'alert', { timeout: 15_000 });
     await expect(hero).toContainText('Не вдалося завантажити адреси філій.');
     expect((await hero.boundingBox())?.height).toBeLessThanOrEqual(80);
-    await expect(page.getByTestId('home-branches').getByRole('alert')).toContainText(ERROR_TEXT);
+    // D-208 (M3): помилку одного запиту на головній показує лише герой; секція «Філії» — телефон,
+    // швидкий запис — тихий рядок, табло вільного часу сховане.
+    await expect(page.getByTestId('home-branches-fallback')).toContainText(
+      'Записатися телефоном: 044 334 12 90',
+    );
+    // Одна помилка на сторінці (route announcer Next.js поза <main> не рахуємо).
+    await expect(page.getByRole('main').getByRole('alert')).toHaveCount(1);
+    await expect(page.getByTestId('hero-slots')).toHaveCount(0);
+    await expect(page.getByRole('form', { name: 'Запис за хвилину' })).toContainText(
+      'Філію оберете на наступному кроці.',
+    );
     await expect(page.getByRole('contentinfo').getByRole('alert')).toHaveCount(0);
     expect(await visibleText(page.locator('body'))).not.toMatch(TECH_WORDS);
     await expectNoHorizontalScroll(page);
     await saveScreenshot(page, testInfo, 'M2', 'home-error', { fullPage: false });
+    await saveScreenshot(page, testInfo, 'M3', 'home-error-full');
 
     fail = false;
     await hero.getByRole('button', { name: 'Оновити' }).click();

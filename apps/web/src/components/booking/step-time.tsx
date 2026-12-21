@@ -5,6 +5,7 @@ import {
   formatDateKey,
   formatKyivDateTime,
   formatKyivTime,
+  MONTHS_GENITIVE,
   WEEKDAY_SHORT,
   weekdayOfDateKey,
   type SlotDay,
@@ -52,11 +53,6 @@ function dayNote(d: SlotDay, isToday: boolean): string | null {
   return isToday ? 'сьогодні' : null;
 }
 
-function dayAriaLabel(d: SlotDay, isToday: boolean): string {
-  const note = dayNote(d, isToday);
-  return note ? `${formatDateKey(d.date)}, ${note}` : formatDateKey(d.date);
-}
-
 /** Стрічка з 14 днів: горизонтальний скрол на мобільному; вихідні неактивні з підписом (AC-M3-08). */
 function DayStrip({
   days,
@@ -80,18 +76,24 @@ function DayStrip({
                 data-testid={`day-${d.date}`}
                 disabled={!d.isWorkingDay}
                 aria-pressed={active}
-                aria-label={dayAriaLabel(d, i === 0)}
                 onClick={() => onSelect(d.date)}
                 className={cn(
-                  'flex min-h-20 w-20 flex-col items-center justify-center rounded-md border-2 px-2 transition-colors',
+                  // relative: sr-only-підписи (absolute) лишаються всередині стрічки, а не розширюють сторінку.
+                  'relative flex min-h-20 w-20 flex-col items-center justify-center rounded-md border-2 px-2 transition-colors',
                   active
                     ? 'border-ink bg-ink text-paper'
                     : 'border-line-strong bg-surface hover:border-ink',
                   'disabled:cursor-not-allowed disabled:border-line disabled:bg-paper disabled:text-ink-muted disabled:hover:border-line',
                 )}
               >
+                {/* Назва кнопки — з видимого тексту (а не aria-label, що розходився б з ним, WCAG 2.5.3);
+                    місяць і коми — лише для скрінрідера: «чт, 14 січня, сьогодні». */}
                 <span className="text-sm">{WEEKDAY_SHORT[weekdayOfDateKey(d.date)]}</span>
-                <span className="text-xl font-bold">{dayNumber(d.date)}</span>
+                <span className="text-xl font-bold">
+                  <span className="sr-only">, </span>
+                  {dayNumber(d.date)}
+                  <span className="sr-only"> {MONTHS_GENITIVE[Number(d.date.slice(5, 7)) - 1]}</span>
+                </span>
                 <span
                   className={cn(
                     'text-sm leading-tight',
@@ -99,6 +101,7 @@ function DayStrip({
                     !note && 'invisible',
                   )}
                 >
+                  {note && <span className="sr-only">, </span>}
                   {note ?? 'день'}
                 </span>
               </button>

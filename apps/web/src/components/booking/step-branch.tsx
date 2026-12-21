@@ -8,9 +8,11 @@ import { QueryView } from '@/components/ui/query-view';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BRANCHES_LOAD_ERROR, branchesQuery, formatWeekHours } from '@/lib/branches';
 import { useBookingDraft } from '@/lib/booking/store';
+import { selectionSummary } from '@/lib/booking/totals';
 import { cn } from '@/lib/cn';
 import { WizardBar } from './wizard-bar';
 import type { StepProps } from './step-props';
+import { useDraftData } from './use-draft-data';
 
 function BranchOptionsSkeleton() {
   return (
@@ -35,6 +37,8 @@ export function StepBranch({ onNext }: StepProps) {
   const branchSlug = useBookingDraft((s) => s.branchSlug);
   const setBranch = useBookingDraft((s) => s.setBranch);
   const [error, setError] = useState<string | null>(null);
+  // Послуги вже обрані з посилання (/services, симптом): показуємо їх у панелі одразу (F-01, крок 5).
+  const summary = selectionSummary(useDraftData().services);
 
   return (
     <>
@@ -86,6 +90,13 @@ export function StepBranch({ onNext }: StepProps) {
         )}
       </QueryView>
       <WizardBar
+        summary={
+          summary && (
+            <p data-testid="services-summary" className="font-semibold">
+              {summary}
+            </p>
+          )
+        }
         error={error}
         onPrimary={() => (branchSlug ? onNext() : setError('Оберіть філію.'))}
       />

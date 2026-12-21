@@ -39,3 +39,17 @@ export const testBookingsSchema = z.object({
   status: z.enum(['NEW', 'CONFIRMED', 'IN_PROGRESS', 'DONE', 'CANCELLED']).default('NEW'),
 });
 export type TestBookingsInput = z.input<typeof testBookingsSchema>;
+
+/** Рядок GET /__test__/bookings (лише NODE_ENV=test). */
+export type TestBookingRow = {
+  number: number;
+  status: string;
+  startsAt: string;
+  branchSlug: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string | null;
+  comment: string | null;
+  estimatedUah: number;
+  services: string[];
+};

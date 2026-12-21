@@ -161,17 +161,21 @@ test.describe('M2 e2e: успіх, кліки і клавіатура', () => {
     await expect(page.getByTestId('branch-teremky').getByText('Субота')).toBeVisible();
   });
 
-  test('F-03 «Записатися сюди» в секції головної веде на /booking з філією', async ({
+  test('F-03 D-043 кнопка в секції головної — з найближчим часом, веде в майстер з філією і часом', async ({
     page,
     freezeTime,
   }) => {
     await freezeTime();
     await page.goto('/');
     const row = page.getByTestId('home-branches').getByTestId('branch-obolon');
-    const link = row.getByRole('link', { name: /^Записатися/ });
-    await expect(link).toHaveAttribute('href', /^\/booking\?branch=obolon/);
+    const link = row.getByRole('link', { name: 'Записатися на 11:30' });
+    await expect(link).toHaveAttribute(
+      'href',
+      '/booking?branch=obolon&slot=2027-01-13T11%3A30%3A00%2B02%3A00',
+    );
     await link.click();
-    await expect(page).toHaveURL(/\/booking\?branch=obolon/);
+    // Філія і час обрані — майстер починає з «Послуги» (AC-M0-09).
+    await expect(page).toHaveURL(/\/booking\?step=services$/);
   });
 
   test('F-09 крок 5 AC-M0-11: клік по району в герої відкриває точку філії на карті в новій вкладці; axe головної', async ({

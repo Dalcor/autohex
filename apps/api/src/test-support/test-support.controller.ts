@@ -1,4 +1,4 @@
-import { testBookingsSchema, type TestMailList } from '@autohex/contracts';
+import { testBookingsSchema, type TestBookingRow, type TestMailList } from '@autohex/contracts';
 import { Body, Controller, Get, HttpCode, Module, Post } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import type { z } from 'zod';
@@ -50,6 +50,40 @@ export class TestSupportController {
     await seed(this.prisma);
     this.outbox.clear();
     this.rateLimits.reset();
+  }
+
+  /** Заявки в БД (від найстаршої) — e2e перевіряє «у БД рівно одна заявка зі статусом NEW». */
+  @Get('bookings')
+  async listBookings(): Promise<{ items: TestBookingRow[] }> {
+    const rows = await this.prisma.booking.findMany({
+      orderBy: { number: 'asc' },
+      select: {
+        number: true,
+        status: true,
+        startsAt: true,
+        customerName: true,
+        customerPhone: true,
+        customerEmail: true,
+        comment: true,
+        estimatedUah: true,
+        branch: { select: { slug: true } },
+        services: { select: { nameSnapshot: true } },
+      },
+    });
+    return {
+      items: rows.map((r) => ({
+        number: r.number,
+        status: r.status,
+        startsAt: r.startsAt.toISOString(),
+        branchSlug: r.branch.slug,
+        customerName: r.customerName,
+        customerPhone: r.customerPhone,
+        customerEmail: r.customerEmail,
+        comment: r.comment,
+        estimatedUah: r.estimatedUah,
+        services: r.services.map((s) => s.nameSnapshot),
+      })),
+    };
   }
 
   /**
