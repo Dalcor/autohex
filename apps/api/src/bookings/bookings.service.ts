@@ -5,10 +5,10 @@ import {
   daysBetween,
   duplicateBookingMessage,
   formatBookingNumber,
-  formatKyivDateTime,
-  formatKyivTime,
   kyivDateKey,
   kyivIso,
+  formatNearestSlots,
+  nearestFreeSlots,
   slotTakenMessage,
   slotUnavailableMessage,
   type CreateBooking,
@@ -22,7 +22,7 @@ import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../prisma/prisma.service';
 import { BookingEvents } from './booking-events';
 import { buildIcs } from './ics';
-import { bookingWindow, isSlotStart, isWithinWindow, nearestFreeSlots } from './slots';
+import { bookingWindow, isSlotStart, isWithinWindow } from './slots';
 import { SlotsService, type SlotBranch } from './slots.service';
 
 /** Скільки зберігаємо відповідь за ключем ідемпотентності (docs/spec.md, M3 «Стани»). */
@@ -234,18 +234,13 @@ export class BookingsService {
     branch: SlotBranch,
     startsAt: Date,
     now: Date,
-    message: (nearest: string[]) => string,
+    message: (nearest: string) => string,
   ): Promise<ApiException> {
     const { today, lastDate } = bookingWindow(now);
     const requested = kyivDateKey(startsAt);
     const from = requested > today && requested <= lastDate ? requested : today;
     const days = await this.slots.days(branch, from, daysBetween(from, lastDate) + 1, now);
-    let nearest = nearestFreeSlots(days, startsAt);
-    if (nearest.length === 0) nearest = nearestFreeSlots(days, now);
-    const labels = nearest.map((at) =>
-      kyivDateKey(at) === requested ? formatKyivTime(at) : formatKyivDateTime(at),
-    );
-    const text = message(labels);
+    const text = message(formatNearestSlots(nearestFreeSlots(days, startsAt), requested));
     return new ApiException('CONFLICT', text, { startsAt: text });
   }
 

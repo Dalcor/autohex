@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { priceTypeSchema } from './services';
-import { isValidDateKey } from './time';
+import { formatDateKey, formatKyivTime, isValidDateKey, kyivDateKey } from './time';
 
 // ── Правила слотів (docs/spec.md, M3) ────────────────────────────────────────
 
@@ -14,6 +14,8 @@ export const BOOKING_HORIZON_DAYS = 30;
 export const DAY_STRIP_DAYS = 14;
 /** Скільки днів максимум повертає GET /branches/:slug/slots за один запит (сьогодні + 30). */
 export const MAX_SLOT_DAYS = BOOKING_HORIZON_DAYS + 1;
+/** Найбільше послуг в одному записі (перевіряє і API, і крок «Послуги»). */
+export const MAX_BOOKING_SERVICES = 10;
 
 /** Статуси заявки (docs/spec.md, M3/M5). Місце в слоті займають лише активні. */
 export const bookingStatuses = ['NEW', 'CONFIRMED', 'IN_PROGRESS', 'DONE', 'CANCELLED'] as const;
@@ -76,17 +78,20 @@ export const bookingMessages = {
   slotFromLinkTaken: 'Цей час уже зайняли. Оберіть інший.',
 } as const;
 
-/** 409 на зайнятий слот (AC-M3-05): «Цей час щойно зайняли. Оберіть інший — найближчі вільні: 10:00, 10:30.» */
-export function slotTakenMessage(nearest: readonly string[]): string {
-  return nearest.length
-    ? `Цей час щойно зайняли. Оберіть інший — найближчі вільні: ${nearest.join(', ')}.`
+/**
+ * 409 на зайнятий слот (AC-M3-05): «Цей час щойно зайняли. Оберіть інший — найближчі вільні: 10:00, 10:30.»
+ * `nearest` — уже сформований перелік (`formatNearestSlots`), порожній — без переліку.
+ */
+export function slotTakenMessage(nearest: string): string {
+  return nearest
+    ? `Цей час щойно зайняли. Оберіть інший — найближчі вільні: ${nearest}.`
     : 'Цей час щойно зайняли. Оберіть інший.';
 }
 
 /** 409 на час, якого вже немає в розкладі (минув, поза графіком, далі ніж 30 днів). */
-export function slotUnavailableMessage(nearest: readonly string[]): string {
-  return nearest.length
-    ? `Цей час уже недоступний. Оберіть інший — найближчі вільні: ${nearest.join(', ')}.`
+export function slotUnavailableMessage(nearest: string): string {
+  return nearest
+    ? `Цей час уже недоступний. Оберіть інший — найближчі вільні: ${nearest}.`
     : 'Цей час уже недоступний. Оберіть інший.';
 }
 
@@ -141,8 +146,9 @@ const yearSchema = z.preprocess(
     .number({ error: bookingMessages.year })
     .int(bookingMessages.year)
     .min(1980, bookingMessages.year)
-    // Межа рахується під час перевірки, а не при завантаженні модуля: API працює й після Нового року.
-    .refine((y) => y <= new Date().getFullYear() + 1, bookingMessages.yearMax)
+    // Межа рахується під час перевірки (API працює й після Нового року) і за київським календарем,
+    // а не за поясом сервера: 31 грудня після 22:00 UTC у Києві вже новий рік.
+    .refine((y) => y <= Number(kyivDateKey(new Date()).slice(0, 4)) + 1, bookingMessages.yearMax)
     .optional(),
 );
 
@@ -207,7 +213,7 @@ export const createBookingSchema = bookingDetailsSchema.extend({
   serviceSlugs: z
     .array(z.string().trim().min(1), { error: bookingMessages.services })
     .min(1, bookingMessages.services)
-    .max(10, bookingMessages.servicesMax)
+    .max(MAX_BOOKING_SERVICES, bookingMessages.servicesMax)
     .transform((list) => [...new Set(list)]),
   startsAt: z.iso.datetime({ offset: true, error: bookingMessages.startsAt }),
 });
@@ -246,3 +252,40 @@ export const publicBookingSchema = z.object({
   estimatedMin: z.number().int(),
 });
 export type PublicBooking = z.infer<typeof publicBookingSchema>;
+
+/**
+ * Найближчі `count` вільних слотів після моменту `after` (не включно) — для тексту 409 (API) і підсвітки
+ * на кроці «Дата і час» (web, AC-M3-06). Якщо після `after` вільних немає — найближчі вільні взагалі.
+ */
+export function nearestFreeSlots(
+  days: readonly SlotDay[],
+  after: string | Date,
+  count = 2,
+): string[] {
+  const t = new Date(after).getTime();
+  const free = days.flatMap((d) => d.slots.filter((s) => s.available).map((s) => s.startsAt));
+  const later = free.filter((at) => new Date(at).getTime() > t);
+  return (later.length ? later : free).slice(0, count);
+}
+
+/**
+ * Перелік найближчих вільних для тексту: того ж дня — лише час («10:30, 11:00»), інших днів — з днем
+ * («пн, 18 січня: 08:00, 08:30»), групи — через «; ».
+ */
+export function formatNearestSlots(nearest: readonly string[], requestedDate: string): string {
+  const groups: { date: string; times: string[] }[] = [];
+  for (const iso of nearest) {
+    const at = new Date(iso);
+    const date = kyivDateKey(at);
+    const last = groups.at(-1);
+    if (last?.date === date) last.times.push(formatKyivTime(at));
+    else groups.push({ date, times: [formatKyivTime(at)] });
+  }
+  return groups
+    .map((g) =>
+      g.date === requestedDate
+        ? g.times.join(', ')
+        : `${formatDateKey(g.date)}: ${g.times.join(', ')}`,
+    )
+    .join('; ');
+}

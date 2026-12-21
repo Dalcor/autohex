@@ -1,4 +1,4 @@
-import type { BranchHours } from '@autohex/contracts';
+import { nearestFreeSlots, type BranchHours } from '@autohex/contracts';
 import { describe, expect, it } from 'vitest';
 import { branchSeeds } from '../seed/branches';
 import {
@@ -6,7 +6,6 @@ import {
   buildSlotDays,
   isSlotStart,
   isWithinWindow,
-  nearestFreeSlots,
   slotStartsForDay,
 } from './slots';
 
@@ -96,7 +95,7 @@ describe('слоти філії', () => {
   it('найближчі вільні після зайнятого 10:00 — 10:30 і 11:00 (текст 409, F-04)', () => {
     const ten = new Date('2027-01-14T10:00:00+02:00');
     const list = nearestFreeSlots(days({ taken: new Map([[ten.getTime(), 2]]) }), ten);
-    expect(list.map((d) => d.toISOString())).toEqual([
+    expect(list.map((d) => new Date(d).toISOString())).toEqual([
       '2027-01-14T08:30:00.000Z',
       '2027-01-14T09:00:00.000Z',
     ]);
