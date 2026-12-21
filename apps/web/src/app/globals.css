@@ -58,6 +58,11 @@
     outline-color: var(--color-accent);
   }
 
+  /* Світлий блок усередині темної секції (InlineError у герої чи підвалі) — знову графітове кільце. */
+  .on-dark .on-light :focus-visible {
+    outline-color: var(--color-ink);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

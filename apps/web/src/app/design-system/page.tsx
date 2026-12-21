@@ -4,6 +4,7 @@ import { SiteFooter } from '@/components/site/site-footer';
 import { SiteHeader } from '@/components/site/site-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Disclosure } from '@/components/ui/disclosure';
 import { LinkCard } from '@/components/ui/link-card';
 import { Logo, LogoMark } from '@/components/ui/logo';
 import { TextField } from '@/components/ui/text-field';
@@ -179,6 +180,15 @@ export default function DesignSystemPage() {
               />
             </div>
           </div>
+        </Section>
+
+        <Section title="Розкривний блок">
+          <Disclosure label="Графік на тиждень">
+            <p className="max-w-[68ch] text-sm text-ink-muted">
+              Пн–сб 08:00–19:00, неділя вихідний. Другорядні подробиці ховаються під кнопкою-рядком
+              48 px; шеврон повертається, коли блок розкрито.
+            </p>
+          </Disclosure>
         </Section>
 
         <Section title="Стани">
