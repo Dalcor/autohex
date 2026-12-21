@@ -3,7 +3,7 @@
 import { authMessages, type AuthUser } from '@autohex/contracts';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { InlineError } from '@/components/ui/inline-error';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -93,13 +93,26 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   /** Яка кнопка запустила вихід: «Виходимо…» показує лише вона, інші лише неактивні. */
   const [signOutFrom, setSignOutFrom] = useState<'header' | 'block' | 'retry'>('header');
+  /** Блок помилки виходу: після нового збою фокус повертається на його кнопку повтору. */
+  const logoutErrorRef = useRef<HTMLDivElement>(null);
+  const [logoutFailures, setLogoutFailures] = useState(0);
+  useEffect(() => {
+    if (logoutFailures > 0) logoutErrorRef.current?.querySelector('button')?.focus();
+  }, [logoutFailures]);
+
+  /**
+   * Помилка виходу лишається на місці, поки йде повтор (кнопка блоку — «Виходимо…»),
+   * і зникає лише разом зі сторінкою після успіху.
+   */
   const signOut = (from: 'header' | 'block' | 'retry') => {
     setSignOutFrom(from);
-    setLogoutError(null);
     logout.mutate(undefined, {
       // Повне перезавантаження: кеш запитів і стан адмінки не переживають вихід.
       onSuccess: () => window.location.assign(ADMIN_LOGIN_PATH),
-      onError: (e) => setLogoutError(loadErrorMessage(e, authMessages.logoutFailed)),
+      onError: (e) => {
+        setLogoutError(loadErrorMessage(e, authMessages.logoutFailed));
+        setLogoutFailures((n) => n + 1);
+      },
     });
   };
 
@@ -191,11 +204,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
       />
       <main className={pageClass} aria-busy={me.isPending || undefined}>
         {logoutError && (
-          <div className="mb-6 max-w-2xl">
+          <div ref={logoutErrorRef} className="mb-6 max-w-2xl">
             <InlineError
               message={logoutError}
               onRetry={() => signOut('retry')}
               retrying={logout.isPending && signOutFrom === 'retry'}
+              retryDisabled={logout.isPending}
               retryingText="Виходимо…"
             />
           </div>

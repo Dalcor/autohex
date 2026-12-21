@@ -12,6 +12,8 @@ type InlineErrorProps = {
   onRetry?: () => void;
   /** Повтор уже йде: кнопка неактивна і каже «Завантажуємо…». */
   retrying?: boolean;
+  /** Повтор тимчасово недоступний (та сама дія вже йде з іншої кнопки). */
+  retryDisabled?: boolean;
   /** Текст кнопки повтору, поки він іде. */
   retryingText?: string;
   /** Інші дії замість або поруч із повтором (напр. «Увійти іншим записом» і «На сайт»). */
@@ -23,6 +25,7 @@ export function InlineError({
   message = apiMessages.loadFailed,
   onRetry,
   retrying = false,
+  retryDisabled = false,
   retryingText = 'Завантажуємо…',
   actions,
 }: InlineErrorProps) {
@@ -40,7 +43,13 @@ export function InlineError({
         {message}
       </p>
       {onRetry && (
-        <Button variant="secondary" onClick={onRetry} loading={retrying} loadingText={retryingText}>
+        <Button
+          variant="secondary"
+          onClick={onRetry}
+          loading={retrying}
+          disabled={retryDisabled}
+          loadingText={retryingText}
+        >
           Спробувати ще раз
         </Button>
       )}

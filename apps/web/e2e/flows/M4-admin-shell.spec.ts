@@ -128,6 +128,22 @@ test.describe('M4 Оболонка адмінки', () => {
     expect(await findSmallTapTargets(adminPage)).toEqual([]);
     await saveScreenshot(adminPage, testInfo, 'M4', 'M4-admin-logout-error');
 
+    // Повтор, що знову не вдався: блок лишається, поки йде запит («Виходимо…»), фокус — на повторі.
+    await adminPage.unroute('**/api/auth/logout');
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    await adminPage.route('**/api/auth/logout', async (route) => {
+      await gate;
+      await route.abort('internetdisconnected');
+    });
+    await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    const busy = alert.getByRole('button', { name: 'Виходимо…' });
+    await expect(busy).toHaveAttribute('aria-busy', 'true');
+    await expect(alert).toContainText(apiMessages.network);
+    release();
+    const retry = alert.getByRole('button', { name: 'Спробувати ще раз' });
+    await expect(retry).toBeFocused();
+
     // Повтор виходу — у самому блоці помилки.
     await adminPage.unroute('**/api/auth/logout');
     await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
