@@ -374,3 +374,96 @@ test.describe('M3 дані філій і послуг з API (D-043)', () => {
     );
   });
 });
+
+test.describe('M3 коло 2: «Перевірка» без даних, шапка, ліміт послуг', () => {
+  test.beforeEach(async ({ resetDb, freezeTime }) => {
+    await resetDb();
+    await freezeTime();
+  });
+
+  test('«Перевірка» після перезавантаження: скелетон, потім 500 → помилка з повтором; кнопка неактивна, без «безкоштовно»', async ({
+    page,
+  }, testInfo) => {
+    await walkToReview(page);
+    const hold = await holdRoute(page, '**/api/services');
+    await page.reload();
+    await expectStep(page, 'review', 'Перевірка');
+    // Поки послуги вантажаться — скелетон зведення, «Підтвердити запис» неактивна, сум немає.
+    await expect(page.getByTestId('review-skeleton')).toBeVisible();
+    await expect(primary(page, 'Підтвердити запис')).toBeDisabled();
+    await expect(page.getByTestId('booking-review')).toHaveCount(0);
+    expect(await visibleText(page.locator('main'))).not.toMatch(/безкоштовно|(^|\s)0 хв/);
+    await bookingShot(page, testInfo, 'booking-review-loading');
+
+    hold.state.fail = true;
+    hold.release();
+    const alert = page.getByRole('main').getByRole('alert').first();
+    await expect(alert).toContainText('Спробуйте ще раз', { timeout: 15_000 });
+    await expect(primary(page, 'Підтвердити запис')).toBeDisabled();
+    expect(await visibleText(page.locator('main'))).not.toMatch(/безкоштовно|(^|\s)0 хв/);
+    await expectHumanError(page);
+    await bookingShot(page, testInfo, 'booking-review-error');
+    // Натискання неактивної кнопки не відправляє запит.
+    let posted = false;
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && r.url().includes('/api/bookings')) posted = true;
+    });
+    await primary(page, 'Підтвердити запис').click({ force: true });
+    expect(posted).toBe(false);
+
+    hold.state.fail = false;
+    await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    await expect(page.getByTestId('booking-review')).toContainText(
+      'Заміна передніх гальмівних колодок',
+    );
+    await expect(page.getByTestId('review-total')).toContainText('Разом 700');
+    await expect(primary(page, 'Підтвердити запис')).toBeEnabled();
+  });
+
+  test('D-315 у майстрі й на сторінці успіху в шапці немає жовтої «Записатися»; у підвалі успіху — контурна', async ({
+    page,
+  }) => {
+    await page.goto('/booking');
+    await expectStep(page, 'branch', 'Філія');
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Записатися' })).toHaveCount(0);
+    await page.goto('/booking/success?token=nema-takoho-tokena-1234');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Запис не знайдено');
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Записатися' })).toHaveCount(0);
+    // Один жовтий акцент на екрані — кнопка в контенті.
+    const yellow = await page.locator('.bg-accent:visible').count();
+    expect(yellow).toBe(1);
+  });
+
+  test('крок «Послуги»: 11-та послуга не додається, текст ліміту одразу', async ({ page }) => {
+    await page.goto('/booking?branch=obolon');
+    await expectStep(page, 'services', 'Послуги');
+    const boxes = page.locator('fieldset').getByRole('checkbox');
+    await expect(boxes.first()).toBeVisible();
+    // Клавіатурою (пробіл на чекбоксі): рядки нижче липкої панелі мишею не дістати без прокрутки.
+    const toggle = async (i: number) => {
+      await boxes.nth(i).focus();
+      await page.keyboard.press('Space');
+    };
+    for (let i = 0; i < 10; i++) await toggle(i);
+    await toggle(10);
+    await expect(boxes.nth(10)).not.toBeChecked();
+    await expect(page.getByTestId('wizard-bar').getByRole('alert')).toHaveText(
+      'Не більше 10 послуг в одному записі.',
+    );
+    expect(((await draftOf(page))?.serviceSlugs ?? []).length).toBe(10);
+  });
+
+  test('помилка слотів: «Далі» неактивна, у помилці — телефон філії', async ({ page }) => {
+    await page.route('**/api/branches/obolon/slots**', (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
+    );
+    await page.goto('/booking?branch=obolon&service=oil-change');
+    await expectStep(page, 'time', 'Дата і час');
+    const alert = page.getByRole('main').getByRole('alert');
+    await expect(alert).toContainText('Не вдалося завантажити вільний час', { timeout: 15_000 });
+    await expect(
+      alert.getByRole('link', { name: 'або зателефонуйте 044 334 12 90' }),
+    ).toHaveAttribute('href', 'tel:+380443341290');
+    await expect(primary(page)).toBeDisabled();
+  });
+});
