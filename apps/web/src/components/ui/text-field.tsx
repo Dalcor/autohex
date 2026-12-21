@@ -45,12 +45,13 @@ export function TextField({
           id={inputId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedById(inputId, error, hint)}
-          className={inputClass(error, cn(prefix ? 'pl-16' : undefined, trailing ? 'pr-12' : undefined))}
+          className={inputClass(
+            error,
+            cn(prefix ? 'pl-16' : undefined, trailing ? 'pr-12' : undefined),
+          )}
           {...props}
         />
-        {trailing && (
-          <div className="absolute inset-y-0 right-0 flex items-center">{trailing}</div>
-        )}
+        {trailing && <div className="absolute inset-y-0 right-0 flex items-center">{trailing}</div>}
       </div>
       <FieldMessage id={inputId} error={error} hint={hint} />
     </div>

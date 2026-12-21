@@ -206,9 +206,13 @@ export function BookingsPage() {
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:items-end lg:gap-6">
         <div className="flex items-end gap-2 lg:col-span-4">
           <SearchField q={filters.q} className="min-w-0 flex-1" />
+          {/* Відкрита панель — темна заливка, як активна сторінка пагінації (design M5, коло 2). */}
           <Button
-            variant="secondary"
-            className="relative size-12 shrink-0 px-0 lg:hidden"
+            variant={panelOpen ? 'dark' : 'secondary'}
+            className={cn(
+              'relative size-12 shrink-0 px-0 lg:hidden',
+              panelOpen && 'border-2 border-ink',
+            )}
             aria-label={
               panelFilters > 0 ? `Філія і період, обрано: ${panelFilters}` : 'Філія і період'
             }
@@ -220,7 +224,7 @@ export function BookingsPage() {
             {panelFilters > 0 && (
               <span
                 aria-hidden
-                className="absolute -top-2 -right-2 min-w-6 rounded-sm bg-ink px-1 text-center text-sm leading-6 text-paper tabular"
+                className="absolute -top-2 -right-2 min-w-6 rounded-sm bg-ink px-1 ring-2 ring-paper text-center text-sm leading-6 text-paper tabular"
               >
                 {panelFilters}
               </span>

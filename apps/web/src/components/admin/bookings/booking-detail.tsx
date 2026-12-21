@@ -119,16 +119,15 @@ function History({ booking }: { booking: AdminBooking }) {
       <ol className="flex flex-col" data-testid="booking-history">
         {booking.history.map((h) => (
           <li key={h.id} className="flex flex-col gap-1 border-b border-line py-2 last:border-b-0">
-            <div className="flex items-start justify-between gap-4">
-              <p className="font-semibold">
-                {h.fromStatus === null
-                  ? adminBookingMessages.createdByClient
-                  : bookingStatusLabels[h.toStatus]}
-              </p>
-              <p className="shrink-0 text-sm text-ink-muted">
-                <time dateTime={h.createdAt}>{formatDateTime(h.createdAt)}</time>
-              </p>
-            </div>
+            {/* Подія і час — окремими рядками: дата з роком не переносить назву події (design M5, коло 2). */}
+            <p className="font-semibold">
+              {h.fromStatus === null
+                ? adminBookingMessages.createdByClient
+                : bookingStatusLabels[h.toStatus]}
+            </p>
+            <p className="text-sm text-ink-muted">
+              <time dateTime={h.createdAt}>{formatDateTime(h.createdAt)}</time>
+            </p>
             {h.fromStatus !== null && (
               <p className="text-sm text-ink-muted">{h.author ?? 'Адміністратор'}</p>
             )}

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatVisitShort } from '@/lib/admin-bookings';
+import { formatVisitShort, splitServicesSummary } from '@/lib/admin-bookings';
 import { branchDistrict } from '@/lib/branches';
 import { cn } from '@/lib/cn';
 import { formatUAH, keepShortWords } from '@/lib/format';
@@ -122,6 +122,17 @@ function TableFrame({ children, testId }: { children: ReactNode; testId: string 
   );
 }
 
+/** Послуги в клітинці таблиці: обрізається лише назва першої, «+N» видно завжди; повний перелік — у `title`. */
+function ServicesSummary({ summary }: { summary: string }) {
+  const { first, more } = splitServicesSummary(summary);
+  return (
+    <span className="flex min-w-0 gap-1 text-ink-muted" title={summary}>
+      <span className="truncate">{first}</span>
+      {more && <span className="shrink-0">{more}</span>}
+    </span>
+  );
+}
+
 /**
  * Десктопна таблиця (від 1024 px). Увесь рядок клікабельний: номер заявки — посилання, його область
  * розтягнута на рядок (`after:inset-0`), тож у рядку одне посилання для клавіатури й скрінрідера.
@@ -158,7 +169,7 @@ function BookingTable({ items, hrefFor }: ListProps) {
           </td>
           <td className={td}>
             <span className="block truncate">{b.car}</span>
-            <span className="block truncate text-ink-muted">{b.servicesSummary}</span>
+            <ServicesSummary summary={b.servicesSummary} />
           </td>
           <td className={cn(td, 'text-right whitespace-nowrap tabular')}>{estimate(b)}</td>
           <td className={td}>

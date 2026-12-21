@@ -7,6 +7,7 @@ import {
   bookingHref,
   formatDateTime,
   listHref,
+  splitServicesSummary,
   formatVisitShort,
   hasNarrowingFilters,
   parseFilters,
@@ -71,5 +72,18 @@ describe('формат адмінки', () => {
   it('AC-M5-02 заголовок вкладки — «(3) AutoHex Адмінка», без нових — звичайний', () => {
     expect(bookingsTabTitle(3)).toBe('(3) AutoHex Адмінка');
     expect(bookingsTabTitle(0)).toBe('Заявки · AutoHex Адмінка');
+  });
+});
+
+describe('splitServicesSummary', () => {
+  it('«+N» відокремлюється від назви першої послуги', () => {
+    expect(splitServicesSummary('Заміна моторної оливи і масляного фільтра +1')).toEqual({
+      first: 'Заміна моторної оливи і масляного фільтра',
+      more: '+1',
+    });
+    expect(splitServicesSummary('Розвал-сходження 3D')).toEqual({
+      first: 'Розвал-сходження 3D',
+      more: null,
+    });
   });
 });

@@ -145,3 +145,12 @@ export function bookingHref(id: string, f: BookingFilters): string {
 export function bookingsTabTitle(newCount: number): string {
   return newCount > 0 ? `(${newCount}) AutoHex Адмінка` : 'Заявки · AutoHex Адмінка';
 }
+
+/**
+ * «Заміна оливи +1» → назва першої послуги і «+1» окремо: у вузькій колонці обрізається лише назва,
+ * а кількість інших послуг видно завжди (design M5, коло 2).
+ */
+export function splitServicesSummary(summary: string): { first: string; more: string | null } {
+  const m = /^(.*\S)\s+(\+\d+)$/.exec(summary);
+  return m ? { first: m[1] ?? summary, more: m[2] ?? null } : { first: summary, more: null };
+}
