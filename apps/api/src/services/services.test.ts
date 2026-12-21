@@ -3,28 +3,29 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeApp } from '../../test/make-app';
-import { resetTestDb, testDbUrl } from '../../test/test-db';
+import { acquireTestDb, type TestDb } from '../../test/test-db';
 import { PrismaService } from '../prisma/prisma.service';
 import { serviceCatalog } from '../seed/services';
 
 /**
  * GET /services на справжній PostgreSQL: міграції + сид (docs/spec.md, M1).
- * База — окрема для цього набору (test/test-db.ts), e2e-базу не чіпає.
+ * База — окрема для набору й робочої копії, під advisory lock (test/test-db.ts, D-107); e2e-базу не чіпає.
  */
 describe('GET /services', () => {
   let app: INestApplication;
   let prisma: PrismaService;
+  let db: TestDb | undefined;
 
   beforeAll(async () => {
-    const url = testDbUrl('services');
-    resetTestDb(url);
-    process.env.DATABASE_URL = url;
+    db = await acquireTestDb('services');
+    process.env.DATABASE_URL = db.url;
     app = await makeApp({ testSupport: false });
     prisma = app.get(PrismaService);
   }, 120_000);
 
   afterAll(async () => {
     await app?.close();
+    await db?.release();
   });
 
   const get = async (): Promise<ServicesResponse> => {
