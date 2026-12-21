@@ -13,5 +13,6 @@ import {
     NotificationsService,
     { provide: MAIL_RETRY_DELAYS, useValue: DEFAULT_RETRY_DELAYS_MS },
   ],
+  exports: [NotificationsService],
 })
 export class NotificationsModule {}

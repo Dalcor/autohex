@@ -25,8 +25,8 @@ export const DEFAULT_RETRY_DELAYS_MS = [1_000, 5_000, 30_000] as const;
 @Injectable()
 export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('Notifications');
-  /** Скасовує паузи між повторами під час зупинки API. */
-  private readonly shutdown = new AbortController();
+  /** Скасовує заплановані повтори: зупинка API або POST /__test__/reset. */
+  private cancel = new AbortController();
 
   constructor(
     private readonly events: BookingEvents,
@@ -40,7 +40,13 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleDestroy(): void {
-    this.shutdown.abort();
+    this.cancelPending();
+  }
+
+  /** Скасовує всі заплановані повтори (листи, що вже надсилаються, не зупиняє). */
+  cancelPending(): void {
+    this.cancel.abort();
+    this.cancel = new AbortController();
   }
 
   async onBookingCreated(event: BookingCreatedEvent): Promise<void> {
@@ -61,6 +67,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
 
   /** Надсилає лист з повторами і веде його рядок у NotificationLog. Ніколи не кидає. */
   private async deliver(message: MailMessage, template: string, bookingId: string): Promise<void> {
+    const signal = this.cancel.signal;
     let logId: string | null = null;
     for (let attempt = 0; ; attempt += 1) {
       const error = await this.mail.send(message).then(
@@ -80,12 +87,12 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       });
       const delay = this.retryDelaysMs[attempt];
       const what = `Лист ${template} (${message.subject}) не надіслано`;
-      if (delay === undefined || this.shutdown.signal.aborted) {
+      if (delay === undefined || signal.aborted) {
         this.logger.warn(`${what} після ${attempt + 1} спроб: ${error}`);
         return;
       }
       this.logger.warn(`${what}, повтор через ${delay / 1000} с: ${error}`);
-      if (!(await this.pause(delay))) return;
+      if (!(await this.pause(delay, signal))) return;
     }
   }
 
@@ -121,9 +128,8 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** Пауза між повторами; false — API зупиняється, повтор скасовано. */
-  private pause(ms: number): Promise<boolean> {
-    const signal = this.shutdown.signal;
+  /** Пауза між повторами; false — повтор скасовано. */
+  private pause(ms: number, signal: AbortSignal): Promise<boolean> {
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
         signal.removeEventListener('abort', onAbort);

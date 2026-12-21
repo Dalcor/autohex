@@ -25,6 +25,8 @@ import { ApiException } from '../common/api-exception';
 import { MailOutbox } from '../mail/mail-outbox';
 import { MailSender } from '../mail/mail-sender';
 import { MockMailSender } from '../mail/mock-mail-sender';
+import { NotificationsModule } from '../notifications/notifications.module';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RateLimitStore } from '../rate-limit/rate-limit';
 import { seed } from '../seed/seed';
@@ -41,6 +43,7 @@ export class TestSupportController {
     private readonly rateLimits: RateLimitStore,
     private readonly clock: Clock,
     private readonly mailSender: MailSender,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   /** Листи, «надіслані» mock-поштою, від найстаршого. */
@@ -104,6 +107,8 @@ export class TestSupportController {
       await this.prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
     }
     await seed(this.prisma);
+    // Повтори листів попереднього сценарію не мають «доїхати» в скриньку наступного.
+    this.notificationsService.cancelPending();
     this.outbox.clear();
     if (this.mailSender instanceof MockMailSender) this.mailSender.failNext(0);
     this.rateLimits.reset();
@@ -201,5 +206,5 @@ export class TestSupportController {
 /** Тестовий клієнт (роль CUSTOMER) без пароля. Вхід клієнтів з’явиться в M10. */
 export const TEST_CUSTOMER = { email: 'customer@autohex.local', name: 'Олена Тестова' } as const;
 
-@Module({ controllers: [TestSupportController] })
+@Module({ imports: [NotificationsModule], controllers: [TestSupportController] })
 export class TestSupportModule {}

@@ -13,7 +13,8 @@ import { MailSender } from '../mail/mail-sender';
 import { MockMailSender } from '../mail/mock-mail-sender';
 import { PrismaService } from '../prisma/prisma.service';
 import { RateLimitStore } from '../rate-limit/rate-limit';
-import { MAIL_RETRY_DELAYS } from './notifications.service';
+import { BookingEvents } from '../bookings/booking-events';
+import { MAIL_RETRY_DELAYS, NotificationsService } from './notifications.service';
 
 const NOW = '2027-01-13T09:10:00+02:00';
 const THU_10 = '2027-01-14T10:00:00+02:00';
@@ -158,6 +159,27 @@ describe('Сповіщення про нову заявку (API)', () => {
     await new Promise((r) => setTimeout(r, 100));
     expect(send).toHaveBeenCalledTimes(4);
     send.mockRestore();
+  });
+
+  it('cancelPending (POST /__test__/reset, зупинка API) скасовує заплановані повтори', async () => {
+    // Окремий сервіс з паузою 60 с: без скасування проміс висів би хвилину.
+    const failing = new MockMailSender(outbox);
+    const send = vi.spyOn(failing, 'send');
+    failing.failNext(10);
+    const service = new NotificationsService(app.get(BookingEvents), prisma, failing, [60_000]);
+    expect((await book()).status).toBe(201);
+    const booking = await prisma.booking.findFirstOrThrow({ select: { id: true } });
+    const run = service.onBookingCreated({
+      bookingId: booking.id,
+      number: 'AH-1',
+      branchId: '',
+      startsAt: new Date(THU_10),
+      customerEmail: null,
+    });
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    service.cancelPending();
+    await run;
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it('honeypot (бот) не викликає листів', async () => {
