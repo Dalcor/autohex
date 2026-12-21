@@ -1,9 +1,35 @@
-import { Module } from '@nestjs/common';
+import { DynamicModule, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ClockModule } from './clock/clock';
 import { HealthModule } from './health/health.module';
+import { MailOutboxModule } from './mail/mail-outbox';
 import { PrismaModule } from './prisma/prisma.module';
+import { RateLimitModule } from './rate-limit/rate-limit';
+import { TestSupportModule } from './test-support/test-support.controller';
 
-@Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule, HealthModule],
-})
-export class AppModule {}
+export type AppOptions = {
+  /** Службові маршрути /__test__/* і заголовок x-test-now. Лише NODE_ENV=test. */
+  testSupport: boolean;
+};
+
+/**
+ * Кореневий модуль. Модулі фіч (M1 services, M2 branches, …) додаються в `imports`.
+ * Спільне (Prisma, Clock, RateLimit, MailOutbox) — глобальні модулі, імпортувати їх у фічах не треба.
+ */
+@Module({})
+export class AppModule {
+  static forRoot(options: AppOptions): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [
+        ConfigModule.forRoot({ isGlobal: true }),
+        PrismaModule,
+        ClockModule,
+        RateLimitModule,
+        MailOutboxModule,
+        HealthModule,
+        ...(options.testSupport ? [TestSupportModule] : []),
+      ],
+    };
+  }
+}

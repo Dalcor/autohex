@@ -1,0 +1,55 @@
+import { TEST_NOW_HEADER } from '@autohex/contracts';
+import type { INestApplication } from '@nestjs/common';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import type { AppOptions } from './app.module';
+import { testNowStorage } from './clock/clock';
+import { ApiException } from './common/api-exception';
+import { ApiExceptionFilter } from './common/api-exception.filter';
+import { toApiError } from './common/to-api-error';
+
+/**
+ * Спільне налаштування застосунку для main.ts і для тестів (supertest),
+ * щоб тести перевіряли ту саму поведінку, що й production.
+ * Застосунок має бути створений з `{ bodyParser: false }`.
+ */
+export function configureApp(app: INestApplication, options: AppOptions): void {
+  const server = app.getHttpAdapter().getInstance() as express.Express;
+
+  // Кількість проксі перед API (Render, Vercel), щоб req.ip був IP клієнта для rate limit (D-035).
+  const hops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+  if (hops > 0) server.set('trust proxy', hops);
+
+  // Власний JSON-парсер: зламаний JSON → ApiError VALIDATION_ERROR, а не HTML-сторінка express.
+  const parseJson = express.json({ limit: '100kb' });
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    parseJson(req, res, (err?: unknown) => {
+      if (!err) return next();
+      const { status, body } = toApiError(err);
+      res.status(status).json(body);
+    });
+  });
+
+  if (options.testSupport) {
+    // x-test-now: «зараз» для цього запиту (docs/user-flows.md). Лише NODE_ENV=test.
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      const raw = req.header(TEST_NOW_HEADER);
+      if (!raw) return next();
+      const at = new Date(raw);
+      if (Number.isNaN(at.getTime())) {
+        const { status, body } = toApiError(
+          ApiException.validation({ [TEST_NOW_HEADER]: 'Очікується дата у форматі ISO 8601.' }),
+        );
+        res.status(status).json(body);
+        return;
+      }
+      testNowStorage.run(at, next);
+    });
+  }
+
+  app.useGlobalFilters(new ApiExceptionFilter());
+  app.enableCors({
+    origin: process.env.WEB_ORIGIN ?? `http://localhost:${process.env.WEB_PORT ?? 3000}`,
+    credentials: true,
+  });
+  app.enableShutdownHooks();
+}
