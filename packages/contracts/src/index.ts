@@ -7,3 +7,4 @@ z.config(z.locales.uk());
 export * from './common';
 export * from './test-support';
 export * from './branches';
+export * from './time';

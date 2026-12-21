@@ -214,7 +214,7 @@ export default async function HomePage() {
           </Link>
         </section>
       </main>
-      <SiteFooter />
+      <SiteFooter branchesErrorFallback="phone" />
     </HydrationBoundary>
   );
 }

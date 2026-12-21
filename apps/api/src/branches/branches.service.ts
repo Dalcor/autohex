@@ -1,6 +1,7 @@
 import { branchMessages, type Branch } from '@autohex/contracts';
 import { Injectable } from '@nestjs/common';
 import { Clock } from '../clock/clock';
+import type { Prisma } from '../generated/prisma/client';
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../prisma/prisma.service';
 import { branchStatus } from './branch-status';
@@ -18,19 +19,9 @@ const select = {
     select: { weekday: true, opensAt: true, closesAt: true },
     orderBy: { weekday: 'asc' },
   },
-} as const;
+} satisfies Prisma.BranchSelect;
 
-type BranchRow = {
-  id: string;
-  slug: string;
-  name: string;
-  city: string;
-  address: string;
-  phone: string;
-  lat: number;
-  lng: number;
-  hours: { weekday: number; opensAt: string | null; closesAt: string | null }[];
-};
+type BranchRow = Prisma.BranchGetPayload<{ select: typeof select }>;
 
 /** Філії для сайту й майстра запису (docs/spec.md, M2). Лише активні; email і місткість не віддаються. */
 @Injectable()

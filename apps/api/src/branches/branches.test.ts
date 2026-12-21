@@ -93,6 +93,17 @@ describe('GET /branches', () => {
     });
   });
 
+  it('GET /branches/:slug шукає лише серед активних: вимкнена філія → 404 (D-202)', async () => {
+    const { prisma, http } = await start();
+    prisma.branch.findFirst.mockResolvedValueOnce(null);
+    const res = await http.get('/branches/obolon');
+    expect(res.status).toBe(404);
+    expect(res.body.message).toBe('Такої філії немає');
+    expect(prisma.branch.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { slug: 'obolon', isActive: true } }),
+    );
+  });
+
   it('AC-M2-05 GET /branches/unknown → 404 NOT_FOUND «Такої філії немає»', async () => {
     const { http } = await start();
     const res = await http.get('/branches/unknown');

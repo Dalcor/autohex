@@ -1,7 +1,7 @@
 import type { BranchHours } from '@autohex/contracts';
 import { describe, expect, it } from 'vitest';
 import { branchSeeds } from '../seed/branches';
-import { branchStatus, kyivClock } from './branch-status';
+import { branchStatus } from './branch-status';
 
 /** Графік сиду у форматі відповіді API. */
 function hoursOf(slug: string): BranchHours[] {
@@ -72,10 +72,5 @@ describe('branchStatus — статус філії за часом Києва', 
       isOpenNow: false,
       todayLabel: 'Тимчасово зачинено',
     });
-  });
-
-  it('день і час беруться в Europe/Kyiv, а не в UTC (літній час UTC+3)', () => {
-    // 2027-07-04 23:30 UTC = понеділок 02:30 у Києві.
-    expect(kyivClock(new Date('2027-07-04T23:30:00Z'))).toEqual({ weekday: 1, minutes: 150 });
   });
 });

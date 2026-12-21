@@ -1,4 +1,10 @@
-import type { Branch, BranchHours, BranchList } from '@autohex/contracts';
+import {
+  kyivClock,
+  WEEKDAY_NAMES,
+  WEEKDAY_SHORT,
+  type BranchHours,
+  type BranchList,
+} from '@autohex/contracts';
 import { apiFetch } from './api';
 
 /** Один ключ кешу для всіх блоків з філіями: герой, секція головної, /branches, підвал. */
@@ -16,6 +22,12 @@ export const BRANCHES_LOAD_ERROR = 'Не вдалося завантажити �
 /** Порожній стан (docs/spec.md, M2 «Стани»). */
 export const BRANCHES_EMPTY = 'Філії скоро з’являться.';
 
+/** Помилка тихого рядка районів у герої (design-r1, п. 3): коротко, з текстовою кнопкою «Оновити». */
+export const HERO_BRANCHES_ERROR = 'Не вдалося завантажити адреси філій.';
+
+/** Помилка блоку телефонів у підвалі. */
+export const FOOTER_BRANCHES_ERROR = 'Не вдалося завантажити телефони філій. Спробуйте ще раз.';
+
 /** Район для коротких підписів: «AutoHex Оболонь» → «Оболонь» (D-204). */
 export function branchDistrict(name: string): string {
   return name.replace(/^AutoHex\s+/u, '');
@@ -30,18 +42,6 @@ export function formatPhone(e164: string): string {
 export function phoneHref(e164: string): string {
   return `tel:${e164}`;
 }
-
-const SHORT = ['', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд'] as const;
-export const WEEKDAY_NAMES = [
-  '',
-  'Понеділок',
-  'Вівторок',
-  'Середа',
-  'Четвер',
-  'П’ятниця',
-  'Субота',
-  'Неділя',
-] as const;
 
 function dayHours(h: BranchHours | undefined): string | null {
   return h?.opensAt && h.closesAt ? `${h.opensAt}–${h.closesAt}` : null;
@@ -64,7 +64,8 @@ export function formatWeekHours(hours: readonly BranchHours[]): string {
   });
   return groups
     .map((g) => {
-      const span = g.from === g.to ? SHORT[g.from] : `${SHORT[g.from]}–${SHORT[g.to]}`;
+      const span =
+        g.from === g.to ? WEEKDAY_SHORT[g.from] : `${WEEKDAY_SHORT[g.from]}–${WEEKDAY_SHORT[g.to]}`;
       return g.value ? `${span} ${g.value}` : `${span} — вихідний`;
     })
     .join(', ');
@@ -84,11 +85,13 @@ export function weekSchedule(
 
 /** День тижня в Києві (1 = пн … 7 = нд) — щоб виділити «сьогодні» в графіку. */
 export function kyivWeekday(now: Date): number {
-  const name = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Kyiv',
-    weekday: 'short',
-  }).format(now);
-  return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(name) + 1;
+  return kyivClock(now).weekday;
 }
 
-export type { Branch };
+/**
+ * Статус з API для показу: нерозривний пробіл між «о»/«до» і часом, щоб «о» не висіла в кінці рядка
+ * («Зачинено, відкриється завтра о / 08:00»).
+ */
+export function statusLabel(todayLabel: string): string {
+  return todayLabel.replace(/ (о|до) (\d{2}:\d{2})/gu, ' $1\u00a0$2');
+}

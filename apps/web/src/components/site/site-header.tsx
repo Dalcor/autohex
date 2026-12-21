@@ -5,6 +5,7 @@ import { Logo } from '@/components/ui/logo';
 import { contactPhone } from '@/lib/site';
 import { MobileMenu } from './mobile-menu';
 import { mainNav } from './nav';
+import { NavLink } from './nav-link';
 
 export function SiteHeader() {
   return (
@@ -16,13 +17,13 @@ export function SiteHeader() {
 
         <nav aria-label="Основна навігація" className="ml-8 hidden gap-2 lg:flex">
           {mainNav.map((item) => (
-            <Link
+            <NavLink
               key={item.href}
               href={item.href}
               className="flex min-h-12 items-center px-2 font-medium underline-offset-4 hover:underline"
             >
               {item.label}
-            </Link>
+            </NavLink>
           ))}
         </nav>
 

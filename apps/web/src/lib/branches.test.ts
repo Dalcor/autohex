@@ -6,6 +6,7 @@ import {
   formatWeekHours,
   kyivWeekday,
   phoneHref,
+  statusLabel,
   weekSchedule,
 } from './branches';
 
@@ -42,6 +43,13 @@ describe('формат філій', () => {
   it('район з назви філії', () => {
     expect(branchDistrict('AutoHex Оболонь')).toBe('Оболонь');
     expect(branchDistrict('Позняки')).toBe('Позняки');
+  });
+
+  it('статус: час не відривається від «о»/«до»', () => {
+    expect(statusLabel('Зачинено, відкриється завтра о 08:00')).toBe(
+      'Зачинено, відкриється завтра о\u00a008:00',
+    );
+    expect(statusLabel('Відкрито до 19:00')).toBe('Відкрито до\u00a019:00');
   });
 
   it('день тижня — у Києві', () => {

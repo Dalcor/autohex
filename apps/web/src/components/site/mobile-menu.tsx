@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
 import { contactPhone } from '@/lib/site';
 import { mainNav } from './nav';
+import { NavLink } from './nav-link';
 
 /** Мобільне меню на весь екран. Escape закриває і повертає фокус на кнопку (AC-M0-06). */
 export function MobileMenu() {
@@ -43,12 +44,12 @@ export function MobileMenu() {
           <nav className="mt-4 flex flex-col">
             {mainNav.map((item) => (
               <Dialog.Close asChild key={item.href}>
-                <Link
+                <NavLink
                   href={item.href}
                   className="flex min-h-14 items-center border-b border-line text-xl font-semibold"
                 >
                   {item.label}
-                </Link>
+                </NavLink>
               </Dialog.Close>
             ))}
           </nav>

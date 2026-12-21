@@ -9,7 +9,7 @@ import type { Page } from '@playwright/test';
 import { API_URL, TEST_NOW, expect, test } from '../fixtures';
 import { expectNoHorizontalScroll, findSmallTapTargets } from '../helpers/a11y';
 import { TECH_LEAK, TECH_WORDS, visibleText } from '../helpers/dom';
-import { saveScreenshot } from '../helpers/screens';
+import { saveScreenshot, screenshotPath } from '../helpers/screens';
 
 /**
  * M2: чотири стани блоків з філіями (/branches, герой і секція головної, підвал) і AC-M0-11.
@@ -96,6 +96,14 @@ test.describe('M2 стани /branches', () => {
     expect(await visibleText(alert)).not.toMatch(TECH_LEAK);
     expect(await visibleText(page.locator('body'))).not.toMatch(TECH_WORDS);
     expect((await alert.boundingBox())?.height).toBeLessThan(240);
+    // Підвал не дублює ту саму помилку — лише загальний телефон (D-208).
+    const footer = page.getByRole('contentinfo');
+    await expect(footer.getByRole('alert')).toHaveCount(0);
+    await expect(footer.getByRole('link', { name: /Записатися телефоном/ })).toHaveAttribute(
+      'href',
+      /^tel:\+380/,
+    );
+    await expect(page.getByRole('button', { name: 'Спробувати ще раз' })).toHaveCount(1);
     await page.evaluate(() => document.fonts.ready);
     await saveScreenshot(page, testInfo, 'M2', 'branches-error');
 
@@ -188,18 +196,95 @@ test.describe('M2 головна: герой і секція «Філії» з G
     await saveScreenshot(page, testInfo, 'M2', 'home-loading', { fullPage: false });
 
     release();
-    await expect(hero.getByRole('alert')).toContainText(ERROR_TEXT, { timeout: 15_000 });
+    // Герой: тихий рядок на місці рядка районів, без рамки, з текстовою кнопкою «Оновити».
+    await expect(hero).toHaveAttribute('role', 'alert', { timeout: 15_000 });
+    await expect(hero).toContainText('Не вдалося завантажити адреси філій.');
+    expect((await hero.boundingBox())?.height).toBeLessThanOrEqual(80);
     await expect(page.getByTestId('home-branches').getByRole('alert')).toContainText(ERROR_TEXT);
+    await expect(page.getByRole('contentinfo').getByRole('alert')).toHaveCount(0);
     expect(await visibleText(page.locator('body'))).not.toMatch(TECH_WORDS);
     await expectNoHorizontalScroll(page);
     await saveScreenshot(page, testInfo, 'M2', 'home-error', { fullPage: false });
 
     fail = false;
-    await hero.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    await hero.getByRole('button', { name: 'Оновити' }).click();
     await expect(hero).toContainText('3 філії в Києві:');
     // Той самий кеш: секція й підвал оновились разом з героєм.
     await expect(page.getByTestId('home-branches').getByTestId('branch-pozniaky')).toBeVisible();
     await expect(page.getByRole('contentinfo')).toContainText('044 334 12 92');
+  });
+
+  test('підвал на інших сторінках: помилка на всю ширину блоку, кнопка в межах; порожній — один стовпець', async ({
+    page,
+  }, testInfo) => {
+    await clientFetchOnly(page);
+    await page.route('**/api/branches', (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
+    );
+    await page.goto('/privacy');
+    await page.evaluate(() => document.fonts.ready);
+    const block = page.getByTestId('footer-branches-error');
+    const alert = block.getByRole('alert');
+    await expect(alert).toContainText('Не вдалося завантажити телефони філій.', {
+      timeout: 15_000,
+    });
+    const box = (await alert.boundingBox())!;
+    const btn = (await alert.getByRole('button', { name: 'Спробувати ще раз' }).boundingBox())!;
+    expect(btn.x).toBeGreaterThanOrEqual(box.x);
+    expect(btn.x + btn.width).toBeLessThanOrEqual(box.x + box.width + 0.5);
+    expect(box.width, 'на всю ширину блоку філій, а не в одну колонку').toBeGreaterThan(
+      testInfo.project.name === 'desktop' ? 600 : 300,
+    );
+    await expectNoHorizontalScroll(page);
+    await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
+    // Службовий індикатор next dev («1 Issue»), як у saveScreenshot.
+    await page.evaluate(() =>
+      document.querySelectorAll('nextjs-portal').forEach((el) => el.remove()),
+    );
+    await page.getByRole('contentinfo').screenshot({
+      path: screenshotPath(testInfo, 'M2', 'footer-error'),
+      animations: 'disabled',
+    });
+
+    await page.unroute('**/api/branches');
+    await page.route('**/api/branches', (route) => route.fulfill(json([])));
+    await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    const footer = page.getByRole('contentinfo');
+    await expect(footer).toContainText('Філії скоро з’являться.');
+    const text = (await footer.getByText('Філії скоро з’являться.').boundingBox())!;
+    const phone = (await footer.getByRole('link', { name: /Записатися телефоном/ }).boundingBox())!;
+    expect(phone.y, 'телефон під реченням').toBeGreaterThan(text.y);
+    expect(Math.abs(phone.x - text.x)).toBeLessThanOrEqual(2);
+    await page.evaluate(() =>
+      document.querySelectorAll('nextjs-portal').forEach((el) => el.remove()),
+    );
+    await footer.screenshot({
+      path: screenshotPath(testInfo, 'M2', 'footer-empty'),
+      animations: 'disabled',
+    });
+  });
+
+  test('шапка: «Філії» позначено як поточну сторінку', async ({ page }, testInfo) => {
+    await page.goto('/branches');
+    if (testInfo.project.name === 'desktop') {
+      const link = page
+        .getByRole('navigation', { name: 'Основна навігація' })
+        .getByRole('link', { name: 'Філії' });
+      await expect(link).toHaveAttribute('aria-current', 'page');
+    } else {
+      // Кнопка оживає після гідратації: повторюємо клік, поки меню не відкриється.
+      await expect(async () => {
+        await page.getByRole('button', { name: 'Відкрити меню' }).click();
+        await expect(page.getByRole('dialog')).toBeVisible({ timeout: 1_000 });
+      }).toPass();
+      await expect(page.getByRole('dialog').getByRole('link', { name: 'Філії' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      await expect(
+        page.getByRole('dialog').getByRole('link', { name: 'Послуги і ціни' }),
+      ).not.toHaveAttribute('aria-current', 'page');
+    }
   });
 
   test('головна і /branches без помилок у консолі (гідратація даних з сервера)', async ({

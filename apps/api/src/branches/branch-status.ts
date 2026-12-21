@@ -1,41 +1,4 @@
-import type { BranchHours } from '@autohex/contracts';
-
-/** Часовий пояс бізнесу (D-021). */
-export const BUSINESS_TZ = 'Europe/Kyiv';
-
-const kyivParts = new Intl.DateTimeFormat('en-GB', {
-  timeZone: BUSINESS_TZ,
-  weekday: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-const ISO_WEEKDAY: Record<string, number> = {
-  Mon: 1,
-  Tue: 2,
-  Wed: 3,
-  Thu: 4,
-  Fri: 5,
-  Sat: 6,
-  Sun: 7,
-};
-
-/** Короткі назви днів для «відкриється в пн о 08:00»; індекс = ISO weekday. */
-const WEEKDAY_SHORT = ['', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд'] as const;
-
-/** Локальний день тижня (1 = пн … 7 = нд) і хвилини від півночі в Києві. */
-export function kyivClock(now: Date): { weekday: number; minutes: number } {
-  const parts = Object.fromEntries(kyivParts.formatToParts(now).map((p) => [p.type, p.value]));
-  const weekday = ISO_WEEKDAY[parts.weekday ?? ''];
-  if (!weekday) throw new Error(`Невідомий день тижня: ${parts.weekday}`);
-  return { weekday, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
-}
-
-function toMinutes(hhmm: string): number {
-  const [h, m] = hhmm.split(':').map(Number);
-  return (h ?? 0) * 60 + (m ?? 0);
-}
+import { hhmmToMinutes, kyivClock, WEEKDAY_SHORT, type BranchHours } from '@autohex/contracts';
 
 /** «у вт», але «в пн», «в ср»: перед «в» милозвучніше «у». */
 function onWeekday(weekday: number): string {
@@ -60,10 +23,10 @@ export function branchStatus(hours: readonly BranchHours[], now: Date): BranchSt
 
   const today = workday(weekday);
   if (today) {
-    if (minutes >= toMinutes(today.opensAt) && minutes < toMinutes(today.closesAt)) {
+    if (minutes >= hhmmToMinutes(today.opensAt) && minutes < hhmmToMinutes(today.closesAt)) {
       return { isOpenNow: true, todayLabel: `Відкрито до ${today.closesAt}` };
     }
-    if (minutes < toMinutes(today.opensAt)) {
+    if (minutes < hhmmToMinutes(today.opensAt)) {
       return { isOpenNow: false, todayLabel: `Зачинено, відкриється о ${today.opensAt}` };
     }
   }

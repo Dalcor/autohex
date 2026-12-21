@@ -7,7 +7,14 @@ import { Button } from '@/components/ui/button';
 import { Disclosure } from '@/components/ui/disclosure';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatPhone, formatWeekHours, kyivWeekday, phoneHref, weekSchedule } from '@/lib/branches';
+import {
+  formatPhone,
+  formatWeekHours,
+  kyivWeekday,
+  phoneHref,
+  statusLabel,
+  weekSchedule,
+} from '@/lib/branches';
 import { cn } from '@/lib/cn';
 import { routeUrl } from '@/lib/site';
 
@@ -22,7 +29,7 @@ export function BranchStatus({ branch, className }: { branch: Branch; className?
           branch.isOpenNow ? 'bg-success' : 'bg-ink-muted',
         )}
       />
-      {branch.todayLabel}
+      {statusLabel(branch.todayLabel)}
     </p>
   );
 }
