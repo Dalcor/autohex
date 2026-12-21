@@ -5,7 +5,9 @@ import { BranchesModule } from './branches/branches.module';
 import { AuthModule } from './auth/auth.module';
 import { ClockModule } from './clock/clock';
 import { HealthModule } from './health/health.module';
+import { MailModule } from './mail/mail.module';
 import { MailOutboxModule } from './mail/mail-outbox';
+import { NotificationsModule } from './notifications/notifications.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RateLimitModule } from './rate-limit/rate-limit';
 import { ServicesModule } from './services/services.module';
@@ -18,7 +20,7 @@ export type AppOptions = {
 
 /**
  * Кореневий модуль. Модулі фіч (M1 services, M2 branches, …) додаються в `imports`.
- * Спільне (Prisma, Clock, RateLimit, MailOutbox) — глобальні модулі, імпортувати їх у фічах не треба.
+ * Спільне (Prisma, Clock, RateLimit, MailOutbox, MailSender) — глобальні модулі, імпортувати їх у фічах не треба.
  */
 @Module({})
 export class AppModule {
@@ -31,11 +33,13 @@ export class AppModule {
         ClockModule,
         RateLimitModule,
         MailOutboxModule,
+        MailModule,
         HealthModule,
         ServicesModule,
         BranchesModule,
         BookingsModule,
         AuthModule,
+        NotificationsModule,
         ...(options.testSupport ? [TestSupportModule] : []),
       ],
     };

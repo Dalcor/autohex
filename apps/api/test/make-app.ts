@@ -10,7 +10,12 @@ import { PrismaService } from '../src/prisma/prisma.service';
  * PrismaService можна підмінити (напр. `FakePrisma` з test/fake-prisma.ts), щоб тест не залежав від БД.
  */
 export async function makeApp(
-  options: AppOptions & { controllers?: Type[]; prisma?: object } = {
+  options: AppOptions & {
+    controllers?: Type[];
+    prisma?: object;
+    /** Підміна будь-якого провайдера за токеном (напр. паузи повторів пошти M6). */
+    overrides?: { token: unknown; value: unknown }[];
+  } = {
     testSupport: false,
   },
 ): Promise<INestApplication> {
@@ -19,6 +24,8 @@ export async function makeApp(
     controllers: options.controllers ?? [],
   });
   if (options.prisma) builder = builder.overrideProvider(PrismaService).useValue(options.prisma);
+  for (const o of options.overrides ?? [])
+    builder = builder.overrideProvider(o.token).useValue(o.value);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication({ bodyParser: false, logger: false });
   configureApp(app, { testSupport: options.testSupport });
