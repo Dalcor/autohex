@@ -19,6 +19,10 @@ export async function saveScreenshot(
   opts: { fullPage?: boolean } = {},
 ): Promise<string> {
   const file = screenshotPath(testInfo, module, name);
+  // Індикатор помилок next dev («1 Issue») — службовий, у production його немає.
+  await page.evaluate(() =>
+    document.querySelectorAll('nextjs-portal').forEach((el) => el.remove()),
+  );
   await page.screenshot({ path: file, fullPage: opts.fullPage ?? true, animations: 'disabled' });
   return file;
 }

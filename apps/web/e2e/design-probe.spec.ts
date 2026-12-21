@@ -20,7 +20,9 @@ test.describe('Дизайн-проба', () => {
     await expect(cta).toHaveAttribute('href', '/booking');
     // Ціна роботи і всі рядки табло вільного часу — у першому екрані.
     const main = page.getByRole('main');
+    // Ціни двох популярних робіт: колодки і олива.
     await expect(main.getByText(/700\u202f₴/).first()).toBeInViewport();
+    await expect(main.getByText(/від 450\u202f₴/).first()).toBeInViewport();
     const slots = main
       .getByRole('heading', { name: 'Найближчий вільний час' })
       .locator('xpath=following-sibling::ul[1]')
@@ -33,8 +35,8 @@ test.describe('Дизайн-проба', () => {
     await expectNoHorizontalScroll(page);
     expect(await findSmallTapTargets(page)).toEqual([]);
 
-    await saveScreenshot(page, testInfo, 'design-probe', 'home-first-screen', { fullPage: false });
-    await saveScreenshot(page, testInfo, 'design-probe', 'home-full');
+    await saveScreenshot(page, testInfo, 'M0', 'home-first-screen', { fullPage: false });
+    await saveScreenshot(page, testInfo, 'M0', 'home-full');
   });
 
   test('AC-M0-11: рядок філій у герої — кількість з даних, райони ведуть на карту', async ({
@@ -73,7 +75,7 @@ test.describe('Дизайн-проба', () => {
       .evaluate((el) => (el.style.visibility = 'hidden'));
     await form.scrollIntoViewIfNeeded();
     await page.locator('#book').screenshot({
-      path: screenshotPath(testInfo, 'design-probe', 'home-quick-booking'),
+      path: screenshotPath(testInfo, 'M0', 'home-quick-booking'),
       animations: 'disabled',
     });
   });
@@ -107,16 +109,15 @@ test.describe('Дизайн-проба', () => {
 
     await page.getByTestId('cyrillic-onest').scrollIntoViewIfNeeded();
     await page.locator('section', { has: page.getByTestId('cyrillic-onest') }).screenshot({
-      path: screenshotPath(testInfo, 'design-probe', 'cyrillic-check'),
+      path: screenshotPath(testInfo, 'M0', 'cyrillic-check'),
       animations: 'disabled',
     });
   });
 
-  test('вітрина компонентів', async ({ page }, testInfo) => {
+  test('вітрина компонентів', async ({ page }) => {
     await page.goto('/design-system');
     await page.evaluate(() => document.fonts.ready);
     await expectNoHorizontalScroll(page);
-    await saveScreenshot(page, testInfo, 'design-probe', 'components');
   });
 
   test('мобільне меню: відкривається, Escape закриває і повертає фокус', async ({
@@ -129,7 +130,7 @@ test.describe('Дизайн-проба', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('link', { name: 'Послуги і ціни' })).toBeVisible();
     expect(await findSmallTapTargets(page)).toEqual([]);
-    await saveScreenshot(page, testInfo, 'design-probe', 'mobile-menu', { fullPage: false });
+    await saveScreenshot(page, testInfo, 'M0', 'mobile-menu', { fullPage: false });
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();

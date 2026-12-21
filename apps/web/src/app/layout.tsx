@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Onest, Unbounded } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { QueryProvider } from '@/components/providers/query-provider';
 import './globals.css';
 
 // Обидва шрифти — з кирилицею (D-016). Unbounded — лише логотип і H1 героя.
@@ -23,7 +24,9 @@ export const viewport: Viewport = { themeColor: '#16181b' };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="uk" className={`${onest.variable} ${unbounded.variable}`}>
-      <body className="min-h-dvh antialiased">{children}</body>
+      <body className="flex min-h-dvh flex-col antialiased">
+        <QueryProvider>{children}</QueryProvider>
+      </body>
     </html>
   );
 }

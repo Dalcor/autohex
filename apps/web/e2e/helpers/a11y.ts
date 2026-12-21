@@ -19,9 +19,15 @@ export async function findSmallTapTargets(page: Page, min = 48): Promise<string[
         'a[href], button, input, select, textarea, [role="button"]',
       ),
     );
-    // Для radio/checkbox зона натискання — уся <label>, що їх обгортає або посилається на них.
+    // Для radio/checkbox (нативних і Radix [role=checkbox]) зона натискання — уся <label>,
+    // що їх обгортає або посилається на них.
     const target = (el: HTMLElement): HTMLElement => {
-      if (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')) {
+      const role = el.getAttribute('role');
+      const isToggle =
+        (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')) ||
+        role === 'checkbox' ||
+        role === 'radio';
+      if (isToggle) {
         const label =
           el.closest('label') ??
           (el.id ? document.querySelector<HTMLElement>(`label[for="${el.id}"]`) : null);

@@ -12,39 +12,89 @@ cp .env.example .env            # для docker compose
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
 npm run db:up                   # PostgreSQL 17 у Docker на :5432
-npm run db:migrate -w @autohex/api   # після появи моделей (M1+)
-npm run db:seed -w @autohex/api
+npm run db:migrate              # міграції в базу з DATABASE_URL (нова: npm run db:migrate -- --name <id>-<що>)
+npm run db:seed                 # демо-дані (філії, послуги, адміністратор — з’являються з M1, M2, M4)
 npm run dev                     # web :3000, api :4000
 ```
 
 Перевірки: `npm run check` (typecheck + lint + тести), `npm run build`, `npm run e2e`.
 Усі зовнішні сервіси за замовчуванням — **mock**: проєкт повністю працює без жодного ключа.
 
+API в dev-режимі запускається через `tsc --watch` + `node --watch dist/main.js` (`apps/api/scripts/dev.mjs`), а не `tsx`:
+esbuild не емітить метадані декораторів, і DI NestJS тихо підставляє `undefined` (D-033).
+
+### Порти й база через змінні оточення
+
+| Змінна              | За замовчуванням                                           | Хто читає                                                                                                                                       |
+| ------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WEB_PORT`          | `3000`                                                     | `next dev` / `next start`, Playwright; API — для CORS: `http://localhost:${WEB_PORT}` перемагає `WEB_ORIGIN`                                    |
+| `API_PORT` / `PORT` | `4000`                                                     | API: `API_PORT` з команди має пріоритет над `PORT`; `PORT` задає Render (D-041)                                                                 |
+| `API_URL`           | —                                                          | web (rewrite `/api/*`, `serverApiFetch`): `API_PORT` → `http://localhost:${API_PORT}`, інакше `API_URL`, інакше `http://localhost:4000` (D-041) |
+| `WEB_ORIGIN`        | —                                                          | API, CORS у production; локально `WEB_PORT` має пріоритет                                                                                       |
+| `DATABASE_URL`      | `postgresql://autohex:autohex@localhost:5432/autohex`      | API, `db:migrate`, `db:seed`                                                                                                                    |
+| `TEST_DATABASE_URL` | `postgresql://autohex:autohex@localhost:5432/autohex_test` | `db:reset:test`, e2e                                                                                                                            |
+| `TRUST_PROXY_HOPS`  | `0`                                                        | API: скільки проксі перед ним (IP клієнта для rate limit, D-035)                                                                                |
+
+`API_URL` для `next start` треба задати **під час `next build`**: rewrite фіксується в збірці.
+
+Порти локально задаються **лише в команді**, не в `apps/api/.env` і `apps/web/.env.local`: змінні з команди
+перемагають файли, `API_PORT` перемагає і `PORT`, і `API_URL`, а `WEB_PORT` — `WEB_ORIGIN` (D-041). `npm run dev` запускає API і web
+паралельно з префіксами `[api]`/`[web]`; якщо один з них падає (зайнятий порт, немає бази), зупиняється все з кодом помилки.
+
+### Паралельні модулі в окремих worktree (D-030)
+
+Кожен модуль — свій worktree, свої порти `31NN`/`41NN` і своя база `autohex_<id>` в одному Postgres з docker compose
+(перевірено 2026-12-21: з `PORT=4000` і `API_URL=http://localhost:4000` в оточенні API все одно слухає `API_PORT`, а web проксіює туди):
+
+```sh
+docker exec autohex-step1-postgres-1 createdb -U autohex autohex_m1   # dev-база модуля
+API_PORT=4101 WEB_PORT=3101 DATABASE_URL=postgresql://autohex:autohex@localhost:5432/autohex_m1 npm run dev
+WEB_PORT=3101 API_PORT=4101 TEST_DATABASE_URL=postgresql://autohex:autohex@localhost:5432/autohex_m1_test npm run e2e
+```
+
+### E2E
+
+`npm run e2e` сам піднімає обидва сервери (`apps/web/playwright.config.ts`, `webServer`):
+
+1. API: збірка contracts і api → `db:reset:test` (порожня схема → `prisma migrate deploy` → сід) → `NODE_ENV=test node dist/main.js`
+   на `API_PORT` з `DATABASE_URL=TEST_DATABASE_URL`. Лише в `NODE_ENV=test` працюють заголовок `x-test-now`,
+   `GET /__test__/mail` і `POST /__test__/reset`.
+2. Web: `next dev` (у CI — `next start`) на `WEB_PORT` з `API_PORT` — rewrite `/api/*` веде на цей API (`resolveApiUrl`).
+
+Якщо на цих портах уже щось слухає, Playwright його перевикористає (поза CI) — тоді API має бути запущений з `NODE_ENV=test`.
+`db:reset:test` відмовляється працювати з базою, чия назва не закінчується на `_test` (D-036).
+Фікстури (`apps/web/e2e/fixtures.ts`): `resetDb`, `freezeTime` (за замовчуванням ср 2027-01-13 09:10, Київ), `readMail`,
+`adminPage` (заготовка до M4). Тести йдуть в один потік, бо ділять тестову базу (D-037).
+
 ## Ключі зовнішніх сервісів
 
 Щоб увімкнути реальний сервіс — постав `*_PROVIDER=real` і заповни ключі. Без ключів при `real` API не стартує з явним повідомленням.
 
-| Змінна                                                            | Де                  | Для чого                          | Де отримати                                                                                                                                                                                                                                                                                          |
-| ----------------------------------------------------------------- | ------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                                    | api                 | PostgreSQL                        | Локально — docker compose. Прод: Render → New → PostgreSQL → _Internal Database URL_ (або Neon)                                                                                                                                                                                                      |
-| `SESSION_SECRET`                                                  | api                 | підпис службових токенів          | `openssl rand -base64 48`                                                                                                                                                                                                                                                                            |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`                                   | api (лише для сиду) | перший адміністратор              | придумати; після першого входу змінити                                                                                                                                                                                                                                                               |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | api                 | вхід через Google (M10)           | console.cloud.google.com → APIs & Services → OAuth consent screen (External, scopes `openid email profile`) → Credentials → Create OAuth client ID → _Web application_. Authorized redirect URI: `https://<домен-сайту>/api/auth/google/callback` і `http://localhost:3000/api/auth/google/callback` |
-| `RESEND_API_KEY`, `MAIL_FROM`                                     | api                 | листи (M6, M10)                   | resend.com → Domains → додати домен і DNS-записи (SPF, DKIM) → API Keys → _Sending access_                                                                                                                                                                                                           |
-| `TURBOSMS_TOKEN`, `TURBOSMS_SENDER`                               | api                 | SMS (M11)                         | turbosms.ua → кабінет → _Розробникам_ → API-токен; альфа-ім’я `AutoHex` реєструється окремо (кілька днів)                                                                                                                                                                                            |
-| `NEXT_PUBLIC_MAP_TILE_URL`                                        | web                 | тайли карти (M7)                  | Прод: maptiler.com → Account → API keys → URL `https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=…` (ключ публічний за природою — обмеж за доменом у кабінеті MapTiler)                                                                                                                   |
-| `API_URL`                                                         | web (server)        | куди Next.js проксіює `/api/*`    | URL сервісу на Render, напр. `https://autohex-api.onrender.com`                                                                                                                                                                                                                                      |
-| `NEXT_PUBLIC_SITE_URL`                                            | web                 | канонічні URL, посилання в листах | домен Vercel або власний                                                                                                                                                                                                                                                                             |
+| Змінна                                                            | Де                  | Для чого                                                                                                                                        | Де отримати                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                    | api                 | PostgreSQL                                                                                                                                      | Локально — docker compose. Прод: Render → New → PostgreSQL → _Internal Database URL_ (або Neon)                                                                                                                                                                                                      |
+| `SESSION_SECRET`                                                  | api                 | підпис службових токенів                                                                                                                        | `openssl rand -base64 48`                                                                                                                                                                                                                                                                            |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`                                   | api (лише для сиду) | перший адміністратор                                                                                                                            | придумати; після першого входу змінити                                                                                                                                                                                                                                                               |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | api                 | вхід через Google (M10)                                                                                                                         | console.cloud.google.com → APIs & Services → OAuth consent screen (External, scopes `openid email profile`) → Credentials → Create OAuth client ID → _Web application_. Authorized redirect URI: `https://<домен-сайту>/api/auth/google/callback` і `http://localhost:3000/api/auth/google/callback` |
+| `RESEND_API_KEY`, `MAIL_FROM`                                     | api                 | листи (M6, M10)                                                                                                                                 | resend.com → Domains → додати домен і DNS-записи (SPF, DKIM) → API Keys → _Sending access_                                                                                                                                                                                                           |
+| `TURBOSMS_TOKEN`, `TURBOSMS_SENDER`                               | api                 | SMS (M11)                                                                                                                                       | turbosms.ua → кабінет → _Розробникам_ → API-токен; альфа-ім’я `AutoHex` реєструється окремо (кілька днів)                                                                                                                                                                                            |
+| `NEXT_PUBLIC_MAP_TILE_URL`                                        | web                 | тайли карти (M7)                                                                                                                                | Прод: maptiler.com → Account → API keys → URL `https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=…` (ключ публічний за природою — обмеж за доменом у кабінеті MapTiler)                                                                                                                   |
+| `API_URL`                                                         | —                   | web (rewrite `/api/*`, `serverApiFetch`): `API_PORT` → `http://localhost:${API_PORT}`, інакше `API_URL`, інакше `http://localhost:4000` (D-041) |
+| `WEB_ORIGIN`                                                      | —                   | API, CORS у production; локально `WEB_PORT` має пріоритет                                                                                       |
+| `NEXT_PUBLIC_SITE_URL`                                            | web                 | канонічні URL, посилання в листах                                                                                                               | домен Vercel або власний                                                                                                                                                                                                                                                                             |
 
 ## Деплой (робить власник, агенти лише готують конфіги)
 
 **API → Render.** New → Web Service → репозиторій, Root Directory: порожньо (монорепо),
 Build: `npm ci && npm run build -w @autohex/contracts && npm run build -w @autohex/api && npm run db:deploy -w @autohex/api`,
-Start: `npm run start -w @autohex/api`, Health Check Path: `/health`, Node 24. Env — з таблиці вище (`*_PROVIDER`, `DATABASE_URL`, `SESSION_SECRET`, `WEB_ORIGIN`).
+Start: `npm run start -w @autohex/api`, Health Check Path: `/health`, Node 24. Env — з таблиці вище (`*_PROVIDER`, `DATABASE_URL`, `SESSION_SECRET`, `WEB_ORIGIN`, `TRUST_PROXY_HOPS=2`). `NODE_ENV=production` — тестових маршрутів `/__test__` тоді немає.
 Безкоштовний план Render «засинає» — перший запит після простою ~30–50 с (див. питання власнику).
 
+**Перед запуском сайту:** юрист перевіряє `/privacy` (`apps/web/src/app/privacy/page.tsx`), після цього власник прибирає
+примітку «Шаблон документа: потребує перевірки юристом» і оновлює дату редакції.
+
 **Web → Vercel.** Import Project → Root Directory `apps/web`, Framework Next.js, Install Command `cd ../.. && npm ci`,
-Build Command `cd ../.. && npm run build -w @autohex/contracts && npm run build -w @autohex/web`. Env: `API_URL`, `NEXT_PUBLIC_*`.
+Build Command `cd ../.. && npm run build -w @autohex/contracts && npm run build -w @autohex/web`. Env: `API_URL` (потрібен уже під час збірки — rewrite `/api/*`), `NEXT_PUBLIC_*`.
 
 **GitHub.** Захист гілки `master`: обов’язковий зелений CI, PR-рев’ю. Агенти не пушать у `master`.
 

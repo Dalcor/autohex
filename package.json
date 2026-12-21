@@ -10,7 +10,7 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run build -w @autohex/contracts && npm run dev --workspaces --if-present",
+    "dev": "npm run build -w @autohex/contracts && tsx scripts/dev.ts",
     "build": "npm run build -w @autohex/contracts && npm run build -w @autohex/api && npm run build -w @autohex/web",
     "typecheck": "npm run build -w @autohex/contracts && npm run typecheck --workspaces --if-present && tsc -p scripts/tsconfig.json",
     "lint": "npm run lint --workspaces --if-present",
@@ -21,6 +21,9 @@
     "check": "npm run typecheck && npm run lint && npm run test",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
+    "db:migrate": "npm run db:migrate -w @autohex/api --",
+    "db:seed": "npm run db:seed -w @autohex/api",
+    "db:reset:test": "npm run db:reset:test -w @autohex/api",
     "images:generate": "tsx scripts/generate-images.ts",
     "images:process": "tsx scripts/process-images.ts"
   },
