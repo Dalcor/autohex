@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertDialog } from 'radix-ui';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Button } from './button';
 import { InlineError } from './inline-error';
 
@@ -30,6 +30,8 @@ type ConfirmDialogProps = {
  * Підтвердження незворотної дії (Radix AlertDialog): затемнення `ink/60` і рамка, без тіні (docs/design.md, 2).
  * Фокус — на «Не скасовувати»: випадковий Enter нічого не ламає. На 360 px — панель унизу екрана,
  * кнопки на всю ширину; від 640 px — вікно по центру.
+ * Діалог керується `open` без `AlertDialog.Trigger`, тож Radix не знає, куди повернути фокус: компонент
+ * запам’ятовує елемент, з якого діалог відкрили, і після закриття (Escape, відмова) повертає фокус на нього (WCAG 2.4.3).
  */
 export function ConfirmDialog({
   open,
@@ -44,11 +46,29 @@ export function ConfirmDialog({
   confirmingText = 'Зберігаємо…',
   error,
 }: ConfirmDialogProps) {
+  /** Елемент, що мав фокус до відкриття (зазвичай кнопка, яка відкрила діалог). */
+  const returnFocus = useRef<HTMLElement | null>(null);
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => !confirming && onOpenChange(next)}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-40 bg-ink/60" />
-        <AlertDialog.Content className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col gap-4 overflow-y-auto rounded-t-lg border border-ink bg-surface p-4 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-lg sm:p-6">
+        <AlertDialog.Content
+          onOpenAutoFocus={() => {
+            // Викликається до того, як Radix перенесе фокус у діалог: activeElement — ще кнопка-відкривач.
+            const active = document.activeElement;
+            returnFocus.current =
+              active instanceof HTMLElement && active !== document.body ? active : null;
+          }}
+          onCloseAutoFocus={(e) => {
+            const target = returnFocus.current;
+            returnFocus.current = null;
+            if (target?.isConnected) {
+              e.preventDefault();
+              target.focus();
+            }
+          }}
+          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col gap-4 overflow-y-auto rounded-t-lg border border-ink bg-surface p-4 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-lg sm:p-6"
+        >
           <AlertDialog.Title className="text-lg leading-snug font-semibold lg:text-xl">
             {title}
           </AlertDialog.Title>
