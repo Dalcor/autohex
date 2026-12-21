@@ -2,13 +2,43 @@
 // На кроці 1 — лише генератор і datasource; моделі додають білдери модулів.
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
   moduleFormat = "cjs"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+// ── M2. Філії (docs/spec.md, M2) ────────────────────────────────────────────
+// Зв’язок `bookings Booking[]` додає M3 разом із моделлю Booking (D-203).
+
+model Branch {
+  id           String        @id @default(cuid())
+  slug         String        @unique // "obolon"
+  name         String // «AutoHex Оболонь»
+  city         String        @default("Київ")
+  address      String // «просп. Степана Бандери, 15» — без міста (D-201)
+  phone        String // +380441234567
+  email        String // куди йдуть сповіщення M6
+  lat          Float
+  lng          Float
+  slotCapacity Int           @default(2) // скільки авто приймають в один 30-хв слот
+  isActive     Boolean       @default(true)
+  sortOrder    Int           @default(0)
+  hours        BranchHours[]
+}
+
+model BranchHours {
+  id       String  @id @default(cuid())
+  branchId String
+  branch   Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  weekday  Int // 1 = пн … 7 = нд (ISO)
+  opensAt  String? // "08:00"; null — вихідний
+  closesAt String? // "19:00"
+
+  @@unique([branchId, weekday])
 }
 
 // ── M1. Послуги і ціни ──────────────────────────────────────────────────────────

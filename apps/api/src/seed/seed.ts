@@ -1,5 +1,6 @@
 import type { PrismaClient } from '../generated/prisma/client';
 import { seedServices } from './services';
+import { seedBranches } from './branches';
 
 /**
  * Демо-дані (docs/user-flows.md, «Тестові дані»): 3 філії, 20 послуг, адміністратор.
@@ -8,5 +9,6 @@ import { seedServices } from './services';
  * Кожен модуль додає сюди один рядок зі своєю функцією.
  */
 export async function seed(prisma: PrismaClient): Promise<void> {
+  await seedBranches(prisma);
   await seedServices(prisma);
 }

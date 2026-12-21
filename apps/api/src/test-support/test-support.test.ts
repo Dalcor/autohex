@@ -5,6 +5,9 @@ import { makeApp } from '../../test/make-app';
 import { MailOutbox } from '../mail/mail-outbox';
 import type { PrismaService } from '../prisma/prisma.service';
 
+// Сід пише в таблиці модулів; тут перевіряємо лише скидання, тому сід — заглушка.
+vi.mock('../seed/seed', () => ({ seed: vi.fn().mockResolvedValue(undefined) }));
+
 const mail = {
   to: 'admin@autohex.local',
   subject: 'Нова заявка AH-1042 · Оболонь · ср 13.01 12:30',

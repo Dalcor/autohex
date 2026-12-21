@@ -6,8 +6,17 @@ set -uo pipefail
 cd "${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}" || exit 0
 [ -d node_modules ] || { echo "quality-gate: node_modules немає — спершу npm install" >&2; exit 2; }
 
-state="$( { git rev-parse HEAD; git status --porcelain -- apps packages; git diff HEAD -- apps packages; } | shasum | cut -d' ' -f1)"
+# Ключ — дерево коду (apps, packages, scripts), а не HEAD: коміти лише в docs не скидають кеш.
+state="$( { git rev-parse HEAD:apps HEAD:packages HEAD:scripts HEAD:package.json; git status --porcelain -- apps packages; git diff HEAD -- apps packages; } | shasum | cut -d' ' -f1)"
 cache="$(git rev-parse --git-path autohex-quality-ok)"
+if [ -f "$cache" ] && [ "$(cat "$cache")" = "$state" ]; then
+  exit 0
+fi
+
+# Одночасні Stop/SubagentStop в одній теці ламали prisma generate (EEXIST): серіалізуємо.
+lock="$(git rev-parse --git-path autohex-quality.lock)"
+for _ in $(seq 1 600); do mkdir "$lock" 2>/dev/null && break; sleep 1; done
+trap 'rmdir "$lock" 2>/dev/null' EXIT
 if [ -f "$cache" ] && [ "$(cat "$cache")" = "$state" ]; then
   exit 0
 fi

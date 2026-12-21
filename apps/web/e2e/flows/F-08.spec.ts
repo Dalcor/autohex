@@ -4,10 +4,17 @@ import { expectNoHorizontalScroll, findSmallTapTargets } from '../helpers/a11y';
 
 /**
  * F-08. Мобільна навігація і доступність (M0).
- * /branches і /booking з’являться в M2–M3; кожен з цих модулів додає свою сторінку в PUBLIC_PAGES.
+ * /booking з’явиться в M3 — він додасть свою сторінку в PUBLIC_PAGES.
  * Сторінки з даними API перевіряються після завантаження (networkidle), а не на скелетоні.
  */
-const PUBLIC_PAGES = ['/', '/services', '/privacy', '/design-system', '/nema-takoi'] as const;
+const PUBLIC_PAGES = [
+  '/',
+  '/services',
+  '/branches',
+  '/privacy',
+  '/design-system',
+  '/nema-takoi',
+] as const;
 
 test.describe('F-08 Мобільна навігація і доступність', () => {
   test('F-08 AC-M0-06 меню: кнопка 48×48, пункти навігації, Escape закриває і повертає фокус', async ({

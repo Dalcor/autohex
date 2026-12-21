@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
 import { contactPhone } from '@/lib/site';
 import { MobileMenu } from './mobile-menu';
-import { HeaderNav } from './header-nav';
+import { mainNav } from './nav';
+import { NavLink } from './nav-link';
 
 export function SiteHeader() {
   return (
@@ -14,7 +15,17 @@ export function SiteHeader() {
           <Logo />
         </Link>
 
-        <HeaderNav />
+        <nav aria-label="Основна навігація" className="ml-8 hidden gap-2 lg:flex">
+          {mainNav.map((item) => (
+            <NavLink
+              key={item.href}
+              href={item.href}
+              className="flex min-h-12 items-center px-2 font-medium underline-offset-4 hover:underline"
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
 
         <div className="ml-auto flex items-center gap-2 lg:gap-6">
           <a

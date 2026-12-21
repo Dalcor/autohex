@@ -28,26 +28,26 @@
 
 ## Зауваження кола 1 — статус
 
-| № r1 | Було | Статус |
-| --- | --- | --- |
-| 1 [важливо] | спільна `autohex_services_test` | **закрито** — `apps/api/test/test-db.ts:13-42` (назва від теки), `:52-85` (advisory lock на окремому з'єднанні до кінця набору, `release` в `afterAll`); D-107, `docs/setup.md:21-31`. Відтворено вище |
-| 2 [дрібн.] | D-105, ціни лише в браузері | без змін, винесено власнику оркестратором — ок |
-| 3 | union замість типу контракту | **закрито** — `apps/web/src/lib/format.ts:25` `Pick<Service, …>` |
-| 4 | мертве `durationLabel` | **закрито** — `apps/web/src/lib/site.ts` |
-| 5 | порядок колонок на ≥1024 | **закрито** — «назва — ціна — тривалість — кнопка» (`services-catalog.tsx`, `CELL`), D-110 |
-| 6 | scroll-spy після відновлення прокрутки | **закрито** — `apps/web/src/components/ui/anchor-tabs.tsx:105-106` (`update()` після підписки) |
-| 7 | «оновлюються» без популярних | **закрито** — `pickPopular` з запасними 6 (D-108), тест у `services-catalog.test.tsx` |
-| 8 | стек при недоступній БД | **закрито** — див. вище |
+| № r1        | Було                                   | Статус                                                                                                                                                                                                 |
+| ----------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 [важливо] | спільна `autohex_services_test`        | **закрито** — `apps/api/test/test-db.ts:13-42` (назва від теки), `:52-85` (advisory lock на окремому з'єднанні до кінця набору, `release` в `afterAll`); D-107, `docs/setup.md:21-31`. Відтворено вище |
+| 2 [дрібн.]  | D-105, ціни лише в браузері            | без змін, винесено власнику оркестратором — ок                                                                                                                                                         |
+| 3           | union замість типу контракту           | **закрито** — `apps/web/src/lib/format.ts:25` `Pick<Service, …>`                                                                                                                                       |
+| 4           | мертве `durationLabel`                 | **закрито** — `apps/web/src/lib/site.ts`                                                                                                                                                               |
+| 5           | порядок колонок на ≥1024               | **закрито** — «назва — ціна — тривалість — кнопка» (`services-catalog.tsx`, `CELL`), D-110                                                                                                             |
+| 6           | scroll-spy після відновлення прокрутки | **закрито** — `apps/web/src/components/ui/anchor-tabs.tsx:105-106` (`update()` після підписки)                                                                                                         |
+| 7           | «оновлюються» без популярних           | **закрито** — `pickPopular` з запасними 6 (D-108), тест у `services-catalog.test.tsx`                                                                                                                  |
+| 8           | стек при недоступній БД                | **закрито** — див. вище                                                                                                                                                                                |
 
 ## AC (повторно)
 
-| AC | Статус | Тест |
-| --- | --- | --- |
-| AC-M1-01 | ✓ | `apps/api/src/services/services.test.ts:36`, `apps/web/src/lib/format.test.ts:23`, `services-catalog.test.tsx` (AC-M1-01), `apps/web/e2e/flows/F-01.spec.ts:55` |
-| AC-M1-02 | ✓ | `apps/api/src/services/services.test.ts:77` (+ сторінка = відповідь API, `F-01.spec.ts:55`) |
-| AC-M1-03 | ✓ | `F-01.spec.ts:92`, `services-catalog.test.tsx` (AC-M1-03) |
-| AC-M1-04 | ✓ у межах M1 | `F-01.spec.ts:21`, `services-catalog.test.tsx` (AC-M1-04); «послуга обрана в майстрі» — M3 (D-106) |
-| AC-M1-05 | ✓ | `F-01.spec.ts:114`, `services.test.ts:112`, `services-catalog.test.tsx` (AC-M1-05). Запасний набір D-108 вмикається лише без жодної `isPopular`, на сид не впливає |
+| AC       | Статус       | Тест                                                                                                                                                               |
+| -------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| AC-M1-01 | ✓            | `apps/api/src/services/services.test.ts:36`, `apps/web/src/lib/format.test.ts:23`, `services-catalog.test.tsx` (AC-M1-01), `apps/web/e2e/flows/F-01.spec.ts:55`    |
+| AC-M1-02 | ✓            | `apps/api/src/services/services.test.ts:77` (+ сторінка = відповідь API, `F-01.spec.ts:55`)                                                                        |
+| AC-M1-03 | ✓            | `F-01.spec.ts:92`, `services-catalog.test.tsx` (AC-M1-03)                                                                                                          |
+| AC-M1-04 | ✓ у межах M1 | `F-01.spec.ts:21`, `services-catalog.test.tsx` (AC-M1-04); «послуга обрана в майстрі» — M3 (D-106)                                                                 |
+| AC-M1-05 | ✓            | `F-01.spec.ts:114`, `services.test.ts:112`, `services-catalog.test.tsx` (AC-M1-05). Запасний набір D-108 вмикається лише без жодної `isPopular`, на сид не впливає |
 
 ## Нові дрібні зауваження
 
