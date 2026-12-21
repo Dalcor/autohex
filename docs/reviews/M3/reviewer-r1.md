@@ -20,40 +20,40 @@
 
 ## Критерії приймання M3
 
-| AC | Стан | Тест |
-| --- | --- | --- |
-| AC-M3-01 | ✓ | `apps/web/e2e/flows/F-02.spec.ts:28` (успіх «AH-1», у БД `NEW`); `apps/api/src/bookings/bookings.test.ts:82` |
-| AC-M3-02 | ✓ | `apps/web/e2e/flows/F-02.spec.ts:78` (тексти під полями, фокус на «Ім’я», запиту немає); `packages/contracts/src/bookings.test.ts:53`; `apps/api/src/bookings/bookings.test.ts:129` |
-| AC-M3-03 | ✓ | `apps/web/e2e/flows/F-02.spec.ts:101`; `packages/contracts/src/bookings.test.ts:22` |
-| AC-M3-04 | ✓ | `apps/api/src/bookings/slots.test.ts:62`; `apps/api/src/bookings/bookings.test.ts:152` (ще й CANCELLED/DONE не займають місця); `apps/web/e2e/flows/F-04.spec.ts:86` |
-| AC-M3-05 | ✓ | `apps/api/src/bookings/bookings.test.ts:166` (два одночасні → 201 + 409 з точним текстом і `fields.startsAt`, у БД 2), `:184` (п’ять одночасних → рівно 2) |
-| AC-M3-06 | ✓ | `apps/web/e2e/flows/F-04.spec.ts:29`; `apps/web/src/lib/slots.test.ts:49` |
-| AC-M3-07 | ✓ | `apps/api/src/bookings/slots.test.ts:46`; `apps/api/src/bookings/bookings.test.ts:194`; `apps/web/e2e/flows/F-02.spec.ts:64` |
-| AC-M3-08 | ✓ | `apps/web/e2e/flows/F-06.spec.ts:12`; `apps/api/src/bookings/slots.test.ts:57`; `apps/api/src/bookings/bookings.test.ts:201` |
-| AC-M3-09 | ✓ | `apps/web/e2e/flows/M3-states.spec.ts:49`; `apps/web/src/lib/booking/booking.test.ts:41` |
-| AC-M3-10 | ✓ | `apps/web/e2e/flows/F-02.spec.ts:48`; `apps/web/src/lib/booking/booking.test.ts:61` |
-| AC-M3-11 | ✓ | `apps/web/e2e/flows/F-05.spec.ts:13` (`setOffline`, текст `apiMessages.network` над кнопкою, дані на місці) |
-| AC-M3-12 | ✓ | `apps/web/e2e/flows/F-05.spec.ts:43` (dblclick → один запит), `:63` (втрачена відповідь → той самий ключ → одна заявка); `apps/api/src/bookings/bookings.test.ts:253` |
-| AC-M3-13 | ✓ | `apps/api/src/bookings/bookings.test.ts:266` |
-| AC-M3-14 | ✓ | `apps/api/src/bookings/bookings.test.ts:273` (різні формати номера — один ключ); `apps/web/e2e/flows/M3-states.spec.ts:189` |
-| AC-M3-15 | ✓ | `apps/web/e2e/flows/F-02.spec.ts:169`; `apps/api/src/bookings/bookings.test.ts:304` (без телефону й email) |
-| AC-M3-16 | ✓ | `apps/web/e2e/flows/F-02.spec.ts:179`; `apps/api/src/bookings/bookings.test.ts:334`; `apps/api/src/bookings/ics.test.ts:17` |
-| AC-M3-17 | ✓ | `apps/web/e2e/flows/F-02.spec.ts:28` (`expectPrimaryOnScreen` на кожному кроці, висота ≥ 48) |
+| AC       | Стан | Тест                                                                                                                                                                                |
+| -------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-M3-01 | ✓    | `apps/web/e2e/flows/F-02.spec.ts:28` (успіх «AH-1», у БД `NEW`); `apps/api/src/bookings/bookings.test.ts:82`                                                                        |
+| AC-M3-02 | ✓    | `apps/web/e2e/flows/F-02.spec.ts:78` (тексти під полями, фокус на «Ім’я», запиту немає); `packages/contracts/src/bookings.test.ts:53`; `apps/api/src/bookings/bookings.test.ts:129` |
+| AC-M3-03 | ✓    | `apps/web/e2e/flows/F-02.spec.ts:101`; `packages/contracts/src/bookings.test.ts:22`                                                                                                 |
+| AC-M3-04 | ✓    | `apps/api/src/bookings/slots.test.ts:62`; `apps/api/src/bookings/bookings.test.ts:152` (ще й CANCELLED/DONE не займають місця); `apps/web/e2e/flows/F-04.spec.ts:86`                |
+| AC-M3-05 | ✓    | `apps/api/src/bookings/bookings.test.ts:166` (два одночасні → 201 + 409 з точним текстом і `fields.startsAt`, у БД 2), `:184` (п’ять одночасних → рівно 2)                          |
+| AC-M3-06 | ✓    | `apps/web/e2e/flows/F-04.spec.ts:29`; `apps/web/src/lib/slots.test.ts:49`                                                                                                           |
+| AC-M3-07 | ✓    | `apps/api/src/bookings/slots.test.ts:46`; `apps/api/src/bookings/bookings.test.ts:194`; `apps/web/e2e/flows/F-02.spec.ts:64`                                                        |
+| AC-M3-08 | ✓    | `apps/web/e2e/flows/F-06.spec.ts:12`; `apps/api/src/bookings/slots.test.ts:57`; `apps/api/src/bookings/bookings.test.ts:201`                                                        |
+| AC-M3-09 | ✓    | `apps/web/e2e/flows/M3-states.spec.ts:49`; `apps/web/src/lib/booking/booking.test.ts:41`                                                                                            |
+| AC-M3-10 | ✓    | `apps/web/e2e/flows/F-02.spec.ts:48`; `apps/web/src/lib/booking/booking.test.ts:61`                                                                                                 |
+| AC-M3-11 | ✓    | `apps/web/e2e/flows/F-05.spec.ts:13` (`setOffline`, текст `apiMessages.network` над кнопкою, дані на місці)                                                                         |
+| AC-M3-12 | ✓    | `apps/web/e2e/flows/F-05.spec.ts:43` (dblclick → один запит), `:63` (втрачена відповідь → той самий ключ → одна заявка); `apps/api/src/bookings/bookings.test.ts:253`               |
+| AC-M3-13 | ✓    | `apps/api/src/bookings/bookings.test.ts:266`                                                                                                                                        |
+| AC-M3-14 | ✓    | `apps/api/src/bookings/bookings.test.ts:273` (різні формати номера — один ключ); `apps/web/e2e/flows/M3-states.spec.ts:189`                                                         |
+| AC-M3-15 | ✓    | `apps/web/e2e/flows/F-02.spec.ts:169`; `apps/api/src/bookings/bookings.test.ts:304` (без телефону й email)                                                                          |
+| AC-M3-16 | ✓    | `apps/web/e2e/flows/F-02.spec.ts:179`; `apps/api/src/bookings/bookings.test.ts:334`; `apps/api/src/bookings/ics.test.ts:17`                                                         |
+| AC-M3-17 | ✓    | `apps/web/e2e/flows/F-02.spec.ts:28` (`expectPrimaryOnScreen` на кожному кроці, висота ≥ 48)                                                                                        |
 
 ## Пункти D-043
 
-| Пункт | Стан | Де / тест |
-| --- | --- | --- |
-| Найближчий слот у герої з `GET /branches/:slug/slots` (AC-M0-09) | ✓ | `apps/web/src/components/home/hero-slots.tsx`; `apps/web/e2e/flows/F-09.spec.ts:51`, стани — `M3-states.spec.ts:269` |
-| «немає вільного часу, подзвоніть» з `tel:` | ✓ | `apps/web/e2e/flows/F-09.spec.ts:86` |
-| Швидкий запис → «Дата і час» з філією й послугами (AC-M0-08) | ✓ | `apps/web/e2e/flows/F-09.spec.ts:13`; `apps/web/src/lib/booking/booking.test.ts:10`, `:67` |
-| Симптом → огляд + коментар (AC-M0-10) | ✓ | `apps/web/e2e/flows/F-09.spec.ts:117`, `:142`; `booking.test.ts:21` |
-| Послуга з прайсу → майстер з обраною послугою (AC-M1-04) | ✓ | `apps/web/e2e/flows/M1-e2e.spec.ts:248`; `F-01.spec.ts` |
-| «Записатися сюди» → «Послуги» з філією (AC-M2-04) | ✓ | `apps/web/e2e/flows/F-03.spec.ts:113` |
-| Кнопки /branches і «Філії» з часом | ✓ | `apps/web/src/lib/use-nearest-slots.ts`, `lib/slots.ts:60`; `F-03.spec.ts:28`, `M2-e2e.spec.ts:164`, `lib/slots.test.ts:36` |
-| «Зачинено» узгоджено з днем слота (D-309) | ✓ | `apps/web/e2e/flows/M3-states.spec.ts:308` |
-| Швидкий запис і /privacy з API (D-313) | ✓ | `apps/web/src/components/home/quick-booking.tsx`, `apps/web/src/app/privacy/page.tsx`; `M3-states.spec.ts:337`, `:369`; із `site.ts` прибрано `branches`, `nearestSlots`, `DEMO_NOW` |
-| Одна помилка філій на головній (D-208/D-310) | ✓ | `home-branches.tsx` (тихий рядок з телефоном), `hero-slots.tsx:53` (ховається), `quick-booking.tsx:89`; `M2-branches.spec.ts:173` |
+| Пункт                                                            | Стан | Де / тест                                                                                                                                                                            |
+| ---------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Найближчий слот у герої з `GET /branches/:slug/slots` (AC-M0-09) | ✓    | `apps/web/src/components/home/hero-slots.tsx`; `apps/web/e2e/flows/F-09.spec.ts:51`, стани — `M3-states.spec.ts:269`                                                                 |
+| «немає вільного часу, подзвоніть» з `tel:`                       | ✓    | `apps/web/e2e/flows/F-09.spec.ts:86`                                                                                                                                                 |
+| Швидкий запис → «Дата і час» з філією й послугами (AC-M0-08)     | ✓    | `apps/web/e2e/flows/F-09.spec.ts:13`; `apps/web/src/lib/booking/booking.test.ts:10`, `:67`                                                                                           |
+| Симптом → огляд + коментар (AC-M0-10)                            | ✓    | `apps/web/e2e/flows/F-09.spec.ts:117`, `:142`; `booking.test.ts:21`                                                                                                                  |
+| Послуга з прайсу → майстер з обраною послугою (AC-M1-04)         | ✓    | `apps/web/e2e/flows/M1-e2e.spec.ts:248`; `F-01.spec.ts`                                                                                                                              |
+| «Записатися сюди» → «Послуги» з філією (AC-M2-04)                | ✓    | `apps/web/e2e/flows/F-03.spec.ts:113`                                                                                                                                                |
+| Кнопки /branches і «Філії» з часом                               | ✓    | `apps/web/src/lib/use-nearest-slots.ts`, `lib/slots.ts:60`; `F-03.spec.ts:28`, `M2-e2e.spec.ts:164`, `lib/slots.test.ts:36`                                                          |
+| «Зачинено» узгоджено з днем слота (D-309)                        | ✓    | `apps/web/e2e/flows/M3-states.spec.ts:308`                                                                                                                                           |
+| Швидкий запис і /privacy з API (D-313)                           | ✓    | `apps/web/src/components/home/quick-booking.tsx`, `apps/web/src/app/privacy/page.tsx`; `M3-states.spec.ts:337`, `:369`; із `site.ts` прибрано `branches`, `nearestSlots`, `DEMO_NOW` |
+| Одна помилка філій на головній (D-208/D-310)                     | ✓    | `home-branches.tsx` (тихий рядок з телефоном), `hero-slots.tsx:53` (ховається), `quick-booking.tsx:89`; `M2-branches.spec.ts:173`                                                    |
 
 D-044 (кнопка першого екрана → `/booking`, секція — `/#book`) — дотримано, `F-09.spec.ts:13`.
 
