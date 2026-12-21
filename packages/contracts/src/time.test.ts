@@ -44,3 +44,11 @@ describe('дати Києва для слотів', () => {
     expect(t.formatDateKey('2027-01-15')).toBe('пт, 15 січня');
   });
 });
+
+describe('kyivIso', () => {
+  it('слот у київському поясі, що читається в URL', async () => {
+    const t = await import('./time');
+    expect(t.kyivIso(new Date('2027-01-14T08:00:00Z'))).toBe('2027-01-14T10:00:00+02:00');
+    expect(t.kyivIso(new Date('2027-07-14T07:30:00Z'))).toBe('2027-07-14T10:30:00+03:00');
+  });
+});

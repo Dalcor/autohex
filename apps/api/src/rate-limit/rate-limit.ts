@@ -38,11 +38,20 @@ export function phoneKey(raw: string): string {
   return digits;
 }
 
-/** Телефон з тіла запиту як ключ ліміту; порожньо — правило не застосовується. */
+/**
+ * Телефон з тіла запиту як ключ ліміту; порожньо — правило не застосовується.
+ * Шлях до поля — через аргументи: `byBodyPhone()` → `body.phone`, `byBodyPhone('customer', 'phone')` → `body.customer.phone`.
+ */
 export const byBodyPhone =
-  (field = 'phone') =>
+  (...path: string[]) =>
   (req: Request): string | null => {
-    const raw: unknown = (req.body as Record<string, unknown> | undefined)?.[field];
+    let raw: unknown = req.body;
+    for (const field of path.length ? path : ['phone']) {
+      raw =
+        typeof raw === 'object' && raw !== null
+          ? (raw as Record<string, unknown>)[field]
+          : undefined;
+    }
     if (typeof raw !== 'string') return null;
     const key = phoneKey(raw);
     return key || null;

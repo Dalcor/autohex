@@ -178,3 +178,16 @@ export function formatDateKey(key: string): string {
 export function formatKyivDateTime(at: Date): string {
   return `${formatDateKey(kyivDateKey(at))}, ${formatKyivTime(at)}`;
 }
+
+/** ISO 8601 з київським зсувом: «2027-01-14T10:00:00+02:00» — так слот читається і в URL (?slot=). */
+export function kyivIso(at: Date): string {
+  const p = kyivPartsOf(at);
+  const wall = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
+  const offsetMin = Math.round((wall - Math.floor(at.getTime() / 60_000) * 60_000) / 60_000);
+  const sign = offsetMin >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMin);
+  return (
+    `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}:00` +
+    `${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
+  );
+}

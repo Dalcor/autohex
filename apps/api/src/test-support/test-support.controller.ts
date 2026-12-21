@@ -1,5 +1,8 @@
-import type { TestMailList } from '@autohex/contracts';
-import { Controller, Get, HttpCode, Module, Post } from '@nestjs/common';
+import { testBookingsSchema, type TestMailList } from '@autohex/contracts';
+import { Body, Controller, Get, HttpCode, Module, Post } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
+import type { z } from 'zod';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { ApiException } from '../common/api-exception';
 import { MailOutbox } from '../mail/mail-outbox';
 import { PrismaService } from '../prisma/prisma.service';
@@ -47,6 +50,36 @@ export class TestSupportController {
     await seed(this.prisma);
     this.outbox.clear();
     this.rateLimits.reset();
+  }
+
+  /**
+   * Заявки напряму в БД, без лімітів і перевірок місткості — підготовка сценаріїв «слот зайнятий»,
+   * «день повний» (F-04, F-06, F-12). Повертає кількість створених заявок.
+   */
+  @Post('bookings')
+  @HttpCode(201)
+  async bookings(
+    @Body(new ZodValidationPipe(testBookingsSchema)) body: z.output<typeof testBookingsSchema>,
+  ): Promise<{ created: number }> {
+    const branch = await this.prisma.branch.findUniqueOrThrow({ where: { slug: body.branchSlug } });
+    const data = body.startsAt.flatMap((iso, i) =>
+      Array.from({ length: body.count }, (_, j) => ({
+        publicToken: randomBytes(24).toString('base64url'),
+        branchId: branch.id,
+        startsAt: new Date(iso),
+        status: body.status,
+        customerName: 'Тестовий клієнт',
+        // Різні номери, щоб не спрацювала перевірка дубля.
+        customerPhone: `+38050${String(i * 10 + j).padStart(7, '0')}`,
+        carMake: 'Skoda',
+        carModel: 'Octavia',
+        estimatedUah: 0,
+        estimatedMin: 30,
+        consentAt: new Date(),
+      })),
+    );
+    const { count } = await this.prisma.booking.createMany({ data });
+    return { created: count };
   }
 }
 
