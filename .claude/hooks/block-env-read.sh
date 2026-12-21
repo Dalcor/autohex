@@ -8,6 +8,8 @@ payload="$(printf '%s' "$input" | jq -r '[.tool_input.file_path?, .tool_input.pa
 
 # Тіла heredoc (<<'EOF' … EOF) — це запис тексту у файл, а не читання: їх не аналізуємо.
 payload="$(printf '%s' "$payload" | perl -0pe 's/<<-?\s*(["\x27]?)(\w+)\1[^\n]*\n.*?\n\2(?=\n|$)/<<HEREDOC/gs')"
+# Повідомлення коміту (git commit -m "…") — теж текст, а не читання файлу.
+payload="$(printf '%s' "$payload" | perl -0pe 's/(git\s+commit\b[^"\x27]*?-[a-zA-Z]*m\s+)"(?:[^"\\]|\\.)*"/$1"MSG"/gs; s/(git\s+commit\b[^"\x27]*?-[a-zA-Z]*m\s+)\x27[^\x27]*\x27/$1"MSG"/gs')"
 
 # Прибираємо дозволені шаблони, потім шукаємо .env як окреме ім'я файлу.
 cleaned="$(printf '%s' "$payload" | sed -E 's/\.env\.example//g')"
