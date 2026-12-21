@@ -1,24 +1,17 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, MapPin, Phone } from 'lucide-react';
+import { HydrationBoundary } from '@tanstack/react-query';
+import { ArrowRight, Phone } from 'lucide-react';
+import { HeroBranches } from '@/components/home/hero-branches';
+import { HomeBranches } from '@/components/home/home-branches';
 import { QuickBooking } from '@/components/home/quick-booking';
 import { SiteFooter } from '@/components/site/site-footer';
 import { SiteHeader } from '@/components/site/site-header';
 import { Button } from '@/components/ui/button';
 import { LinkCard } from '@/components/ui/link-card';
-import { cn } from '@/lib/cn';
 import { formatUAH } from '@/lib/format';
-import {
-  bookingUrl,
-  branches,
-  contactPhone,
-  mapPointUrl,
-  nearestSlots,
-  pluralUk,
-  popularServices,
-  routeUrl,
-  symptoms,
-} from '@/lib/site';
+import { prefetchBranches } from '@/lib/prefetch';
+import { bookingUrl, contactPhone, nearestSlots, popularServices, symptoms } from '@/lib/site';
 
 function serviceBySlug(slug: string) {
   const s = popularServices.find((x) => x.slug === slug);
@@ -28,44 +21,17 @@ function serviceBySlug(slug: string) {
 
 const heroPrices = { brakes: serviceBySlug('brake-pads-front'), oil: serviceBySlug('oil-change') };
 
-const slotFor = (branchSlug: string) => nearestSlots.find((s) => s.branchSlug === branchSlug);
-
-/** «12:30» для сьогодні, «завтра 08:00» для інших днів. */
-function slotButtonLabel(s: { label: string }): string {
-  const [day, time] = s.label.split(', ');
-  return day === 'сьогодні' ? (time ?? s.label) : `${day} ${time ?? ''}`.trim();
-}
-
-export default function HomePage() {
+export default async function HomePage() {
+  const branchesState = await prefetchBranches();
   return (
-    <>
+    <HydrationBoundary state={branchesState}>
       <SiteHeader />
       <main>
         {/* Герой: кнопка запису в першому екрані на 360 px + найближчий вільний час по філіях. */}
         <section className="on-dark bg-ink text-paper">
           <div className="mx-auto grid max-w-page gap-8 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-12 lg:gap-6 lg:px-12 lg:py-24 xl:px-0">
             <div className="flex flex-col gap-4 lg:col-span-7 lg:gap-6">
-              <p className="flex flex-wrap items-center gap-x-2 text-base text-paper/85">
-                <span className="inline-flex basis-full items-center gap-2 sm:basis-auto">
-                  <MapPin aria-hidden className="size-4 shrink-0" />
-                  {branches.length} {pluralUk(branches.length, ['філія', 'філії', 'філій'])} в
-                  Києві:
-                </span>
-                {branches.map((b, i) => (
-                  <span key={b.slug} className="inline-flex items-center gap-2">
-                    {i > 0 && <span aria-hidden>·</span>}
-                    <a
-                      href={mapPointUrl(b.lat, b.lng)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`${b.name}: ${b.address} на карті`}
-                      className="inline-flex min-h-12 items-center font-semibold text-paper underline decoration-paper/40 underline-offset-4 hover:decoration-paper"
-                    >
-                      {b.name}
-                    </a>
-                  </span>
-                ))}
-              </p>
+              <HeroBranches />
               <h1 className="font-display text-display font-semibold lg:text-display-lg">
                 Ремонт авто з&nbsp;ціною до&nbsp;приїзду
               </h1>
@@ -239,56 +205,7 @@ export default function HomePage() {
               Філії на карті
             </Link>
           </div>
-          <ul className="mt-6 border-t border-ink">
-            {branches.map((b) => (
-              <li
-                key={b.slug}
-                className="grid gap-2 border-b border-line py-6 lg:grid-cols-12 lg:items-center lg:gap-6"
-              >
-                <div className="lg:col-span-3">
-                  <h3 className="text-xl font-bold">{b.name}</h3>
-                  <p className="mt-2 flex items-center gap-2 text-sm font-medium">
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'size-2 rounded-full',
-                        b.isOpenNow ? 'bg-success' : 'bg-ink-muted',
-                      )}
-                    />
-                    {b.todayLabel}
-                  </p>
-                </div>
-                <p className="flex items-start gap-2 lg:col-span-4">
-                  <MapPin aria-hidden className="mt-0.5 size-5 shrink-0 text-ink-muted" />
-                  <span>
-                    {b.address}
-                    <span className="block text-sm text-ink-muted">{b.hours}</span>
-                  </span>
-                </p>
-                <a
-                  href={b.phone.href}
-                  className="flex min-h-12 items-center gap-2 font-semibold lg:col-span-2"
-                >
-                  <Phone aria-hidden className="size-5 text-ink-muted" />
-                  {b.phone.display}
-                </a>
-                <div className="flex gap-2 lg:col-span-3 lg:justify-end">
-                  <Button asChild variant="dark" className="flex-1 lg:flex-none">
-                    <Link href={bookingUrl({ branch: b.slug, slot: slotFor(b.slug)?.startsAt })}>
-                      {slotFor(b.slug)
-                        ? `Записатися на ${slotButtonLabel(slotFor(b.slug)!)}`
-                        : 'Записатися сюди'}
-                    </Link>
-                  </Button>
-                  <Button asChild variant="secondary" className="flex-1 lg:flex-none">
-                    <a href={routeUrl(b.lat, b.lng)} target="_blank" rel="noopener noreferrer">
-                      Маршрут
-                    </a>
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <HomeBranches />
           <Link
             href="/branches"
             className="mt-4 flex min-h-12 items-center font-semibold underline underline-offset-4 lg:hidden"
@@ -297,7 +214,7 @@ export default function HomePage() {
           </Link>
         </section>
       </main>
-      <SiteFooter />
-    </>
+      <SiteFooter branchesErrorFallback="phone" />
+    </HydrationBoundary>
   );
 }

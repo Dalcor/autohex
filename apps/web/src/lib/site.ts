@@ -5,8 +5,8 @@
 export const DEMO_NOW = '2027-01-13T10:00:00+02:00';
 
 /**
- * Контент дизайн-проби. Після M1/M2 ці дані приходять з API (GET /services, GET /branches);
- * значення дзеркалять сид із docs/spec.md. Адреси й телефони — демо (D-014).
+ * Контент дизайн-проби. Філії на головній, у підвалі й на /branches уже з API (M2); послуги прийдуть з M1.
+ * Значення дзеркалять сид із docs/spec.md. Адреси й телефони — демо (D-014).
  */
 export const contactPhone = { display: '044 334 12 90', href: 'tel:+380443341290' };
 
@@ -31,52 +31,16 @@ export const popularServices: PopularService[] = [
   { slug: 'tire-fitting-r17-r19', name: 'Шиномонтаж комплекту R17–R19', short: 'Шиномонтаж R17–R19', priceUah: 1200, durationMin: 60, durationLabel: '1 год' },
 ];
 
-export type BranchPreview = {
-  slug: string;
-  name: string;
-  address: string;
-  hours: string;
-  todayLabel: string;
-  isOpenNow: boolean;
-  phone: { display: string; href: string };
-  lat: number;
-  lng: number;
-};
+/**
+ * Назви й адреси філій для текстів, що не залежать від часу: швидкий запис (до M3) і /privacy.
+ * Статус, графік, телефони й координати — лише з API (GET /branches, M2); ці значення дзеркалять сид.
+ */
+export type BranchPreview = { slug: string; name: string; address: string };
 
 export const branches: BranchPreview[] = [
-  {
-    slug: 'obolon',
-    name: 'Оболонь',
-    address: 'просп. Степана Бандери, 15',
-    hours: 'пн–сб 08:00–19:00, нд — вихідний',
-    todayLabel: 'Відкрито до 19:00',
-    isOpenNow: true,
-    phone: { display: '044 334 12 90', href: 'tel:+380443341290' },
-    lat: 50.4889,
-    lng: 30.4987,
-  },
-  {
-    slug: 'pozniaky',
-    name: 'Позняки',
-    address: 'вул. Здолбунівська, 7',
-    hours: 'щодня 09:00–20:00',
-    todayLabel: 'Відкрито до 20:00',
-    isOpenNow: true,
-    phone: { display: '044 334 12 91', href: 'tel:+380443341291' },
-    lat: 50.3986,
-    lng: 30.6371,
-  },
-  {
-    slug: 'teremky',
-    name: 'Теремки',
-    address: 'просп. Академіка Глушкова, 40',
-    hours: 'пн–пт 08:00–18:00, сб 09:00–15:00',
-    todayLabel: 'Відкрито до 18:00',
-    isOpenNow: true,
-    phone: { display: '044 334 12 92', href: 'tel:+380443341292' },
-    lat: 50.3757,
-    lng: 30.4612,
-  },
+  { slug: 'obolon', name: 'Оболонь', address: 'просп. Степана Бандери, 15' },
+  { slug: 'pozniaky', name: 'Позняки', address: 'вул. Здолбунівська, 7' },
+  { slug: 'teremky', name: 'Теремки', address: 'просп. Академіка Глушкова, 40' },
 ];
 
 export function routeUrl(lat: number, lng: number): string {

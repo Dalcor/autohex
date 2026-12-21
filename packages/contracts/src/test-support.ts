@@ -18,3 +18,9 @@ export type TestMailList = z.infer<typeof testMailListSchema>;
 
 /** Назва заголовка, яким e2e фіксує «зараз» для API (лише NODE_ENV=test). */
 export const TEST_NOW_HEADER = 'x-test-now';
+
+/**
+ * Заголовок e2e (лише E2E_FORWARD_TEST_NOW=1 у web): сервер Next не завантажує дані наперед, і блок
+ * бере їх у браузері — тоді тест може перехопити `/api/*` і перевірити скелетон, порожній стан і помилку (D-200).
+ */
+export const TEST_CLIENT_FETCH_HEADER = 'x-test-client-fetch';
