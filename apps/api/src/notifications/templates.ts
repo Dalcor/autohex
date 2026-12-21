@@ -92,16 +92,34 @@ export function escapeHtml(s: string): string {
 
 // ── HTML: таблична верстка без зображень і зовнішніх ресурсів (D-654, D-659) ─────
 
+/**
+ * Перенос неподільних рядків (довгий email, адреса) у комірці значення, щоб лист на 360 px не розсувався вбік:
+ * `overflow-wrap:anywhere` — сучасні клієнти, `word-break:break-word` — WebKit/Gmail, `word-wrap` — старий Outlook (D-661).
+ */
+const WRAP = 'overflow-wrap:anywhere;word-wrap:break-word;word-break:break-word';
+
+/**
+ * Сума в HTML: вузький нерозривний пробіл U+202F перед «₴» (formatUAH, D-653) жирні Helvetica/Arial поштових
+ * клієнтів малюють нульової ширини, а `&thinsp;` — ледь помітним. Тому в HTML — нерозривний пробіл зменшеного
+ * кегля (60 % ≈ вузький пробіл), що однаково видно в усіх клієнтах; комірка з `nowrap` (D-661).
+ * Текстова версія лишається з U+202F.
+ */
+export const NARROW_SPACE_HTML = '<span style="font-size:60%">&nbsp;</span>';
+
+export function moneyHtml(value: string): string {
+  return escapeHtml(value).replace(/\u202f/g, NARROW_SPACE_HTML);
+}
+
 type Row = [label: string, value: string];
 
 function rowsHtml(rows: Row[]): string {
   return (
-    `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">` +
     rows
       .map(
         ([label, value]) =>
           `<tr><td style="padding:8px 16px 8px 0;color:${C.muted};vertical-align:top;white-space:nowrap">${escapeHtml(label)}</td>` +
-          `<td style="padding:8px 0;color:${C.ink};vertical-align:top">${value}</td></tr>`,
+          `<td style="padding:8px 0;color:${C.ink};vertical-align:top;${WRAP}">${value}</td></tr>`,
       )
       .join('') +
     `</table>`
@@ -114,14 +132,14 @@ function servicesHtml(b: BookingMail, notes: string[]): string {
   const items = b.services
     .map(
       (s) =>
-        `<tr><td style="padding:8px 16px 8px 0;${cell}">${escapeHtml(s.name)}</td>` +
-        `<td style="padding:8px 0;${cell};text-align:right;white-space:nowrap">${escapeHtml(formatServicePrice(s))}</td></tr>`,
+        `<tr><td style="padding:8px 16px 8px 0;${cell};${WRAP}">${escapeHtml(s.name)}</td>` +
+        `<td style="padding:8px 0;${cell};text-align:right;white-space:nowrap">${moneyHtml(formatServicePrice(s))}</td></tr>`,
     )
     .join('');
   return (
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:24px 0 0">${items}` +
     `<tr><td style="padding:8px 16px 0 0;${cell};font-weight:600">Разом</td>` +
-    `<td style="padding:8px 0 0;${cell};text-align:right;font-weight:600;white-space:nowrap">${escapeHtml(formatTotal(b.services))}</td></tr></table>` +
+    `<td style="padding:8px 0 0;${cell};text-align:right;font-weight:600;white-space:nowrap">${moneyHtml(formatTotal(b.services))}</td></tr></table>` +
     notes.map((n) => `<p style="margin:8px 0 0;color:${C.muted}">${escapeHtml(n)}</p>`).join('')
   );
 }
@@ -143,8 +161,15 @@ function button(href: string, label: string, variant: 'primary' | 'outline' = 'p
   );
 }
 
-function link(href: string, label: string): string {
-  return `<a href="${escapeHtml(href)}" style="color:${C.ink};text-decoration:underline;white-space:nowrap">${escapeHtml(label)}</a>`;
+/**
+ * Телефон клієнта в листі філії — головна дія («Зателефонуйте клієнту»): крупне посилання з зоною дотику
+ * 20 px шрифт × 30 px рядок + 2×8 px відступу = 46 px (≥ 44, D-661).
+ */
+function phoneLink(phone: string, label: string): string {
+  return (
+    `<a href="tel:${escapeHtml(phone)}" style="display:inline-block;padding:8px 0;font-size:20px;line-height:30px;` +
+    `font-weight:600;color:${C.ink};text-decoration:underline;white-space:nowrap">${escapeHtml(label)}</a>`
+  );
 }
 
 /** Текст користувача з переносами рядків (коментар): екранований, переноси — `<br>`. */
@@ -198,7 +223,7 @@ export function bookingCreatedAdmin(b: BookingMail, webOrigin: string): MailMess
     ['Коли', escapeHtml(when)],
     ['Філія', escapeHtml(b.branch.name)],
     ['Клієнт', escapeHtml(b.customerName)],
-    ['Телефон', link(`tel:${b.customerPhone}`, phone)],
+    ['Телефон', phoneLink(b.customerPhone, phone)],
     ['Авто', escapeHtml(car(b))],
     ...(b.comment ? [['Коментар', multiline(b.comment)] as Row] : []),
     ...(b.customerEmail ? [['Email', escapeHtml(b.customerEmail)] as Row] : []),
@@ -271,7 +296,7 @@ export function bookingCreatedCustomer(b: BookingMail, webOrigin: string): MailM
       rowsHtml(rows) +
       servicesHtml(b, [`Робота займе близько ${formatDuration(b.estimatedMin)}.`, PRICE_NOTE]) +
       `<p style="margin:24px 0 0">${escapeHtml(call)}</p>` +
-      `<p style="margin:8px 0 0;color:${C.muted}">${escapeHtml(changeLead)} ${link(`tel:${b.branch.phone}`, branchPhone)}.</p>` +
+      `<p style="margin:8px 0 0">${escapeHtml(changeLead)} ${phoneLink(b.branch.phone, branchPhone)}</p>` +
       `<div style="margin:8px 0 0">${button(recordUrl, 'Переглянути запис')}${button(route, 'Маршрут', 'outline')}</div>`,
   );
   return { to: b.customerEmail, subject, text, html };

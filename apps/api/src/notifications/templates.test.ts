@@ -151,6 +151,32 @@ describe('Шаблони листів M6', () => {
     expect(html).toContain('<!--[if mso]><table role="presentation" width="560"');
   });
 
+  it('коло 3: довгі значення переносяться, телефон клієнта — крупне tel:-посилання, вузький пробіл перед «₴»', () => {
+    const long = booking({ customerEmail: 'o.kovalenko1985.very.long.address@gmail.com' });
+    const admin = bookingCreatedAdmin(long, ORIGIN).html;
+    // Комірка значення переносить неподільні рядки (email, адреса) — лист не ширший за 360 px.
+    expect(admin).toContain('overflow-wrap:anywhere;word-wrap:break-word;word-break:break-word');
+    expect(admin).toMatch(
+      /<table role="presentation" width="100%"[^>]*><tr><td[^>]*white-space:nowrap">Коли/,
+    );
+    // Телефон — головна дія філії: 20 px, padding 8 px → зона ≥ 44 px.
+    expect(admin).toMatch(
+      /<a href="tel:\+380671234567" style="display:inline-block;padding:8px 0;font-size:20px;line-height:30px;[^"]*">\+380 67 123 45 67<\/a>/,
+    );
+    // «Разом від 1 150 ₴»: нерозривний пробіл між тисячами, вузький перед «₴» (видимий у жирному Arial).
+    const narrow = '<span style="font-size:60%">&nbsp;</span>';
+    expect(admin).toContain(`>від 1\u00a0150${narrow}₴</td>`);
+    expect(admin).toContain(`>700${narrow}₴</td>`);
+    expect(admin).not.toContain('\u202f');
+    // Текстова версія — як formatUAH, з U+202F.
+    expect(bookingCreatedAdmin(long, ORIGIN).text).toContain('Разом: від 1\u00a0150\u202f₴');
+    const customer = bookingCreatedCustomer(long, ORIGIN)?.html ?? '';
+    expect(customer).toContain('overflow-wrap:anywhere');
+    expect(customer).toContain(
+      'href="tel:+380441234567" style="display:inline-block;padding:8px 0',
+    );
+  });
+
   it('без коментаря, email і року — без порожніх рядків «Коментар:» / «Email:»', () => {
     const m = bookingCreatedAdmin(
       booking({ comment: null, customerEmail: null, carYear: null, carPlate: 'AA1234BB' }),
