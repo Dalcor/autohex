@@ -357,7 +357,7 @@ describe('M5 Адмінка: заявки (API)', () => {
     expect(moved.status).toBe(200);
     expect(adminBookingSchema.parse(moved.body).startsAt).toBe('2027-01-14T11:00:00+02:00');
 
-    // Своє місце в слоті не рахується: дві заявки на 11:00 при місткості 2 — переносимо другу туди ж.
+    // Скасовану заявку перенести не можна.
     await patch(`/admin/bookings/${b.id}/status`, { status: 'CANCELLED' });
     const final = await patch(`/admin/bookings/${b.id}`, { startsAt: THU_10 });
     expect(final.status).toBe(409);
