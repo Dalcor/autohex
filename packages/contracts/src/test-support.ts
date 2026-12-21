@@ -44,6 +44,7 @@ export type TestBookingsInput = z.input<typeof testBookingsSchema>;
 export type TestBookingRow = {
   number: number;
   status: string;
+  /** Час у Києві з поясом: «2027-01-14T10:00:00+02:00». */
   startsAt: string;
   branchSlug: string;
   customerName: string;

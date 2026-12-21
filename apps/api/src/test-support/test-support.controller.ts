@@ -1,4 +1,9 @@
-import { testBookingsSchema, type TestBookingRow, type TestMailList } from '@autohex/contracts';
+import {
+  kyivIso,
+  testBookingsSchema,
+  type TestBookingRow,
+  type TestMailList,
+} from '@autohex/contracts';
 import { Body, Controller, Get, HttpCode, Module, Post } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import type { z } from 'zod';
@@ -74,7 +79,7 @@ export class TestSupportController {
       items: rows.map((r) => ({
         number: r.number,
         status: r.status,
-        startsAt: r.startsAt.toISOString(),
+        startsAt: kyivIso(r.startsAt),
         branchSlug: r.branch.slug,
         customerName: r.customerName,
         customerPhone: r.customerPhone,

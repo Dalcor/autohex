@@ -1,0 +1,329 @@
+import { TEST_CLIENT_FETCH_HEADER, TEST_NOW_HEADER } from '@autohex/contracts';
+import type { Page, Route } from '@playwright/test';
+import { expect, TEST_NOW, test } from '../fixtures';
+import { expectNoHorizontalScroll, findSmallTapTargets } from '../helpers/a11y';
+import {
+  bookingShot,
+  checkService,
+  draftOf,
+  expectStep,
+  fillSlots,
+  primary,
+  walkToReview,
+} from '../helpers/booking';
+import { TECH_WORDS, visibleText } from '../helpers/dom';
+import { saveScreenshot } from '../helpers/screens';
+
+const THU_10 = '2027-01-14T10:00:00+02:00';
+
+/** Запит чекає, поки тест не відпустить (стан «завантаження»); `fail` — відповісти 500. */
+async function holdRoute(page: Page, pattern: string) {
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((r) => (release = r));
+  const state = { fail: false };
+  await page.route(pattern, async (route: Route) => {
+    await gate;
+    if (state.fail)
+      await route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+    else await route.continue();
+  });
+  return { release, state };
+}
+
+async function expectHumanError(page: Page) {
+  // Без кодів: TECH_WORDS + окремо «500» (TECH_LEAK зачепив би ціни «від 450 ₴» у «Ваш запис»).
+  const text = await visibleText(page.locator('main'));
+  expect(text).not.toMatch(TECH_WORDS);
+  expect(text).not.toMatch(/\b500\b/);
+  await expectNoHorizontalScroll(page);
+  expect(await findSmallTapTargets(page)).toEqual([]);
+}
+
+test.describe('M3 вхід у майстер за посиланням', () => {
+  test.beforeEach(async ({ resetDb, freezeTime }) => {
+    await resetDb();
+    await freezeTime();
+  });
+
+  test('AC-M3-09 ?service=brake-pads-front&branch=obolon → «Дата і час»; «Назад» → «Послуги» з відміченою послугою', async ({
+    page,
+  }) => {
+    await page.goto('/booking?service=brake-pads-front&branch=obolon');
+    await expectStep(page, 'time', 'Дата і час');
+    await expect(page.getByText('Крок 3 з 5')).toBeVisible();
+    await page.getByTestId('wizard-bar').getByRole('button', { name: 'Назад' }).click();
+    await expectStep(page, 'services', 'Послуги');
+    await expect(
+      page.getByRole('checkbox', { name: /^Заміна передніх гальмівних колодок/ }),
+    ).toBeChecked();
+    await page.getByTestId('wizard-bar').getByRole('button', { name: 'Назад' }).click();
+    await expectStep(page, 'branch', 'Філія');
+    await expect(page.getByRole('radio', { name: /AutoHex Оболонь/ })).toBeChecked();
+  });
+
+  test('невідомі філія і послуга з посилання тихо відкидаються — майстер з першого кроку', async ({
+    page,
+  }) => {
+    await page.goto('/booking?branch=nema&service=nema&service=oil-change');
+    await expectStep(page, 'branch', 'Філія');
+    await expect
+      .poll(async () => {
+        const d = await draftOf(page);
+        return [d?.branchSlug, d?.serviceSlugs];
+      })
+      .toEqual([null, ['oil-change']]);
+  });
+
+  test('зайнятий час з посилання → «Дата і час» з «Цей час уже зайняли. Оберіть інший.»', async ({
+    page,
+    request,
+  }, testInfo) => {
+    await fillSlots(request, 'obolon', [THU_10], 2);
+    await page.goto(`/booking?branch=obolon&service=oil-change&slot=${encodeURIComponent(THU_10)}`);
+    await expectStep(page, 'time', 'Дата і час');
+    await expect(page.getByTestId('slot-notice')).toHaveText('Цей час уже зайняли. Оберіть інший.');
+    await expect(page.locator('[data-testid="slot"][data-suggested]')).toHaveText([
+      '10:30',
+      '11:00',
+    ]);
+    await bookingShot(page, testInfo, 'booking-link-slot-taken');
+  });
+
+  test('крок, до якого ще рано (?step=review без даних), → перший незаповнений', async ({
+    page,
+  }) => {
+    await page.goto('/booking?step=review');
+    await expectStep(page, 'branch', 'Філія');
+  });
+
+  test('перезавантаження посеред майстра зберігає вибір (sessionStorage), «Ваш запис» на десктопі', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/booking?branch=pozniaky');
+    await expectStep(page, 'services', 'Послуги');
+    await checkService(page, /^Заміна моторної оливи/);
+    await page.reload();
+    await expectStep(page, 'services', 'Послуги');
+    await expect(page.getByRole('checkbox', { name: /^Заміна моторної оливи/ })).toBeChecked();
+    if (testInfo.project.name === 'desktop') {
+      const summary = page.getByRole('complementary');
+      await expect(summary).toContainText('Ваш запис');
+      await expect(summary).toContainText('AutoHex Позняки');
+      await expect(summary).toContainText('Заміна моторної оливи');
+    }
+  });
+});
+
+test.describe('M3 стани майстра: завантаження, помилка, повтор', () => {
+  test.beforeEach(async ({ resetDb, freezeTime }) => {
+    await resetDb();
+    await freezeTime();
+  });
+
+  test('завантаження майстра: скелетон за структурою кроку, потім «Філія»', async ({
+    page,
+  }, testInfo) => {
+    const hold = await holdRoute(page, '**/api/branches');
+    await page.goto('/booking');
+    await expect(page.getByTestId('wizard-skeleton')).toBeVisible();
+    await expect(primary(page)).toHaveCount(0);
+    await bookingShot(page, testInfo, 'booking-loading');
+    hold.release();
+    await expectStep(page, 'branch', 'Філія');
+    await expect(page.getByRole('radio')).toHaveCount(3);
+  });
+
+  test('крок «Філія»: помилка завантаження з повтором, людський текст', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/booking');
+    await expectStep(page, 'branch', 'Філія');
+    // Свіжий запит філій (після reload кешу немає) — відповідає 500.
+    await page.route('**/api/branches', (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
+    );
+    await page.reload();
+    const alert = page.getByRole('main').getByRole('alert');
+    await expect(alert).toContainText('Не вдалося завантажити філії. Спробуйте ще раз.', {
+      timeout: 15_000,
+    });
+    await expectHumanError(page);
+    await bookingShot(page, testInfo, 'booking-branches-error');
+    await page.unroute('**/api/branches');
+    await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    await expect(page.getByRole('radio')).toHaveCount(3);
+  });
+
+  test('крок «Дата і час»: скелетон сітки, помилка слотів з повтором', async ({
+    page,
+  }, testInfo) => {
+    const hold = await holdRoute(page, '**/api/branches/obolon/slots**');
+    await page.goto('/booking?branch=obolon&service=oil-change');
+    await expectStep(page, 'time', 'Дата і час');
+    await expect(page.getByTestId('slots-skeleton')).toBeVisible();
+    await bookingShot(page, testInfo, 'booking-slots-loading');
+
+    hold.state.fail = true;
+    hold.release();
+    const alert = page.getByRole('main').getByRole('alert');
+    await expect(alert).toContainText('Не вдалося завантажити вільний час. Спробуйте ще раз.', {
+      timeout: 15_000,
+    });
+    await expectHumanError(page);
+    await bookingShot(page, testInfo, 'booking-slots-error');
+
+    hold.state.fail = false;
+    await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    await expect(page.getByTestId('slot').first()).toHaveText('11:30');
+  });
+
+  test('«Далі» без обраного часу — підказка, крок не змінюється', async ({ page }) => {
+    await page.goto('/booking?branch=obolon&service=oil-change');
+    await expectStep(page, 'time', 'Дата і час');
+    await primary(page).click();
+    await expect(page.getByTestId('wizard-bar').getByRole('alert')).toBeVisible();
+    await expectStep(page, 'time', 'Дата і час');
+  });
+
+  test('AC-M3-14 у майстрі: 429 — «Забагато спроб. Спробуйте пізніше.» над кнопкою', async ({
+    page,
+  }) => {
+    await walkToReview(page);
+    await page.route('**/api/bookings', (route) =>
+      route.fulfill({
+        status: 429,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 'RATE_LIMITED',
+          message: 'Забагато спроб. Спробуйте пізніше.',
+        }),
+      }),
+    );
+    await primary(page, 'Підтвердити запис').click();
+    await expect(page.getByTestId('wizard-bar').getByRole('alert')).toHaveText(
+      'Забагато спроб. Спробуйте пізніше.',
+    );
+    await expectStep(page, 'review', 'Перевірка');
+  });
+});
+
+test.describe('M3 стани сторінки успіху', () => {
+  test.beforeEach(async ({ resetDb, freezeTime }) => {
+    await resetDb();
+    await freezeTime();
+  });
+
+  test('успіх: скелетон, потім дані; невідомий токен — «Запис не знайдено»', async ({
+    page,
+  }, testInfo) => {
+    await walkToReview(page);
+    await primary(page, 'Підтвердити запис').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ви записані');
+    const url = page.url();
+
+    const hold = await holdRoute(page, '**/api/bookings/public/**');
+    await page.goto(url);
+    await expect(page.getByTestId('success-skeleton')).toBeVisible();
+    await bookingShot(page, testInfo, 'booking-success-loading');
+    hold.release();
+    await expect(page.getByTestId('booking-number')).toHaveText('AH-1');
+    await page.unrouteAll();
+
+    await page.goto('/booking/success?token=nema-takoho-tokena-1234');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Запис не знайдено');
+    await expect(
+      page.getByText('Такого запису немає. Перевірте посилання або запишіться ще раз.'),
+    ).toBeVisible();
+    await expect(page.getByRole('main').getByRole('link', { name: 'Записатися' })).toHaveAttribute(
+      'href',
+      '/booking',
+    );
+    await expectHumanError(page);
+    await bookingShot(page, testInfo, 'booking-success-not-found');
+  });
+
+  test('успіх: помилка завантаження — людський текст і повтор', async ({ page }, testInfo) => {
+    await walkToReview(page);
+    await primary(page, 'Підтвердити запис').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ви записані');
+    await page.route('**/api/bookings/public/**', (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
+    );
+    await page.reload();
+    const alert = page.getByRole('main').getByRole('alert');
+    await expect(alert).toContainText('Спробуйте ще раз', { timeout: 15_000 });
+    await expectHumanError(page);
+    await bookingShot(page, testInfo, 'booking-success-error');
+    await page.unrouteAll();
+    await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    await expect(page.getByTestId('booking-number')).toHaveText('AH-1');
+  });
+});
+
+test.describe('M3 час на головній і в /branches (D-043)', () => {
+  test.beforeEach(async ({ resetDb }) => {
+    await resetDb();
+  });
+
+  test('табло героя: скелетон, потім помилка рядка з «Оновити», потім час', async ({
+    page,
+  }, testInfo) => {
+    await page.clock.setFixedTime(new Date(TEST_NOW));
+    await page.setExtraHTTPHeaders({
+      [TEST_NOW_HEADER]: TEST_NOW,
+      [TEST_CLIENT_FETCH_HEADER]: '1',
+    });
+    const hold = await holdRoute(page, '**/api/branches/obolon/slots**');
+    await page.goto('/');
+    const slots = page.getByTestId('hero-slots');
+    await expect(slots.getByRole('link', { name: /^Позняки/ })).toBeVisible();
+    // Рядок, що вантажиться, схований від скрінрідера (aria-hidden), тож шукаємо його як елемент.
+    await expect(slots.locator('li').filter({ hasText: 'Оболонь' })).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    await saveScreenshot(page, testInfo, 'M3', 'home-hero-slots-loading', { fullPage: false });
+
+    hold.state.fail = true;
+    hold.release();
+    const row = slots.getByRole('listitem').filter({ hasText: 'Оболонь' });
+    await expect(row.getByRole('alert')).toHaveText('Час не завантажився.', { timeout: 15_000 });
+    // Помилка рядка — тиха, решта табло і секція «Філії» з часом працюють.
+    await expect(slots.getByRole('link', { name: /^Позняки/ })).toBeVisible();
+    await expect(
+      page
+        .getByTestId('home-branches')
+        .getByTestId('branch-obolon')
+        .getByRole('link', { name: 'Записатися сюди' }),
+    ).toBeVisible();
+    await expectHumanError(page);
+    await saveScreenshot(page, testInfo, 'M3', 'home-hero-slots-error', { fullPage: false });
+
+    hold.state.fail = false;
+    await row.getByRole('button', { name: 'Оновити' }).click();
+    await expect(slots.getByRole('link', { name: /^Оболонь/ })).toContainText('сьогодні, 11:30');
+  });
+
+  test('D-043 ср 19:30: «Зачинено, відкриється завтра о 08:00» поруч із «Записатися на завтра, 08:00»', async ({
+    page,
+    freezeTime,
+  }, testInfo) => {
+    await freezeTime('2027-01-13T19:30:00+02:00');
+    await page.goto('/branches');
+    const obolon = page.getByTestId('branch-obolon');
+    await expect(obolon).toContainText('Зачинено, відкриється завтра о 08:00');
+    // Найраніший слот — через 2 год (21:30) — уже завтра: кнопка називає день, як і статус.
+    await expect(obolon.getByRole('link', { name: 'Записатися на завтра, 08:00' })).toHaveAttribute(
+      'href',
+      `/booking?branch=obolon&slot=${encodeURIComponent('2027-01-14T08:00:00+02:00')}`,
+    );
+    await expect(
+      page
+        .getByTestId('branch-pozniaky')
+        .getByRole('link', { name: 'Записатися на завтра, 09:00' }),
+    ).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    expect(await findSmallTapTargets(page)).toEqual([]);
+    await saveScreenshot(page, testInfo, 'M3', 'branches-evening');
+  });
+});

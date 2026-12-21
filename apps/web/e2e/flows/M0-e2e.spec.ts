@@ -292,7 +292,11 @@ test.describe('M0 головна — кожне посилання і кнопк
     // Посилання веде в майстер з параметрами; майстер (M3) замінює їх на крок, з якого почати.
     const cases: { name: string | RegExp; href: RegExp; step: string }[] = [
       { name: 'Записатися на ремонт', href: /^\/booking$/, step: 'branch' },
-      { name: /^Позняки\s*(сьогодні|завтра)/, href: /^\/booking\?branch=pozniaky&slot=/, step: 'services' },
+      {
+        name: /^Позняки\s*(сьогодні|завтра)/,
+        href: /^\/booking\?branch=pozniaky&slot=/,
+        step: 'services',
+      },
       { name: /Заміна моторної оливи/, href: /^\/booking\?service=oil-change$/, step: 'branch' },
       {
         name: 'Скрипить під час гальмування',

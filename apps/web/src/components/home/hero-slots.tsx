@@ -12,7 +12,8 @@ import { slotLabel } from '@/lib/slots';
 import { useNearestSlots, type NearestSlotState } from '@/lib/use-nearest-slots';
 
 const ROW = 'flex min-h-12 items-center gap-4 border-b border-paper/20';
-const NAME = 'w-28 shrink-0 font-semibold';
+// w-24: найдовший район («Оболонь») вміщується, а рядок помилки з «Оновити» — у 360 px.
+const NAME = 'w-24 shrink-0 font-semibold';
 
 function SkeletonRows({ count }: { count: number }) {
   return (
@@ -78,7 +79,7 @@ export function HeroSlots() {
               return (
                 <li key={slug} className={ROW}>
                   <span className={NAME}>{name}</span>
-                  <span role="alert" className="flex flex-1 items-center gap-2 text-paper/85">
+                  <span role="alert" className="flex min-w-0 flex-1 items-center gap-2 text-paper/85">
                     <Icon icon={AlertCircle} size="sm" className="text-accent" />
                     Час не завантажився.
                   </span>

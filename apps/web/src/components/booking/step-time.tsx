@@ -223,6 +223,7 @@ export function StepTime({ onNext, onBack }: StepProps) {
   const notice = useBookingDraft((s) => s.notice);
   const setSlot = useBookingDraft((s) => s.setSlot);
   const setDay = useBookingDraft((s) => s.setDay);
+  const setNotice = useBookingDraft((s) => s.setNotice);
   const { branch } = useDraftData();
   const query = useQuery(slotsQuery(branchSlug));
   const [showCalendar, setShowCalendar] = useState(false);
@@ -329,6 +330,8 @@ export function StepTime({ onNext, onBack }: StepProps) {
                           aria-pressed={active}
                           onClick={() => {
                             setSlot(s.startsAt);
+                            // Новий час обрано — повідомлення про зайнятий і підсвітка вже не потрібні.
+                            setNotice(null);
                             setError(null);
                           }}
                           className={cn(

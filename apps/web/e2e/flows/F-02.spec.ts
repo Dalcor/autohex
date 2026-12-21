@@ -162,7 +162,7 @@ test.describe('F-02 Основний запис', () => {
       branchSlug: 'obolon',
       customerPhone: '+380671234567',
       estimatedUah: 1150,
-      startsAt: '2027-01-14T08:00:00.000Z',
+      startsAt: '2027-01-14T10:00:00+02:00',
     });
     expect(rows[0]?.services).toHaveLength(2);
 
