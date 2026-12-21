@@ -96,7 +96,7 @@ D-400…D-410 у `docs/decisions.md`; `docs/setup.md` — `ADMIN_NAME`, фікс
   моделі в сід, їм треба доповнити цей фейк так само.
 - **M5**: сторінки адмінки — в `apps/web/src/app/admin/(panel)/…` (оболонка й перевірка сесії вже є); `bookings/page.tsx` замінити.
   API — контролери під `admin/…` захищені автоматично; адміністратор запиту — `@CurrentAdmin()` з `apps/api/src/auth/admin-guard.ts`.
-  E2E — фікстура `adminPage` + `adminPage.goto('/admin/bookings')`.
+  E2E — фікстура `adminPage` + `adminPage.goto('/admin/bookings')`. З фільтрами стежити, щоб таб «Заявки» на десктопі і H1 не дублювали одне одного (design-r2, 3).
 
 ## Свідомо не зроблено
 
@@ -140,3 +140,17 @@ D-400…D-410 у `docs/decisions.md`; `docs/setup.md` — `ADMIN_NAME`, фікс
 8. Помилка форми входу — `InlineError` (додано проп `actions` і `retryingText`), ручну верстку прибрано.
 
 Нові рішення: D-411…D-415.
+
+## Коло 3 (e2e-r1 і design-r2)
+
+Перевірки: `F-10-e2e.spec.ts` — 18 пройдено; увесь `npm run e2e` (3104/4104, `autohex_m4_test`) — 122 пройдено, 8 пропущено;
+`npm run check` (contracts 6, api 43, web 47, scripts 4) і `npm run build` — зелені. Скріншоти M4 перезняті.
+
+1. [блокер e2e] axe `label-content-name-mismatch` на лого шапки адмінки: `aria-label` прибрано, між «AutoHex» і «Адмінка» —
+   справжній пробіл у DOM; доступне ім’я посилання — видимий текст «AutoHex Адмінка» (`apps/web/src/components/admin/admin-bar.tsx`).
+   Перевірка — axe у `F-10-e2e.spec.ts` і `getByRole('link', { name: 'AutoHex Адмінка', exact: true })` у `M4-admin-shell.spec.ts`.
+   Публічний сайт: `aria-label="AutoHex — на головну"` у `site-header.tsx` починається з видимого «AutoHex» — порушення немає (F-08 axe чистий).
+2. [design-r2, 1] «Увійти іншим записом» і «На сайт» у стані «немає доступу» — `w-full sm:w-auto`: на 360 на всю ширину блоку, як повтор.
+3. [design-r2, 2] Стан виходу окремий для кожної кнопки: «Виходимо…» лише на натиснутій («Вийти», «Увійти іншим записом», повтор у помилці),
+   інші на час запиту неактивні — `admin-shell.tsx`, тест `apps/web/e2e/flows/M4-admin-shell.spec.ts:101`.
+4. [design-r2, 3] Таб на десктопі при одному розділі лишено свідомо (D-414); примітка для M5 — у розділі «Для оркестратора».

@@ -91,7 +91,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('pageshow', onPageShow);
   }, []);
 
-  const signOut = () => {
+  /** Яка кнопка запустила вихід: «Виходимо…» показує лише вона, інші лише неактивні. */
+  const [signOutFrom, setSignOutFrom] = useState<'header' | 'block' | 'retry'>('header');
+  const signOut = (from: 'header' | 'block' | 'retry') => {
+    setSignOutFrom(from);
     setLogoutError(null);
     logout.mutate(undefined, {
       // Повне перезавантаження: кеш запитів і стан адмінки не переживають вихід.
@@ -125,13 +128,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <>
               <Button
                 variant="secondary"
-                loading={logout.isPending}
+                className="w-full sm:w-auto"
+                loading={logout.isPending && signOutFrom === 'block'}
+                disabled={logout.isPending}
                 loadingText="Виходимо…"
-                onClick={signOut}
+                onClick={() => signOut('block')}
               >
                 Увійти іншим записом
               </Button>
-              <Button asChild variant="ghost">
+              <Button asChild variant="ghost" className="w-full sm:w-auto">
                 <Link href="/">На сайт</Link>
               </Button>
             </>
@@ -159,9 +164,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <span className="hidden max-w-48 truncate text-paper/80 lg:block">{user.name}</span>
         <Button
           variant="secondary-on-dark"
-          loading={logout.isPending}
+          loading={logout.isPending && signOutFrom === 'header'}
+          disabled={logout.isPending}
           loadingText="Виходимо…"
-          onClick={signOut}
+          onClick={() => signOut('header')}
         >
           Вийти
         </Button>
@@ -188,8 +194,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className="mb-6 max-w-2xl">
             <InlineError
               message={logoutError}
-              onRetry={signOut}
-              retrying={logout.isPending}
+              onRetry={() => signOut('retry')}
+              retrying={logout.isPending && signOutFrom === 'retry'}
               retryingText="Виходимо…"
             />
           </div>

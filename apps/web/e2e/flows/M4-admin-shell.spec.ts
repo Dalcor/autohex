@@ -95,7 +95,22 @@ test.describe('M4 Оболонка адмінки', () => {
     await expectNoHorizontalScroll(page);
     expect(await findSmallTapTargets(page)).toEqual([]);
     await saveScreenshot(page, testInfo, 'M4', 'M4-admin-not-admin');
+    // Доступне ім’я лого — видимий текст (WCAG 2.5.3, axe label-content-name-mismatch).
+    await expect(page.getByRole('link', { name: 'AutoHex Адмінка', exact: true })).toBeVisible();
+
+    // «Виходимо…» — лише на натиснутій кнопці; «Вийти» в шапці тим часом неактивна, але без цього тексту.
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    await page.route('**/api/auth/logout', async (route) => {
+      await gate;
+      await route.continue();
+    });
     await alert.getByRole('button', { name: 'Увійти іншим записом' }).click();
+    await expect(alert.getByRole('button', { name: 'Виходимо…' })).toBeVisible();
+    const headerLogout = page.getByRole('banner').getByRole('button', { name: 'Вийти' });
+    await expect(headerLogout).toBeDisabled();
+    await expect(page.getByRole('banner')).not.toContainText('Виходимо…');
+    release();
     await expect(page).toHaveURL(/\/admin\/login$/);
     expect((await page.context().cookies()).some((c) => c.name === 'ah_session')).toBe(false);
   });

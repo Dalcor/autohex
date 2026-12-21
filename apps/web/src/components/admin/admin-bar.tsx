@@ -33,13 +33,9 @@ export function AdminBar({
   return (
     <header className="on-dark border-b border-ink bg-ink text-paper">
       <div className={`${container} flex items-center gap-x-4 lg:gap-x-8`}>
-        <Link
-          href="/admin"
-          aria-label="AutoHex Адмінка — на головну адмінки"
-          className="flex min-h-16 items-center gap-4"
-        >
-          <Logo />
-          <span className="text-base font-semibold text-paper/80">Адмінка</span>
+        <Link href="/admin" className="flex min-h-16 items-center gap-4">
+          {/* Без aria-label: доступне ім’я — видимий текст «AutoHex Адмінка» (WCAG 2.5.3), пробіл — справжній. */}
+          <Logo /> <span className="text-base font-semibold text-paper/80">Адмінка</span>
         </Link>
         {nav && <div className="hidden lg:block">{nav}</div>}
         {actions && <div className="ml-auto flex items-center gap-4">{actions}</div>}
