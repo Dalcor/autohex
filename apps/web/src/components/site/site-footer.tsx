@@ -9,7 +9,7 @@ export function SiteFooter() {
         <div className="flex flex-col gap-4 lg:col-span-4">
           <Logo />
           <p className="max-w-xs text-paper/75">
-            Ремонт і обслуговування легкових авто в Києві. Ціни на роботу — на сайті, до приїзду.
+            Ремонт і обслуговування легкових авто в Києві. Ціни на роботу публікуємо на сайті.
           </p>
           <a
             href={contactPhone.href}

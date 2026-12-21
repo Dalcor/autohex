@@ -25,6 +25,29 @@ test.describe('Дизайн-проба', () => {
     await saveScreenshot(page, testInfo, 'design-probe', 'home-full');
   });
 
+  test('AC-M0-08: швидкий запис рахує роботу і передає вибір у майстер', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: /Записатися на ремонт/ }).click();
+    const form = page.getByRole('form', { name: 'Запис за хвилину' });
+    await expect(form).toBeInViewport();
+    await form.getByText('Позняки', { exact: true }).click();
+    await form.getByText('Гальмівні колодки').click();
+    await form.getByText('Заміна оливи').click();
+    await expect(form).toContainText('Робота: від 1\u202f150 ₴ · ≈ 1 год 15 хв');
+    await expect(form.getByRole('link', { name: /Обрати час/ })).toHaveAttribute(
+      'href',
+      '/booking?branch=pozniaky&service=brake-pads-front&service=oil-change',
+    );
+    expect(await findSmallTapTargets(page)).toEqual([]);
+    await form.scrollIntoViewIfNeeded();
+    await page.locator('#book').screenshot({
+      path: screenshotPath(testInfo, 'design-probe', 'home-quick-booking'),
+      animations: 'disabled',
+    });
+  });
+
   test('AC-M0-07: кирилиця рендериться обраними шрифтами', async ({ page }, testInfo) => {
     await page.goto('/design-system');
     await page.evaluate(() => document.fonts.ready);
