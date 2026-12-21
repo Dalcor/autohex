@@ -12,6 +12,7 @@ import { selectionSummary } from '@/lib/booking/totals';
 import { cn } from '@/lib/cn';
 import { WizardBar } from './wizard-bar';
 import type { StepProps } from './step-props';
+import { CallInstead } from './call-instead';
 import { useDraftData } from './use-draft-data';
 
 function BranchOptionsSkeleton() {
@@ -38,7 +39,13 @@ export function StepBranch({ onNext }: StepProps) {
   const setBranch = useBookingDraft((s) => s.setBranch);
   const [error, setError] = useState<string | null>(null);
   // Послуги вже обрані з посилання (/services, симптом): показуємо їх у панелі одразу (F-01, крок 5).
-  const summary = selectionSummary(useDraftData().services);
+  const { services: chosenServices, servicesState } = useDraftData();
+  const serviceCount = useBookingDraft((s) => s.serviceSlugs.length);
+  // Підсумок лише з повними даними: поки каталог вантажиться чи не вдався, суми не показуємо.
+  const summary =
+    servicesState.status === 'ok' && chosenServices.length === serviceCount
+      ? selectionSummary(chosenServices)
+      : null;
 
   return (
     <>
@@ -48,6 +55,7 @@ export function StepBranch({ onNext }: StepProps) {
         isEmpty={(list) => list.length === 0}
         empty={<BranchesEmpty />}
         errorMessage={BRANCHES_LOAD_ERROR}
+        errorActions={<CallInstead />}
       >
         {(branches) => (
           <fieldset>
@@ -98,6 +106,7 @@ export function StepBranch({ onNext }: StepProps) {
           )
         }
         error={error}
+        primaryDisabled={query.isError}
         onPrimary={() => (branchSlug ? onNext() : setError('Оберіть філію.'))}
       />
     </>

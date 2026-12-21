@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, ArrowRight, Phone } from 'lucide-react';
 import Link from 'next/link';
+import { cn } from '@/lib/cn';
 import { Icon } from '@/components/ui/icon';
 import { linkOnDarkClass } from '@/components/ui/link-styles';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -88,7 +89,7 @@ export function HeroSlots() {
                   </span>
                   <button
                     type="button"
-                    className={linkOnDarkClass}
+                    className={cn(linkOnDarkClass, 'shrink-0')}
                     disabled={state.retrying}
                     aria-busy={state.retrying || undefined}
                     onClick={state.retry}

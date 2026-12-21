@@ -13,11 +13,11 @@ export const metadata: Metadata = {
 export default function BookingSuccessPage() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader bookingCta={false} />
       <Suspense fallback={<SuccessPageSkeleton />}>
         <BookingSuccess />
       </Suspense>
-      <SiteFooter />
+      <SiteFooter quietBooking />
     </>
   );
 }

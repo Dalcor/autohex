@@ -5,7 +5,9 @@ import {
   formatDateKey,
   formatKyivDateTime,
   formatKyivTime,
+  kyivDateKey,
   MONTHS_GENITIVE,
+  nearestFreeSlots,
   WEEKDAY_SHORT,
   weekdayOfDateKey,
   type SlotDay,
@@ -23,8 +25,9 @@ import { formatPhone, phoneHref } from '@/lib/branches';
 import { useBookingDraft } from '@/lib/booking/store';
 import { cn } from '@/lib/cn';
 import { contactPhone } from '@/lib/site';
-import { nearestFree, nextDateWithSlots, SLOTS_LOAD_ERROR, slotsQuery } from '@/lib/slots';
+import { nextDateWithSlots, SLOTS_LOAD_ERROR, slotsQuery } from '@/lib/slots';
 import type { StepProps } from './step-props';
+import { CallInstead } from './call-instead';
 import { useDraftData } from './use-draft-data';
 import { WizardBar } from './wizard-bar';
 
@@ -141,7 +144,8 @@ function OtherDates({
   return (
     <div
       data-testid="other-dates"
-      className="flex flex-col gap-6 rounded-md border border-line bg-surface p-4"
+      // На < sm календар — на всю ширину вікна без рамки: 7 колонок × ≥ 48 px вміщуються лише так.
+      className="-mx-4 flex flex-col gap-6 px-1 sm:mx-0 sm:rounded-md sm:border sm:border-line sm:bg-surface sm:p-4"
     >
       {months.map((m) => {
         const monthIndex = Number(m.key.slice(5, 7)) - 1;
@@ -149,10 +153,10 @@ function OtherDates({
         const lead = first ? weekdayOfDateKey(first.date) - 1 : 0;
         return (
           <div key={m.key}>
-            <h3 className="mb-2 font-semibold">
+            <h3 className="mb-2 px-3 font-semibold sm:px-0">
               {MONTHS_NOMINATIVE[monthIndex]} {m.key.slice(0, 4)}
             </h3>
-            <div className="grid grid-cols-7 gap-2 text-center">
+            <div className="grid grid-cols-7 text-center sm:gap-2">
               {WEEKDAY_SHORT.slice(1).map((w) => (
                 <span key={w} aria-hidden className="text-sm text-ink-muted">
                   {w}
@@ -172,17 +176,22 @@ function OtherDates({
                     aria-pressed={active}
                     aria-label={`${formatDateKey(d.date)}${!d.isWorkingDay ? ', вихідний' : full ? ', немає місць' : ''}`}
                     onClick={() => onSelect(d.date)}
-                    className={cn(
-                      'flex min-h-12 items-center justify-center rounded-md border-2 font-semibold',
-                      active
-                        ? 'border-ink bg-ink text-paper'
-                        : full
-                          ? 'border-line bg-paper text-ink-muted line-through'
-                          : 'border-line-strong hover:border-ink',
-                      'disabled:cursor-not-allowed disabled:border-transparent disabled:bg-transparent disabled:font-normal disabled:text-ink-muted',
-                    )}
+                    // Зона натискання — уся клітинка (≥ 48 px), видимий квадрат — усередині.
+                    className="group flex min-h-12 items-center justify-center disabled:cursor-not-allowed"
                   >
-                    {dayNumber(d.date)}
+                    <span
+                      className={cn(
+                        'flex size-10 items-center justify-center rounded-md border-2 font-semibold sm:size-full sm:min-h-12',
+                        active
+                          ? 'border-ink bg-ink text-paper'
+                          : full
+                            ? 'border-line bg-paper text-ink-muted line-through'
+                            : 'border-line-strong group-hover:border-ink',
+                        'group-disabled:border-transparent group-disabled:bg-transparent group-disabled:font-normal group-disabled:text-ink-muted',
+                      )}
+                    >
+                      {dayNumber(d.date)}
+                    </span>
                   </button>
                 );
               })}
@@ -235,7 +244,7 @@ export function StepTime({ onNext, onBack }: StepProps) {
 
   const days = useMemo(() => query.data?.days ?? [], [query.data]);
   const highlight = useMemo(
-    () => (notice?.after ? nearestFree(days, notice.after) : []),
+    () => (notice?.after ? nearestFreeSlots(days, notice.after) : []),
     [days, notice],
   );
 
@@ -266,18 +275,40 @@ export function StepTime({ onNext, onBack }: StepProps) {
     setDay(date);
     setError(null);
   };
+  const pickSlot = (iso: string) => {
+    setSlot(iso);
+    // Новий час обрано — повідомлення про зайнятий і підсвітка вже не потрібні.
+    setNotice(null);
+    setDay(kyivDateKey(new Date(iso)));
+    setError(null);
+  };
+  const noticeDay = notice?.after ? kyivDateKey(new Date(notice.after)) : null;
 
   return (
     <>
       {notice && (
-        <p
+        // Найближчі вільні — кнопками прямо в повідомленні: на мобільному сітка часу нижче першого екрана.
+        <div
           role="alert"
-          data-testid="slot-notice"
-          className="mb-6 flex items-start gap-2 rounded-md border border-danger/40 bg-surface p-4 font-medium"
+          className="mb-6 flex flex-col gap-4 rounded-md border border-danger/40 bg-surface p-4"
         >
-          <Icon icon={AlertCircle} className="mt-0.5 text-danger" />
-          {notice.message}
-        </p>
+          <p data-testid="slot-notice" className="flex items-start gap-2 font-medium">
+            <Icon icon={AlertCircle} className="mt-0.5 text-danger" />
+            {notice.message}
+          </p>
+          {highlight.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {highlight.map((iso) => (
+                <Button key={iso} variant="secondary" onClick={() => pickSlot(iso)}>
+                  Обрати{' '}
+                  {kyivDateKey(new Date(iso)) === noticeDay
+                    ? formatKyivTime(new Date(iso))
+                    : formatKyivDateTime(new Date(iso))}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
       )}
 
       {query.isPending ? (
@@ -287,6 +318,15 @@ export function StepTime({ onNext, onBack }: StepProps) {
           message={loadErrorMessage(query.error, SLOTS_LOAD_ERROR)}
           retrying={query.isFetching}
           onRetry={() => void query.refetch()}
+          actions={
+            <CallInstead
+              phone={
+                branch
+                  ? { href: phoneHref(branch.phone), display: formatPhone(branch.phone) }
+                  : undefined
+              }
+            />
+          }
         />
       ) : (
         <div className="flex flex-col gap-6">
@@ -332,18 +372,14 @@ export function StepTime({ onNext, onBack }: StepProps) {
                           data-testid="slot"
                           data-suggested={suggested || undefined}
                           aria-pressed={active}
-                          onClick={() => {
-                            setSlot(s.startsAt);
-                            // Новий час обрано — повідомлення про зайнятий і підсвітка вже не потрібні.
-                            setNotice(null);
-                            setError(null);
-                          }}
+                          onClick={() => pickSlot(s.startsAt)}
                           className={cn(
                             'flex min-h-12 w-full items-center justify-center rounded-md border-2 text-lg font-semibold transition-colors',
                             active
                               ? 'border-ink bg-ink text-paper'
                               : suggested
-                                ? 'border-ink bg-accent text-ink hover:bg-accent-hover'
+                                ? // Найближчі вільні після 409 — рамкою, без заливки: жовтий лишається за «Далі».
+                                  'border-ink bg-surface ring-2 ring-ink'
                                 : 'border-line-strong bg-surface hover:border-ink',
                           )}
                         >
@@ -395,6 +431,7 @@ export function StepTime({ onNext, onBack }: StepProps) {
         }
         error={error}
         onBack={onBack}
+        primaryDisabled={query.isError}
         onPrimary={() => (startsAt ? onNext() : setError('Оберіть час приїзду.'))}
       />
     </>

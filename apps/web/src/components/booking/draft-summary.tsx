@@ -12,8 +12,10 @@ import {
 } from '@/lib/booking/steps';
 import { useBookingDraft } from '@/lib/booking/store';
 import { formatTotal } from '@/lib/booking/totals';
+import { InlineError } from '@/components/ui/inline-error';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
-import { useDraftData } from './use-draft-data';
+import { combinedState, useDraftData } from './use-draft-data';
 
 /**
  * «Ваш запис» праворуч від кроку на десктопі: послідовність з 5 кроків (номери — справжня послідовність)
@@ -21,10 +23,17 @@ import { useDraftData } from './use-draft-data';
  */
 export function DraftSummary({ current }: { current: StepId }) {
   const draft = useBookingDraft();
-  const { branch, services } = useDraftData();
+  const { branch, services, branchState, servicesState } = useDraftData();
+  const dataState = combinedState(branchState, servicesState);
+  // Поки філія чи послуги вантажаться — скелетон на місці їхніх значень, а не порожнеча чи «безкоштовно».
+  const loadingStep: Partial<Record<StepId, boolean>> = {
+    branch: Boolean(draft.branchSlug) && branchState.status === 'pending',
+    services: draft.serviceSlugs.length > 0 && servicesState.status === 'pending',
+  };
+  const allServices = services.length > 0 && services.length === draft.serviceSlugs.length;
   const values: Record<StepId, string | null> = {
     branch: branch?.name ?? null,
-    services: services.length
+    services: allServices
       ? `${services.map((s) => s.name).join(', ')}. Разом ${formatTotal(services)}`
       : null,
     time: draft.startsAt ? formatKyivDateTime(new Date(draft.startsAt)) : null,
@@ -43,10 +52,29 @@ export function DraftSummary({ current }: { current: StepId }) {
       <h2 id="draft-summary-title" className="text-xl font-bold">
         Ваш запис
       </h2>
+      {/* На кроках «Філія» і «Послуги» помилку тих самих запитів уже показує сам крок — не дублюємо. */}
+      {dataState.status === 'error' && current !== 'branch' && current !== 'services' && (
+        <div className="mt-4">
+          <InlineError
+            message={dataState.message}
+            retrying={dataState.retrying}
+            onRetry={dataState.retry}
+          />
+        </div>
+      )}
       <ol className="mt-4 flex flex-col">
         {STEPS.map((step) => {
           const isCurrent = step === current;
           const reachable = canOpenStep(step, draft) && !isCurrent;
+          const value = loadingStep[step] ? (
+            <Skeleton className="ml-6 h-5 w-40" />
+          ) : (
+            values[step] && (
+              <span className="pl-6 text-sm text-ink-muted group-hover:text-ink">
+                {values[step]}
+              </span>
+            )
+          );
           const title = (
             <span className="flex items-baseline gap-2">
               <span className="w-4 shrink-0 text-ink-muted">{stepIndex(step) + 1}</span>
@@ -64,11 +92,7 @@ export function DraftSummary({ current }: { current: StepId }) {
               {reachable ? (
                 <Link href={stepUrl(step)} className="group flex min-h-12 flex-col justify-center">
                   {title}
-                  {values[step] && (
-                    <span className="pl-6 text-sm text-ink-muted group-hover:text-ink">
-                      {values[step]}
-                    </span>
-                  )}
+                  {value}
                 </Link>
               ) : (
                 <div
@@ -78,9 +102,7 @@ export function DraftSummary({ current }: { current: StepId }) {
                   )}
                 >
                   {title}
-                  {values[step] && (
-                    <span className="pl-6 text-sm text-ink-muted">{values[step]}</span>
-                  )}
+                  {value}
                 </div>
               )}
             </li>
