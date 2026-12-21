@@ -1,11 +1,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, MapPin, Phone } from 'lucide-react';
+import { PopularServices } from '@/components/home/popular-services';
 import { QuickBooking } from '@/components/home/quick-booking';
 import { SiteFooter } from '@/components/site/site-footer';
 import { SiteHeader } from '@/components/site/site-header';
 import { Button } from '@/components/ui/button';
-import { LinkCard } from '@/components/ui/link-card';
 import { cn } from '@/lib/cn';
 import { formatUAH } from '@/lib/format';
 import {
@@ -158,27 +158,24 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Прайс: заголовок рядком, список на всю ширину у дві колонки на десктопі. */}
-        <section className="mx-auto max-w-page px-4 py-12 sm:px-6 lg:px-12 lg:py-24 xl:px-0">
+        {/* Популярні послуги з цінами (AC-M1-05): дані з GET /services, список у дві колонки на десктопі. */}
+        <section
+          aria-labelledby="popular-title"
+          className="mx-auto max-w-page px-4 py-12 sm:px-6 lg:px-12 lg:py-24 xl:px-0"
+        >
           <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
-            <h2 className="text-2xl font-bold lg:text-[2rem]">Ціни на роботу</h2>
+            <h2 id="popular-title" className="text-2xl font-bold lg:text-[2rem]">
+              Популярні послуги
+            </h2>
             <Link
               href="/services"
               className="hidden min-h-12 items-center gap-2 font-semibold underline underline-offset-4 lg:flex"
             >
-              Усі 20 послуг і ціни
+              Усі послуги і ціни
             </Link>
           </div>
-          <div className="mt-6 grid border-t border-ink lg:grid-cols-2 lg:gap-x-12">
-            {popularServices.map((s) => (
-              <LinkCard
-                key={s.slug}
-                href={bookingUrl({ services: [s.slug] })}
-                title={s.name}
-                meta={`≈ ${s.durationLabel}`}
-                aside={formatUAH(s.priceUah, { from: s.from })}
-              />
-            ))}
+          <div className="mt-6">
+            <PopularServices />
           </div>
           <p className="mt-6 max-w-[68ch] text-sm text-ink-muted">
             Ціна роботи, запчастини окремо. Гарантія на&nbsp;роботу 6&nbsp;місяців. Якщо знайдемо ще
@@ -188,7 +185,7 @@ export default function HomePage() {
             href="/services"
             className="mt-4 flex min-h-12 items-center font-semibold underline underline-offset-4 lg:hidden"
           >
-            Усі 20 послуг і ціни
+            Усі послуги і ціни
           </Link>
         </section>
 
