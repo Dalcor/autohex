@@ -7,20 +7,22 @@ import { Select } from '@/components/ui/select';
 import { TextField } from '@/components/ui/text-field';
 import { Textarea } from '@/components/ui/textarea';
 
-const carMakes = [
-  'Toyota',
-  'Volkswagen',
-  'Skoda',
-  'Renault',
-  'Hyundai',
-  'Kia',
-  'Nissan',
-  'Ford',
-  'BMW',
-  'Mercedes-Benz',
-  'Audi',
-  'Mazda',
-].map((m) => ({ value: m, label: m }));
+/** Марка → типова модель для підказки формату «Напр. Octavia» у полі «Модель». */
+const modelExample: Record<string, string> = {
+  Toyota: 'Corolla',
+  Volkswagen: 'Golf',
+  Skoda: 'Octavia',
+  Renault: 'Megane',
+  Hyundai: 'Tucson',
+  Kia: 'Sportage',
+  Nissan: 'Qashqai',
+  Ford: 'Focus',
+  BMW: 'X3',
+  'Mercedes-Benz': 'E 220',
+  Audi: 'A4',
+  Mazda: 'CX-5',
+};
+const carMakes = Object.keys(modelExample).map((m) => ({ value: m, label: m }));
 
 /**
  * Поля кроку «Авто і контакти» в порядку майстра M3: марка → модель → рік → держномер, коментар, згода.
@@ -39,14 +41,18 @@ export function FormDemo() {
         onValueChange={setMake}
         error={make ? undefined : 'Оберіть марку авто'}
       />
-      <TextField label="Модель" placeholder="Corolla" error="Вкажіть модель авто" />
+      <TextField
+        label="Модель"
+        placeholder={`Напр. ${modelExample[make ?? ''] ?? 'Octavia'}`}
+        error="Вкажіть модель авто"
+      />
       <Select
         label="Рік випуску"
         optional
         placeholder="Оберіть рік"
         options={['2024', '2020', '2016', '2012'].map((y) => ({ value: y, label: y }))}
       />
-      <TextField label="Держномер" optional placeholder="AA 1234 BB" />
+      <TextField label="Держномер" optional placeholder="Напр. АА 1234 ВВ" />
       <Textarea
         className="sm:col-span-2"
         label="Що відбувається з авто"

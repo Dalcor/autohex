@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { PAGE_ERROR_TEXT } from './page-error-text';
 import { PageNotice } from './page-notice';
 
 /** Сторінка не відрендерилась: людський текст і повтор; технічні деталі — лише в консоль. */
@@ -20,7 +21,7 @@ export function PageError({ onRetry }: { onRetry: () => void }) {
         </>
       }
     >
-      <p>Сервер не відповів. Спробуйте ще раз за хвилину або запишіться телефоном.</p>
+      <p>{PAGE_ERROR_TEXT}</p>
     </PageNotice>
   );
 }

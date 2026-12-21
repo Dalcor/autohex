@@ -104,7 +104,7 @@ export default function DesignSystemPage() {
 
         <Section title="Поля">
           <div className="grid max-w-3xl gap-6 sm:grid-cols-2">
-            <TextField label="Ім’я" placeholder="Олена" autoComplete="given-name" />
+            <TextField label="Ім’я" autoComplete="given-name" />
             <TextField
               label="Телефон"
               prefix="+380"

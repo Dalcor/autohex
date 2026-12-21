@@ -1,4 +1,5 @@
 import { apiMessages } from '@autohex/contracts';
+import { PAGE_ERROR_TEXT } from '../../src/components/site/page-error-text';
 import { expect, test } from '../fixtures';
 import { TECH_WORDS, visibleText } from '../helpers/dom';
 import { saveScreenshot } from '../helpers/screens';
@@ -89,9 +90,7 @@ test.describe('M0 сторінки і платформа', () => {
     await page.goto('/design-system/error-preview');
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1 })).toHaveText('Сторінка не завантажилась');
-    await expect(main).toContainText(
-      'Сервер не відповів. Спробуйте ще раз за хвилину або запишіться телефоном.',
-    );
+    await expect(main).toContainText(PAGE_ERROR_TEXT);
     await expect(main.getByRole('button', { name: 'Спробувати ще раз' })).toBeVisible();
     await expect(main.getByRole('link', { name: 'На головну' })).toHaveAttribute('href', '/');
     expect(await visibleText(main)).not.toMatch(TECH_WORDS);
@@ -119,6 +118,11 @@ test.describe('M0 сторінки і платформа', () => {
     await page.getByRole('combobox', { name: 'Марка' }).click();
     await page.getByRole('option', { name: 'Skoda' }).click();
     await expect(page.getByRole('combobox', { name: 'Марка' })).toContainText('Skoda');
+    // Підказка моделі узгоджена з обраною маркою.
+    await expect(page.getByRole('textbox', { name: 'Модель' })).toHaveAttribute(
+      'placeholder',
+      'Напр. Octavia',
+    );
     await page.evaluate(() => window.scrollTo(0, 0));
     await saveScreenshot(page, testInfo, 'M0', 'design-system');
   });

@@ -172,7 +172,7 @@ export default function PrivacyPage() {
                 <li key={s.id}>
                   <a
                     href={`#${s.id}`}
-                    className="flex min-h-12 items-center border-b border-line underline-offset-4 hover:underline lg:text-ink-muted lg:no-underline lg:hover:text-ink"
+                    className="flex min-h-12 items-center border-b border-line underline underline-offset-4 lg:text-ink-muted lg:no-underline lg:hover:text-ink lg:hover:underline"
                   >
                     {s.title}
                   </a>
