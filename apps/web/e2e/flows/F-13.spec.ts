@@ -21,6 +21,10 @@ test.describe('F-13 Автооновлення списку', () => {
     await page.goto('/admin/bookings');
     await expect(statusTab(page, 'Нові')).toHaveAccessibleName('Нові 0');
     await expect(page.getByText(adminBookingMessages.emptyAll)).toBeVisible();
+    // Дія в загальному порожньому стані: перевірити запис очима клієнта (design M5 8).
+    const booking = page.getByRole('link', { name: 'Відкрити сторінку запису' });
+    await expect(booking).toHaveAttribute('href', '/booking');
+    await expect(booking).toHaveAttribute('target', '_blank');
     await expect(page).toHaveTitle('Заявки · AutoHex Адмінка');
     await saveScreenshot(page, testInfo, 'M5', 'F-13-admin-empty');
 

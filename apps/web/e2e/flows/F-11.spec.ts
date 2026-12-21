@@ -60,7 +60,7 @@ test.describe('F-11 Обробка заявки', () => {
     await expect(history).toHaveCount(2);
     await expect(history.nth(1)).toContainText('Підтверджена');
     await expect(history.nth(1)).toContainText(ADMIN.name);
-    await expect(history.nth(1)).toContainText('13.01 09:10');
+    await expect(history.nth(1)).toContainText('ср, 13 січня, 09:10');
     await saveScreenshot(page, testInfo, 'M5', 'F-11-admin-booking-confirmed');
 
     // 5. «Взяти в роботу» → «В роботі», «Завершити» → «Виконана»; кнопок зміни статусу немає (AC-M5-06).

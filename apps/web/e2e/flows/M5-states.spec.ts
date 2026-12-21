@@ -1,4 +1,4 @@
-import { adminBookingMessages, apiMessages } from '@autohex/contracts';
+import { adminBookingMessages, apiMessages, changedByOtherMessage } from '@autohex/contracts';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { expectNoHorizontalScroll, findSmallTapTargets } from '../helpers/a11y';
@@ -53,7 +53,7 @@ test.describe('M5 Стани адмінки заявок', () => {
     const rows =
       testInfo.project.name === 'mobile'
         ? skeleton.locator('ul > li')
-        : skeleton.locator('div.grid');
+        : skeleton.locator('tbody tr');
     await expect(rows).toHaveCount(10);
     await saveScreenshot(page, testInfo, 'M5', 'M5-list-loading');
     await page.unroute(LIST_API);
@@ -143,7 +143,7 @@ test.describe('M5 Стани адмінки заявок', () => {
     await saveScreenshot(page, testInfo, 'M5', 'M5-booking-not-found');
   });
 
-  test('M5 конфлікт: заявку щойно підтвердив інший адміністратор → пояснення з API і свіжі кнопки', async ({
+  test('M5 конфлікт: заявку щойно підтвердив інший адміністратор → «Інший адміністратор уже змінив статус…» і свіжі кнопки', async ({
     adminPage: page,
     request,
   }, testInfo) => {
@@ -160,7 +160,7 @@ test.describe('M5 Стани адмінки заявок', () => {
     ).toBe(200);
     await page.getByRole('button', { name: 'Підтвердити' }).click();
     const alert = page.getByRole('main').getByRole('alert');
-    await expect(alert).toContainText('Заявка вже має статус „Підтверджена“. Оновіть сторінку.');
+    await expect(alert).toContainText(changedByOtherMessage('CONFIRMED'));
     await expect(page.getByRole('button', { name: 'Взяти в роботу' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Підтвердити' })).toHaveCount(0);
     expect(await visibleText(alert)).not.toMatch(TECH_LEAK);
@@ -204,10 +204,35 @@ test.describe('M5 Стани адмінки заявок', () => {
       timeout: 5_000,
     });
     await expect(note).toHaveValue('Перезвонити після 18:00');
+    // Помилка стоїть на місці підказки, а не під нею (design M5 9).
+    await expect(page.getByText('Бачать лише адміністратори. Зберігається сама.')).toHaveCount(0);
     await saveScreenshot(page, testInfo, 'M5', 'M5-note-error');
     await page.unroute(pattern);
     await page.getByRole('button', { name: 'Зберегти ще раз' }).click();
     await expect(page.getByText('Збережено')).toBeVisible();
+  });
+
+  test('M5 нотатка: вихід зі сторінки одразу після набору — текст не губиться (reviewer M5 2)', async ({
+    adminPage: page,
+    request,
+  }) => {
+    await createBooking(request);
+    await openFirst(page);
+    const card = page.url();
+    await page.getByLabel('Нотатка адміністратора').fill('Клієнт привезе свої колодки');
+    await page.getByRole('link', { name: 'Усі заявки' }).click();
+    await expect(bookingRows(page)).toHaveCount(1);
+    const id = card.split('/').pop() ?? '';
+    await expect
+      .poll(async () => {
+        const res = await page.request.get(`/api/admin/bookings/${id}`);
+        return ((await res.json()) as { adminNote: string | null }).adminNote;
+      })
+      .toBe('Клієнт привезе свої колодки');
+    await page.goto(card);
+    await expect(page.getByLabel('Нотатка адміністратора')).toHaveValue(
+      'Клієнт привезе свої колодки',
+    );
   });
 
   test('AC-M5-09 на 390 px список читається без горизонтальної прокрутки, кнопки статусу ≥ 48 px', async ({

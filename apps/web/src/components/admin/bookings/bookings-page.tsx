@@ -260,7 +260,7 @@ export function BookingsPage() {
         </div>
       </div>
 
-      {/* Одна кнопка скидання: коли список порожній, її показує порожній стан (D-518). */}
+      {/* Одна кнопка скидання: коли список порожній, її показує порожній стан (D-515). */}
       {narrowing && data && data.items.length > 0 && (
         <Button asChild variant="ghost" className="-mt-2 self-start px-0">
           <Link href={bookingsHref(RESET_FILTERS)}>Скинути фільтри</Link>

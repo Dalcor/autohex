@@ -67,9 +67,17 @@ test.describe('F-14 Фільтри, пошук і пагінація', () => {
     await expect(page).toHaveURL(/[?&]q=4567/);
     await expect(bookingRows(page)).toHaveCount(1);
     await expect(bookingRows(page).first()).toContainText('+380 67 123 45 67');
+    // Картка і назад «Усі заявки» → той самий список з філією й пошуком (reviewer M5 7, D-520).
+    const filtered = page.url();
+    await bookingRows(page).first().getByRole('link').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Заявка AH-\d+$/);
+    await page.getByRole('link', { name: 'Усі заявки' }).click();
+    await expect(page).toHaveURL(filtered);
+    await expect(page.getByRole('searchbox', { name: 'Пошук' })).toHaveValue('4567');
+    await expect(bookingRows(page)).toHaveCount(1);
 
     // 4. Скинути фільтри → 20 рядків, «1 2 3», сторінка 3 — 5 рядків (AC-M5-10).
-    await page.getByRole('link', { name: 'Скинути', exact: true }).click();
+    await page.getByRole('link', { name: 'Скинути фільтри' }).click();
     await expect(page).toHaveURL(/\/admin\/bookings$/);
     await expect(page.getByRole('searchbox', { name: 'Пошук' })).toHaveValue('');
     await expect(bookingRows(page)).toHaveCount(20);
@@ -94,8 +102,22 @@ test.describe('F-14 Фільтри, пошук і пагінація', () => {
     // 5. Фільтр без результатів → «За цими фільтрами заявок немає» + «Скинути фільтри».
     await page.getByRole('searchbox', { name: 'Пошук' }).fill('Неіснуючий');
     await expect(page.getByText(`${adminBookingMessages.emptyFiltered}.`)).toBeVisible();
+    // Кнопка скидання одна — у порожньому стані (design M5 1).
+    await expect(page.getByRole('link', { name: 'Скинути фільтри' })).toHaveCount(1);
     await saveScreenshot(page, testInfo, 'M5', 'F-14-admin-filtered-empty');
     await page.getByRole('link', { name: 'Скинути фільтри' }).click();
+    await expect(bookingRows(page)).toHaveCount(20);
+
+    // Очищення пошуку власною кнопкою 48×48 (design M5 2).
+    await page.getByRole('searchbox', { name: 'Пошук' }).fill('4567');
+    await expect(bookingRows(page)).toHaveCount(1);
+    const clear = page.getByRole('button', { name: 'Очистити пошук' });
+    const box = (await clear.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(48);
+    expect(box.height).toBeGreaterThanOrEqual(48);
+    await clear.click();
+    await expect(page.getByRole('searchbox', { name: 'Пошук' })).toHaveValue('');
+    await expect(page).toHaveURL(/\/admin\/bookings$/);
     await expect(bookingRows(page)).toHaveCount(20);
   });
 });
