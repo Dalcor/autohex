@@ -9,6 +9,26 @@ export const TEST_NOW = '2027-01-13T09:10:00+02:00';
 /** API напряму (не через rewrite Next) — для службових /__test__/* запитів. */
 export const API_URL = resolveApiUrl();
 
+/** Адміністратор із сиду (docs/user-flows.md, «Тестові дані»; apps/api/src/seed/admin.ts). */
+export const ADMIN = {
+  email: 'admin@autohex.local',
+  password: 'admin-local-only',
+  name: 'Адміністратор',
+} as const;
+
+/**
+ * Вхід адміністратора в контексті сторінки: POST /api/auth/login (через rewrite сайту, як браузер),
+ * cookie ah_session лягає в cookie-сховище контексту. Вхід — з «зараз» = TEST_NOW, щоб сесія (7 днів)
+ * була дійсною і для зафіксованого часу сценаріїв, і для реального.
+ */
+export async function loginAsAdmin(page: Page): Promise<void> {
+  const res = await page.request.post('/api/auth/login', {
+    data: { email: ADMIN.email, password: ADMIN.password },
+    headers: { [TEST_NOW_HEADER]: TEST_NOW },
+  });
+  expect(res.status(), 'вхід адміністратора з сиду (POST /api/auth/login)').toBe(200);
+}
+
 type Fixtures = {
   /** Чиста тестова база + сід, порожня mock-пошта, скинуті ліміти (POST /__test__/reset). */
   resetDb: () => Promise<void>;
@@ -19,7 +39,10 @@ type Fixtures = {
   freezeTime: (iso?: string) => Promise<void>;
   /** Листи mock-пошти (GET /__test__/mail). */
   readMail: () => Promise<TestMail[]>;
-  /** Сторінка з увійденим адміністратором. Заготовка: вхід з’явиться в M4. */
+  /**
+   * Сторінка з увійденим адміністратором (cookie ah_session у контексті). Сторінку ще не відкрито —
+   * тест сам робить `adminPage.goto('/admin/bookings')`. Успішний вхід обнуляє ліміт спроб (M4).
+   */
   adminPage: Page;
 };
 
@@ -47,9 +70,8 @@ export const test = base.extend<Fixtures>({
     });
   },
 
-  adminPage: async ({ page }, provide, testInfo) => {
-    // M4 замінить це входом: POST /api/auth/login з admin@autohex.local і cookie ah_session у контексті.
-    testInfo.skip(true, 'Фікстура adminPage з’явиться разом із входом адміністратора (M4).');
+  adminPage: async ({ page }, provide) => {
+    await loginAsAdmin(page);
     await provide(page);
   },
 });

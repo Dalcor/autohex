@@ -63,16 +63,12 @@ function LogoutButton({ onError }: { onError: (message: string | null) => void }
   );
 }
 
+/** Скелетон під структуру сторінки розділу: заголовок і блок вмісту. */
 function ShellSkeleton() {
   return (
     <div aria-hidden className="flex flex-col gap-6">
-      <Skeleton className="h-9 w-48 lg:h-12" />
-      <Skeleton className="h-6 w-full max-w-xl" />
-      <div className="flex flex-col gap-2">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-16 w-full rounded-md" />
-        ))}
-      </div>
+      <Skeleton className="h-9 w-40 lg:h-12 lg:w-56" />
+      <Skeleton className="h-24 w-full max-w-2xl rounded-md" />
     </div>
   );
 }
@@ -121,7 +117,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <>
       <AdminBar
         nav={
-          isAdmin && user ? (
+          me.isPending || unauthorized ? (
+            <div className="flex min-h-12 items-center lg:min-h-16">
+              <Skeleton className="h-6 w-20 bg-paper/20" />
+            </div>
+          ) : isAdmin && user ? (
             <div className="flex items-center justify-between gap-4">
               <AdminNav />
               {/* На мобільному ім’я — у рядку розділів, на десктопі — поруч із «Вийти». */}

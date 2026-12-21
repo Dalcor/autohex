@@ -12,10 +12,7 @@ export default function AdminBookingsPage() {
     <div className="flex flex-col gap-6">
       <h1 className="text-[1.75rem] leading-tight font-bold lg:text-[2.5rem]">Заявки</h1>
       <Card className="max-w-2xl">
-        <p>Список заявок з сайту з’явиться тут разом з модулем заявок (M5).</p>
-        <p className="mt-2 text-ink-muted">
-          Вхід і вихід уже працюють: ця сторінка відкривається лише після входу.
-        </p>
+        <p>Тут з’явиться список заявок з сайту: нові вгорі, з телефоном клієнта і часом візиту.</p>
       </Card>
     </div>
   );
