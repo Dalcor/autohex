@@ -63,6 +63,19 @@ jobs:
     name: E2E (Playwright)
     runs-on: ubuntu-latest
     needs: build
+    env:
+      # Playwright сам піднімає API (NODE_ENV=test) і скидає цю базу (db:reset:test створить її).
+      TEST_DATABASE_URL: postgresql://autohex:autohex@localhost:5432/autohex_test?schema=public
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: autohex
+          POSTGRES_PASSWORD: autohex
+          POSTGRES_DB: autohex
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U autohex" --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -12,13 +12,53 @@ cp .env.example .env            # для docker compose
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
 npm run db:up                   # PostgreSQL 17 у Docker на :5432
-npm run db:migrate -w @autohex/api   # після появи моделей (M1+)
-npm run db:seed -w @autohex/api
+npm run db:migrate              # міграції в базу з DATABASE_URL (нова: npm run db:migrate -- --name <id>-<що>)
+npm run db:seed                 # демо-дані (філії, послуги, адміністратор — з’являються з M1, M2, M4)
 npm run dev                     # web :3000, api :4000
 ```
 
 Перевірки: `npm run check` (typecheck + lint + тести), `npm run build`, `npm run e2e`.
 Усі зовнішні сервіси за замовчуванням — **mock**: проєкт повністю працює без жодного ключа.
+
+API в dev-режимі запускається через `tsc --watch` + `node --watch dist/main.js` (`apps/api/scripts/dev.mjs`), а не `tsx`:
+esbuild не емітить метадані декораторів, і DI NestJS тихо підставляє `undefined` (D-033).
+
+### Порти й база через змінні оточення
+
+| Змінна              | За замовчуванням                                           | Хто читає                                                        |
+| ------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------- |
+| `WEB_PORT`          | `3000`                                                     | `next dev` / `next start`, Playwright, CORS                      |
+| `PORT` / `API_PORT` | `4000`                                                     | API (`PORT` має пріоритет — так його задає Render)               |
+| `API_URL`           | `http://localhost:${API_PORT}`                             | rewrite `/api/*` у `next.config.ts`, `serverApiFetch`            |
+| `DATABASE_URL`      | `postgresql://autohex:autohex@localhost:5432/autohex`      | API, `db:migrate`, `db:seed`                                     |
+| `TEST_DATABASE_URL` | `postgresql://autohex:autohex@localhost:5432/autohex_test` | `db:reset:test`, e2e                                             |
+| `TRUST_PROXY_HOPS`  | `0`                                                        | API: скільки проксі перед ним (IP клієнта для rate limit, D-035) |
+
+`API_URL` для `next start` треба задати **під час `next build`**: rewrite фіксується в збірці.
+
+### Паралельні модулі в окремих worktree (D-030)
+
+Кожен модуль — свій worktree, свої порти `31NN`/`41NN` і своя база `autohex_<id>` в одному Postgres з docker compose:
+
+```sh
+docker exec autohex-step1-postgres-1 createdb -U autohex autohex_m1   # dev-база модуля
+API_PORT=4101 WEB_PORT=3101 DATABASE_URL=postgresql://autohex:autohex@localhost:5432/autohex_m1 npm run dev
+WEB_PORT=3101 API_PORT=4101 TEST_DATABASE_URL=postgresql://autohex:autohex@localhost:5432/autohex_m1_test npm run e2e
+```
+
+### E2E
+
+`npm run e2e` сам піднімає обидва сервери (`apps/web/playwright.config.ts`, `webServer`):
+
+1. API: збірка contracts і api → `db:reset:test` (порожня схема → `prisma migrate deploy` → сід) → `NODE_ENV=test node dist/main.js`
+   на `API_PORT` з `DATABASE_URL=TEST_DATABASE_URL`. Лише в `NODE_ENV=test` працюють заголовок `x-test-now`,
+   `GET /__test__/mail` і `POST /__test__/reset`.
+2. Web: `next dev` (у CI — `next start`) на `WEB_PORT` з `API_URL` на цей API.
+
+Якщо на цих портах уже щось слухає, Playwright його перевикористає (поза CI) — тоді API має бути запущений з `NODE_ENV=test`.
+`db:reset:test` відмовляється працювати з базою, чия назва не закінчується на `_test` (D-036).
+Фікстури (`apps/web/e2e/fixtures.ts`): `resetDb`, `freezeTime` (за замовчуванням ср 2027-01-13 09:10, Київ), `readMail`,
+`adminPage` (заготовка до M4). Тести йдуть в один потік, бо ділять тестову базу (D-037).
 
 ## Ключі зовнішніх сервісів
 
@@ -40,11 +80,11 @@ npm run dev                     # web :3000, api :4000
 
 **API → Render.** New → Web Service → репозиторій, Root Directory: порожньо (монорепо),
 Build: `npm ci && npm run build -w @autohex/contracts && npm run build -w @autohex/api && npm run db:deploy -w @autohex/api`,
-Start: `npm run start -w @autohex/api`, Health Check Path: `/health`, Node 24. Env — з таблиці вище (`*_PROVIDER`, `DATABASE_URL`, `SESSION_SECRET`, `WEB_ORIGIN`).
+Start: `npm run start -w @autohex/api`, Health Check Path: `/health`, Node 24. Env — з таблиці вище (`*_PROVIDER`, `DATABASE_URL`, `SESSION_SECRET`, `WEB_ORIGIN`, `TRUST_PROXY_HOPS=2`). `NODE_ENV=production` — тестових маршрутів `/__test__` тоді немає.
 Безкоштовний план Render «засинає» — перший запит після простою ~30–50 с (див. питання власнику).
 
 **Web → Vercel.** Import Project → Root Directory `apps/web`, Framework Next.js, Install Command `cd ../.. && npm ci`,
-Build Command `cd ../.. && npm run build -w @autohex/contracts && npm run build -w @autohex/web`. Env: `API_URL`, `NEXT_PUBLIC_*`.
+Build Command `cd ../.. && npm run build -w @autohex/contracts && npm run build -w @autohex/web`. Env: `API_URL` (потрібен уже під час збірки — rewrite `/api/*`), `NEXT_PUBLIC_*`.
 
 **GitHub.** Захист гілки `master`: обов’язковий зелений CI, PR-рев’ю. Агенти не пушать у `master`.
 
