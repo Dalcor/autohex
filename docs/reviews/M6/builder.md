@@ -8,7 +8,7 @@
 - `npm run check` — зелений: contracts 20, api 110 (нових для M6: `notifications.test.ts` 8, `templates.test.ts` 6,
   `mail-config.test.ts` 4, `resend-mail-sender.test.ts` 2), web 75, scripts 15.
 - `npm run build` — зелений.
-- `npm run e2e` (`WEB_PORT=3106 API_PORT=4106 TEST_DATABASE_URL=…/autohex_m6_test`) — див. «Підсумок e2e» нижче.
+- `npm run e2e` (`WEB_PORT=3106 API_PORT=4106 TEST_DATABASE_URL=…/autohex_m6_test`) після злиття `autohex-step1`: **325 пройдено, 11 пропущено** (сценарії однієї ширини), 0 впало; M6 — 4 з 4, F-02 з кроком 9 — зелений.
 - Ручна перевірка AC-M6-04 на збірці: `MAIL_PROVIDER=real RESEND_API_KEY= node apps/api/dist/main.js` → у лог
   `ERROR [Bootstrap] API не запущено: MAIL_PROVIDER=real потребує RESEND_API_KEY`, код виходу 1 (перед ним Nest друкує свій стек ініціалізації).
 
