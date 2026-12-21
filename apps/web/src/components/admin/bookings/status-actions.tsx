@@ -11,7 +11,7 @@ import {
   type AdminBooking,
   type BookingStatus,
 } from '@autohex/contracts';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { InlineError } from '@/components/ui/inline-error';
@@ -60,6 +60,8 @@ export function StatusActions({
   const [reason, setReason] = useState('');
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [pendingTarget, setPendingTarget] = useState<Target | null>(null);
+  /** Після скасування кнопки «Скасувати» вже немає — фокус переходить на заголовок «Статус» (D-525). */
+  const heading = useRef<HTMLHeadingElement>(null);
 
   const next = bookingStatusTransitions[booking.status].filter(
     (s): s is Target => s !== 'NEW' && s !== 'CANCELLED',
@@ -104,7 +106,12 @@ export function StatusActions({
       className="flex flex-col gap-4 rounded-md border border-line bg-surface p-4 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="status-title" className="text-lg font-semibold lg:text-xl">
+        <h2
+          ref={heading}
+          id="status-title"
+          tabIndex={-1}
+          className="text-lg font-semibold focus:outline-none lg:text-xl"
+        >
           Статус
         </h2>
         <StatusBadge status={booking.status} />
@@ -162,6 +169,7 @@ export function StatusActions({
         confirming={change.isPending && pendingTarget === 'CANCELLED'}
         onConfirm={() => run('CANCELLED', reason)}
         error={dialogError}
+        fallbackFocus={heading}
       >
         <Textarea
           label="Причина"

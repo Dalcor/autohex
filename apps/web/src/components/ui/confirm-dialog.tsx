@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertDialog } from 'radix-ui';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Button } from './button';
 import { InlineError } from './inline-error';
 
@@ -24,6 +24,12 @@ type ConfirmDialogProps = {
   confirmingText?: string;
   /** Помилка дії — над кнопками, введене лишається. */
   error?: string | null;
+  /**
+   * Куди перевести фокус, коли діалог закрито після підтвердження (дія могла прибрати кнопку-відкривач,
+   * напр. «Скасувати» в уже скасованій заявці) або відкривача більше немає. Зазвичай — заголовок розділу
+   * з `tabIndex={-1}`. Без неї — фокус на відкривач, якщо він ще є.
+   */
+  fallbackFocus?: RefObject<HTMLElement | null>;
 };
 
 /**
@@ -32,6 +38,7 @@ type ConfirmDialogProps = {
  * кнопки на всю ширину; від 640 px — вікно по центру.
  * Діалог керується `open` без `AlertDialog.Trigger`, тож Radix не знає, куди повернути фокус: компонент
  * запам’ятовує елемент, з якого діалог відкрили, і після закриття (Escape, відмова) повертає фокус на нього (WCAG 2.4.3).
+ * Після підтвердження (діалог закрив власник, а не користувач) чи коли відкривача вже немає — на `fallbackFocus` (D-525).
  */
 export function ConfirmDialog({
   open,
@@ -45,20 +52,38 @@ export function ConfirmDialog({
   confirming = false,
   confirmingText = 'Зберігаємо…',
   error,
+  fallbackFocus,
 }: ConfirmDialogProps) {
   /** Елемент, що мав фокус до відкриття (зазвичай кнопка, яка відкрила діалог). */
   const returnFocus = useRef<HTMLElement | null>(null);
+  /** Користувач сам закрив діалог (Escape, «Не скасовувати») — тоді відкривач на місці і фокус іде на нього. */
+  const dismissed = useRef(false);
 
-  // Діалог закрився (Escape, «Не скасовувати», успіх): повернути фокус туди, звідки його відкрили.
-  // Ефект іде вже після того, як вміст діалогу й пастка фокусу прибрані, тож фокус не перехоплюється назад.
+  // Діалог закрився: повернути фокус. Ефект іде вже після того, як вміст діалогу й пастка фокусу прибрані,
+  // тож фокус не перехоплюється назад.
   useEffect(() => {
-    if (open) return;
-    const target = returnFocus.current;
+    if (open) {
+      dismissed.current = false;
+      return;
+    }
+    const opener = returnFocus.current;
+    const wasDismissed = dismissed.current;
     returnFocus.current = null;
-    if (target?.isConnected) target.focus();
-  }, [open]);
+    dismissed.current = false;
+    const fallback = fallbackFocus?.current;
+    if (wasDismissed && opener?.isConnected) opener.focus();
+    else if (fallback?.isConnected) fallback.focus();
+    else if (opener?.isConnected) opener.focus();
+  }, [open, fallbackFocus]);
   return (
-    <AlertDialog.Root open={open} onOpenChange={(next) => !confirming && onOpenChange(next)}>
+    <AlertDialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (confirming) return;
+        if (!next) dismissed.current = true;
+        onOpenChange(next);
+      }}
+    >
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-40 bg-ink/60" />
         <AlertDialog.Content
