@@ -4,7 +4,6 @@ import {
   type AdminBooking,
   type AdminBookingList,
   type ChangeBookingStatusInput,
-  type UpdateAdminBookingInput,
 } from '@autohex/contracts';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api';
@@ -53,18 +52,6 @@ export function useChangeStatus(id: string) {
   return useMutation({
     mutationFn: (body: ChangeBookingStatusInput) =>
       apiFetch<AdminBooking>(`/admin/bookings/${encodeURIComponent(id)}/status`, {
-        method: 'PATCH',
-        body: JSON.stringify(body),
-      }),
-    onSuccess: apply,
-  });
-}
-
-export function useUpdateBooking(id: string) {
-  const apply = useApplyBooking(id);
-  return useMutation({
-    mutationFn: (body: UpdateAdminBookingInput) =>
-      apiFetch<AdminBooking>(`/admin/bookings/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         body: JSON.stringify(body),
       }),

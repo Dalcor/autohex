@@ -5,6 +5,7 @@ import {
   bookingStatusLabels,
   formatKyivDateTime,
   formatUaPhone,
+  type BookingStatus,
   type AdminBooking,
 } from '@autohex/contracts';
 import { ChevronLeft, Phone } from 'lucide-react';
@@ -15,17 +16,17 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
 import { InlineError } from '@/components/ui/inline-error';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatHistoryTime } from '@/lib/admin-bookings';
+import { formatDateTime, listHref } from '@/lib/admin-bookings';
 import { ApiRequestError, loadErrorMessage } from '@/lib/api';
-import { formatDuration, formatServicePrice, formatUAH } from '@/lib/format';
+import { formatDuration, formatServicePrice, formatUAH, keepShortWords } from '@/lib/format';
 import { AdminNote } from './admin-note';
 import { useAdminBooking } from './queries';
 import { StatusActions } from './status-actions';
 
-function BackLink() {
+function BackLink({ href }: { href: string }) {
   return (
     <Link
-      href="/admin/bookings"
+      href={href}
       className="flex min-h-12 items-center gap-1 self-start font-semibold underline-offset-4 hover:underline"
     >
       <Icon icon={ChevronLeft} />
@@ -84,7 +85,7 @@ function Details({ booking: b }: { booking: AdminBooking }) {
         <ul className="flex flex-col gap-2">
           {b.services.map((s) => (
             <li key={s.name} className="flex items-start justify-between gap-4">
-              <span>{s.name}</span>
+              <span>{keepShortWords(s.name)}</span>
               <span className="shrink-0 font-semibold tabular">{formatServicePrice(s)}</span>
             </li>
           ))}
@@ -125,7 +126,7 @@ function History({ booking }: { booking: AdminBooking }) {
                   : bookingStatusLabels[h.toStatus]}
               </p>
               <p className="shrink-0 text-sm text-ink-muted">
-                <time dateTime={h.createdAt}>{formatHistoryTime(h.createdAt)}</time>
+                <time dateTime={h.createdAt}>{formatDateTime(h.createdAt)}</time>
               </p>
             </div>
             {h.fromStatus !== null && (
@@ -174,8 +175,12 @@ function DetailSkeleton() {
  * `/admin/bookings/[id]` (docs/spec.md, M5 «UI»): клієнт з «Зателефонувати», візит, філія, авто, послуги
  * з цінами, коментар; праворуч (на телефоні — одразу під заголовком) статус і кнопки, нотатка, історія.
  */
-export function BookingDetail({ id }: { id: string }) {
+export function BookingDetail({ id, list }: { id: string; list?: string | null }) {
   const query = useAdminBooking(id);
+  const back = listHref(list);
+  /** Свіжа заявка після 409: щоб пояснити, на що саме інший адміністратор змінив статус. */
+  const reload = async (): Promise<BookingStatus | undefined> =>
+    (await query.refetch()).data?.status;
   const b = query.data;
 
   useEffect(() => {
@@ -187,13 +192,13 @@ export function BookingDetail({ id }: { id: string }) {
     const missing = query.error instanceof ApiRequestError && query.error.status === 404;
     return (
       <div className="flex max-w-2xl flex-col gap-4">
-        <BackLink />
+        <BackLink href={back} />
         {missing ? (
           <EmptyState
             message={adminBookingMessages.notFound}
             action={
               <Button asChild variant="secondary">
-                <Link href="/admin/bookings">До списку заявок</Link>
+                <Link href={back}>До списку заявок</Link>
               </Button>
             }
           />
@@ -212,14 +217,14 @@ export function BookingDetail({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:grid-rows-[auto_auto_auto_1fr]">
       <div className="flex flex-col gap-2 lg:col-span-12">
-        <BackLink />
+        <BackLink href={back} />
         <h1 className="text-[1.75rem] leading-tight font-bold lg:text-[2.5rem]">
           Заявка {b.number}
         </h1>
-        <p className="text-ink-muted">Створена {formatKyivDateTime(new Date(b.createdAt))}</p>
+        <p className="text-ink-muted">Створена {formatDateTime(b.createdAt)}</p>
       </div>
       <div className="lg:col-span-4 lg:col-start-9 lg:row-start-2 lg:self-start">
-        <StatusActions booking={b} onStale={() => void query.refetch()} />
+        <StatusActions booking={b} onStale={reload} />
       </div>
       <div className="lg:col-span-8 lg:col-start-1 lg:row-span-3 lg:row-start-2">
         <Details booking={b} />

@@ -5,6 +5,7 @@ import {
   apiMessages,
   bookingStatusActionLabels,
   bookingStatusTransitions,
+  changedByOtherMessage,
   STATUS_NOTE_MAX,
   statusChangedToast,
   type AdminBooking,
@@ -41,14 +42,16 @@ function changeErrorText(e: unknown): string {
 /**
  * Статус і кнопки наступних статусів (docs/spec.md, M5): лише дозволені переходи; «Скасувати» —
  * через діалог підтвердження з необов’язковою причиною. Успіх — тост «Статус змінено: …» (4 с).
- * 409 (заявку щойно змінили чи статус кінцевий) — текст з API над кнопками і свіжа заявка з сервера.
+ * 409 (заявку щойно змінили чи статус кінцевий) — свіжа заявка з сервера і пояснення над кнопками:
+ * якщо статус змінив інший адміністратор — «Інший адміністратор уже змінив статус на «…»…».
  */
 export function StatusActions({
   booking,
   onStale,
 }: {
   booking: AdminBooking;
-  onStale: () => void;
+  /** Перечитати заявку після 409/404; повертає свіжий статус (якщо заявку вдалося отримати). */
+  onStale: () => Promise<BookingStatus | undefined>;
 }) {
   const toast = useToast();
   const change = useChangeStatus(booking.id);
@@ -80,10 +83,16 @@ export function StatusActions({
           const conflict = e instanceof ApiRequestError && (e.status === 409 || e.status === 404);
           if (conflict) {
             setCancelOpen(false);
-            onStale();
+            setError({ text });
+            const before = booking.status;
+            // Інший адміністратор устиг змінити статус — кажемо, на який, і просимо вибрати дію ще раз (D-517).
+            void onStale().then((fresh) => {
+              if (fresh && fresh !== before) setError({ text: changedByOtherMessage(fresh) });
+            });
+            return;
           }
-          if (cancelOpen && !conflict) setDialogError(text);
-          else setError({ text, retry: conflict ? undefined : status });
+          if (cancelOpen) setDialogError(text);
+          else setError({ text, retry: status });
         },
       },
     );
