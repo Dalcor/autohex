@@ -1,6 +1,14 @@
-import type { AuthResponse, TestMailList } from '@autohex/contracts';
-import { Controller, Get, HttpCode, Module, Post, Res } from '@nestjs/common';
+import {
+  kyivIso,
+  testBookingsSchema,
+  type AuthResponse,
+  type TestBookingRow,
+  type TestMailList,
+} from '@autohex/contracts';
+import { Body, Controller, Get, HttpCode, Module, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
+import { randomBytes } from 'node:crypto';
+import type { z } from 'zod';
 import {
   hashSessionToken,
   newSessionToken,
@@ -8,6 +16,7 @@ import {
   setSessionCookie,
 } from '../auth/session-cookie';
 import { Clock } from '../clock/clock';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { ApiException } from '../common/api-exception';
 import { MailOutbox } from '../mail/mail-outbox';
 import { PrismaService } from '../prisma/prisma.service';
@@ -58,6 +67,70 @@ export class TestSupportController {
     this.rateLimits.reset();
   }
 
+  /** Заявки в БД (від найстаршої) — e2e перевіряє «у БД рівно одна заявка зі статусом NEW». */
+  @Get('bookings')
+  async listBookings(): Promise<{ items: TestBookingRow[] }> {
+    const rows = await this.prisma.booking.findMany({
+      orderBy: { number: 'asc' },
+      select: {
+        number: true,
+        status: true,
+        startsAt: true,
+        customerName: true,
+        customerPhone: true,
+        customerEmail: true,
+        comment: true,
+        estimatedUah: true,
+        branch: { select: { slug: true } },
+        services: { select: { nameSnapshot: true } },
+      },
+    });
+    return {
+      items: rows.map((r) => ({
+        number: r.number,
+        status: r.status,
+        startsAt: kyivIso(r.startsAt),
+        branchSlug: r.branch.slug,
+        customerName: r.customerName,
+        customerPhone: r.customerPhone,
+        customerEmail: r.customerEmail,
+        comment: r.comment,
+        estimatedUah: r.estimatedUah,
+        services: r.services.map((s) => s.nameSnapshot),
+      })),
+    };
+  }
+
+  /**
+   * Заявки напряму в БД, без лімітів і перевірок місткості — підготовка сценаріїв «слот зайнятий»,
+   * «день повний» (F-04, F-06, F-12). Повертає кількість створених заявок.
+   */
+  @Post('bookings')
+  @HttpCode(201)
+  async bookings(
+    @Body(new ZodValidationPipe(testBookingsSchema)) body: z.output<typeof testBookingsSchema>,
+  ): Promise<{ created: number }> {
+    const branch = await this.prisma.branch.findUniqueOrThrow({ where: { slug: body.branchSlug } });
+    const data = body.startsAt.flatMap((iso, i) =>
+      Array.from({ length: body.count }, (_, j) => ({
+        publicToken: randomBytes(24).toString('base64url'),
+        branchId: branch.id,
+        startsAt: new Date(iso),
+        status: body.status,
+        customerName: 'Тестовий клієнт',
+        // Різні номери, щоб не спрацювала перевірка дубля.
+        customerPhone: `+38050${String(i * 10 + j).padStart(7, '0')}`,
+        carMake: 'Skoda',
+        carModel: 'Octavia',
+        estimatedUah: 0,
+        estimatedMin: 30,
+        consentAt: new Date(),
+      })),
+    );
+    const { count } = await this.prisma.booking.createMany({ data });
+    return { created: count };
+  }
+
   /**
    * Сесія клієнта (роль CUSTOMER) у cookie ah_session — для перевірки 403 на /admin/* (F-15, AC-M4-04),
    * поки входу клієнтів (M10) немає.
@@ -85,5 +158,6 @@ export class TestSupportController {
 
 /** Тестовий клієнт (роль CUSTOMER) без пароля. Вхід клієнтів з’явиться в M10. */
 export const TEST_CUSTOMER = { email: 'customer@autohex.local', name: 'Олена Тестова' } as const;
+
 @Module({ controllers: [TestSupportController] })
 export class TestSupportModule {}

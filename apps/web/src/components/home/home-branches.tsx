@@ -1,56 +1,55 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { Phone } from 'lucide-react';
 import { BranchRow, BranchRowsSkeleton } from '@/components/branches/branch-row';
 import { BranchesEmpty } from '@/components/branches/branches-list';
-import { QueryView } from '@/components/ui/query-view';
-import { BRANCHES_LOAD_ERROR, branchDistrict, branchesQuery } from '@/lib/branches';
-import { bookingUrl, nearestSlots } from '@/lib/site';
-
-/** «12:30» для сьогодні, «завтра 08:00» для інших днів. */
-function slotButtonLabel(label: string): string {
-  const [day, time] = label.split(', ');
-  return day === 'сьогодні' ? (time ?? label) : `${day} ${time ?? ''}`.trim();
-}
+import { branchDistrict, branchesQuery } from '@/lib/branches';
+import { contactPhone } from '@/lib/site';
+import { branchBookAction, useNearestSlots } from '@/lib/use-nearest-slots';
 
 /**
- * Секція «Філії» на головній: дані й статус на зараз — з GET /branches.
- * Кнопка запису на найближчий час поки з демо-слотів; справжні слоти дає M3 (AC-M0-09).
+ * Секція «Філії» на головній: дані й статус на зараз — з GET /branches, кнопка — з найближчим вільним
+ * часом філії (GET /branches/:slug/slots, D-043). Якщо список філій не завантажився, помилку з повтором
+ * уже показує рядок районів у герої; тут — лише телефон, щоб на сторінці не було двох однакових помилок (D-208).
  */
 export function HomeBranches() {
   const query = useQuery(branchesQuery);
+  const states = useNearestSlots(query.data ?? []);
+
+  let body;
+  if (query.isPending) body = <BranchRowsSkeleton />;
+  else if (query.isError)
+    body = (
+      <p data-testid="home-branches-fallback" className="border-t border-ink pt-4">
+        Адреси філій зараз не завантажились.{' '}
+        <a
+          href={contactPhone.href}
+          className="inline-flex min-h-12 items-center gap-2 font-semibold whitespace-nowrap underline underline-offset-4"
+        >
+          <Phone aria-hidden className="size-4" />
+          Записатися телефоном: {contactPhone.display}
+        </a>
+      </p>
+    );
+  else if (query.data.length === 0) body = <BranchesEmpty />;
+  else
+    body = (
+      <ul className="border-t border-ink">
+        {query.data.map((b) => (
+          <BranchRow
+            key={b.slug}
+            branch={b}
+            title={branchDistrict(b.name)}
+            book={branchBookAction(b.slug, states.get(b.slug))}
+          />
+        ))}
+      </ul>
+    );
+
   return (
     <div data-testid="home-branches" className="mt-6">
-      <QueryView
-        query={query}
-        skeleton={<BranchRowsSkeleton />}
-        isEmpty={(list) => list.length === 0}
-        empty={<BranchesEmpty />}
-        errorMessage={BRANCHES_LOAD_ERROR}
-      >
-        {(branches) => (
-          <ul className="border-t border-ink">
-            {branches.map((b) => {
-              const slot = nearestSlots.find((s) => s.branchSlug === b.slug);
-              return (
-                <BranchRow
-                  key={b.slug}
-                  branch={b}
-                  title={branchDistrict(b.name)}
-                  book={
-                    slot
-                      ? {
-                          href: bookingUrl({ branch: b.slug, slot: slot.startsAt }),
-                          label: `Записатися на ${slotButtonLabel(slot.label)}`,
-                        }
-                      : { href: bookingUrl({ branch: b.slug }), label: 'Записатися сюди' }
-                  }
-                />
-              );
-            })}
-          </ul>
-        )}
-      </QueryView>
+      {body}
     </div>
   );
 }

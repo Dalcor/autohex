@@ -1,3 +1,4 @@
+import { normalizeUaPhone } from '@autohex/contracts';
 import {
   CanActivate,
   ExecutionContext,
@@ -33,16 +34,24 @@ export const byIp = (req: Request): string => req.ip ?? req.socket.remoteAddress
  * тому номер тут ще не нормалізований `uaPhoneSchema`.
  */
 export function phoneKey(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
-  if (digits.length === 10 && digits.startsWith('0')) return `38${digits}`;
-  return digits;
+  // Та сама нормалізація, що й у схемі запису: «67 123 45 67» і «+380 67…» — один номер, один ключ.
+  return normalizeUaPhone(raw).replace(/\D/g, '');
 }
 
-/** Телефон з тіла запиту як ключ ліміту; порожньо — правило не застосовується. */
+/**
+ * Телефон з тіла запиту як ключ ліміту; порожньо — правило не застосовується.
+ * Шлях до поля — через аргументи: `byBodyPhone()` → `body.phone`, `byBodyPhone('customer', 'phone')` → `body.customer.phone`.
+ */
 export const byBodyPhone =
-  (field = 'phone') =>
+  (...path: string[]) =>
   (req: Request): string | null => {
-    const raw: unknown = (req.body as Record<string, unknown> | undefined)?.[field];
+    let raw: unknown = req.body;
+    for (const field of path.length ? path : ['phone']) {
+      raw =
+        typeof raw === 'object' && raw !== null
+          ? (raw as Record<string, unknown>)[field]
+          : undefined;
+    }
     if (typeof raw !== 'string') return null;
     const key = phoneKey(raw);
     return key || null;

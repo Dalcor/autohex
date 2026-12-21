@@ -1,5 +1,6 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { BookingsModule } from './bookings/bookings.module';
 import { BranchesModule } from './branches/branches.module';
 import { AuthModule } from './auth/auth.module';
 import { ClockModule } from './clock/clock';
@@ -33,6 +34,7 @@ export class AppModule {
         HealthModule,
         ServicesModule,
         BranchesModule,
+        BookingsModule,
         AuthModule,
         ...(options.testSupport ? [TestSupportModule] : []),
       ],

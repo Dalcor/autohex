@@ -93,7 +93,7 @@ export function BranchRow({
         <Heading className="text-xl font-bold">{title}</Heading>
         <BranchStatus branch={branch} className="mt-2" />
       </div>
-      <div className="flex flex-col lg:col-span-4">
+      <div className="flex flex-col lg:col-span-3">
         <p className="flex items-start gap-2">
           <Icon icon={MapPin} className="mt-0.5 text-ink-muted" />
           <span>
@@ -116,11 +116,13 @@ export function BranchRow({
         <Icon icon={Phone} className="text-ink-muted" />
         {formatPhone(branch.phone)}
       </a>
-      <div className="flex gap-2 lg:col-span-3 lg:justify-end">
-        <Button asChild variant="dark" className="flex-1 lg:flex-none">
+      {/* Кнопка з часом («Записатися на завтра, 08:00») може не вміститися поряд з «Маршрут»
+          на 360 px — тоді «Маршрут» переноситься на другий рядок, без горизонтальної прокрутки. */}
+      <div className="flex flex-wrap gap-2 lg:col-span-4 lg:justify-end">
+        <Button asChild variant="dark" className="grow lg:grow-0">
           <Link href={book.href}>{book.label}</Link>
         </Button>
-        <Button asChild variant="secondary" className="flex-1 lg:flex-none">
+        <Button asChild variant="secondary" className="grow lg:grow-0">
           <a href={routeUrl(branch.lat, branch.lng)} target="_blank" rel="noopener noreferrer">
             Маршрут
           </a>
@@ -143,15 +145,15 @@ export function BranchRowsSkeleton({ count = 3 }: { count?: number }) {
             <Skeleton className="h-7 w-40" />
             <Skeleton className="h-5 w-36" />
           </div>
-          <div className="flex flex-col gap-2 lg:col-span-4">
+          <div className="flex flex-col gap-2 lg:col-span-3">
             <Skeleton className="h-6 w-64 max-w-full" />
             <Skeleton className="h-5 w-52 max-w-full" />
           </div>
           <div className="flex min-h-12 items-center lg:col-span-2">
             <Skeleton className="h-6 w-36" />
           </div>
-          <div className="flex gap-2 lg:col-span-3 lg:justify-end">
-            <Skeleton className="h-12 flex-1 rounded-md lg:w-40 lg:flex-none" />
+          <div className="flex gap-2 lg:col-span-4 lg:justify-end">
+            <Skeleton className="h-12 flex-1 rounded-md lg:w-52 lg:flex-none" />
             <Skeleton className="h-12 flex-1 rounded-md lg:w-28 lg:flex-none" />
           </div>
         </li>

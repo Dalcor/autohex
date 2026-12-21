@@ -1,8 +1,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { HydrationBoundary } from '@tanstack/react-query';
-import { ArrowRight, Phone } from 'lucide-react';
+import { Phone } from 'lucide-react';
 import { HeroBranches } from '@/components/home/hero-branches';
+import { HeroSlots } from '@/components/home/hero-slots';
 import { HomeBranches } from '@/components/home/home-branches';
 import { PopularServices } from '@/components/home/popular-services';
 import { QuickBooking } from '@/components/home/quick-booking';
@@ -11,7 +12,7 @@ import { SiteHeader } from '@/components/site/site-header';
 import { Button } from '@/components/ui/button';
 import { formatUAH } from '@/lib/format';
 import { prefetchBranches } from '@/lib/prefetch';
-import { bookingUrl, contactPhone, nearestSlots, popularServices, symptoms } from '@/lib/site';
+import { bookingUrl, contactPhone, popularServices, symptoms } from '@/lib/site';
 
 function serviceBySlug(slug: string) {
   const s = popularServices.find((x) => x.slug === slug);
@@ -29,7 +30,7 @@ export default async function HomePage() {
       <main>
         {/* Герой: кнопка запису в першому екрані на 360 px + найближчий вільний час по філіях. */}
         <section className="on-dark bg-ink text-paper">
-          <div className="mx-auto grid max-w-page gap-8 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-12 lg:gap-6 lg:px-12 lg:py-24 xl:px-0">
+          <div className="mx-auto grid max-w-page grid-cols-1 gap-8 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-12 lg:gap-6 lg:px-12 lg:py-24 xl:px-0">
             <div className="flex flex-col gap-4 lg:col-span-7 lg:gap-6">
               <HeroBranches />
               <h1 className="font-display text-display font-semibold lg:text-display-lg">
@@ -64,28 +65,7 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              <div className="max-w-xl lg:mt-4">
-                <h2 className="text-base font-semibold text-paper/75">Найближчий вільний час</h2>
-                <ul className="mt-2 border-t border-paper/20">
-                  {nearestSlots.map((s) => (
-                    <li key={s.branchSlug}>
-                      <Link
-                        href={bookingUrl({ branch: s.branchSlug, slot: s.startsAt })}
-                        className="group flex min-h-12 items-center gap-4 border-b border-paper/20"
-                      >
-                        <span className="w-28 shrink-0 font-semibold">{s.branchName}</span>
-                        <span className="flex-1 text-lg font-semibold text-accent underline-offset-4 group-hover:underline">
-                          {s.label}
-                        </span>
-                        <ArrowRight
-                          aria-hidden
-                          className="size-5 text-paper/60 group-hover:text-paper"
-                        />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <HeroSlots />
             </div>
             <div className="hidden lg:col-span-5 lg:block lg:self-center">
               <Image

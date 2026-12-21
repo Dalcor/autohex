@@ -48,8 +48,18 @@ test.describe('F-01 Перегляд послуг і цін → запис на 
       .getByRole('listitem')
       .filter({ has: page.getByRole('heading', { name: 'Розвал-сходження 3D' }) });
     await expect(row).toContainText('900 ₴');
-    await row.getByRole('link', { name: /^Записатися/ }).click();
-    await expect(page).toHaveURL(/\/booking\?service=wheel-alignment-3d$/);
+    const book = row.getByRole('link', { name: /^Записатися/ });
+    await expect(book).toHaveAttribute('href', '/booking?service=wheel-alignment-3d');
+    await book.click();
+    // 5. Майстер на кроці «Філія», послуга вже обрана: панель «Обрано 1: 900 ₴» (AC-M1-04, M3).
+    await expect(page).toHaveURL(/\/booking\?step=branch$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Філія');
+    await expect(page.getByTestId('services-summary')).toHaveText(
+      /^Обрано 1: 900\s₴, близько 45 хв$/,
+    );
+    await saveScreenshot(page, testInfo, 'M3', 'F-01-booking-service-chosen', {
+      fullPage: !mobile,
+    });
   });
 
   test('F-01 AC-M1-01 /services: усі 8 категорій і 20 послуг, ціна у форматі «1 200 ₴», «від 450 ₴» або «безкоштовно»', async ({

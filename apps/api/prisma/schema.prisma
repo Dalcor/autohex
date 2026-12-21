@@ -12,7 +12,6 @@ datasource db {
 }
 
 // ── M2. Філії (docs/spec.md, M2) ────────────────────────────────────────────
-// Зв’язок `bookings Booking[]` додає M3 разом із моделлю Booking (D-203).
 
 model Branch {
   id           String        @id @default(cuid())
@@ -28,6 +27,7 @@ model Branch {
   isActive     Boolean       @default(true)
   sortOrder    Int           @default(0)
   hours        BranchHours[]
+  bookings     Booking[]
 }
 
 model BranchHours {
@@ -42,7 +42,6 @@ model BranchHours {
 }
 
 // ── M1. Послуги і ціни ──────────────────────────────────────────────────────────
-// Зв’язок Service.bookingItems (BookingService) додає M3 разом із моделлю запису (D-100).
 
 model ServiceCategory {
   id        String    @id @default(cuid())
@@ -58,22 +57,83 @@ enum PriceType {
 }
 
 model Service {
-  id          String          @id @default(cuid())
-  slug        String          @unique
-  categoryId  String
-  category    ServiceCategory @relation(fields: [categoryId], references: [id])
-  name        String
-  description String?
-  priceType   PriceType       @default(FIXED)
+  id           String           @id @default(cuid())
+  slug         String           @unique
+  categoryId   String
+  category     ServiceCategory  @relation(fields: [categoryId], references: [id])
+  name         String
+  description  String?
+  priceType    PriceType        @default(FIXED)
   /// Ціна роботи в гривнях; для FROM — мінімальна, 0 — безкоштовно.
-  priceUah    Int
+  priceUah     Int
   /// Орієнтовна тривалість роботи, хв.
-  durationMin Int
-  isPopular   Boolean         @default(false)
-  isActive    Boolean         @default(true)
-  sortOrder   Int             @default(0)
+  durationMin  Int
+  isPopular    Boolean          @default(false)
+  isActive     Boolean          @default(true)
+  sortOrder    Int              @default(0)
+  bookingItems BookingService[]
 
   @@index([categoryId])
+}
+
+// ── M3. Онлайн-запис (docs/spec.md, M3) ──────────────────────────────────────────
+// Зв’язок `history BookingStatusChange[]` додає M5 разом з моделлю історії статусів (D-301).
+
+enum BookingStatus {
+  NEW
+  CONFIRMED
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+model Booking {
+  id            String           @id @default(cuid())
+  number        Int              @unique @default(autoincrement()) // показується як AH-<number>
+  publicToken   String           @unique // 32 байти base64url, для сторінки успіху
+  branchId      String
+  branch        Branch           @relation(fields: [branchId], references: [id])
+  startsAt      DateTime         @db.Timestamptz
+  status        BookingStatus    @default(NEW)
+  customerName  String
+  customerPhone String // нормалізований +380XXXXXXXXX
+  customerEmail String?
+  carMake       String
+  carModel      String
+  carYear       Int?
+  carPlate      String?
+  comment       String?
+  adminNote     String?
+  estimatedUah  Int // сума цін на момент запису
+  estimatedMin  Int
+  consentAt     DateTime         @db.Timestamptz
+  createdAt     DateTime         @default(now()) @db.Timestamptz
+  updatedAt     DateTime         @updatedAt @db.Timestamptz
+  services      BookingService[]
+
+  @@index([branchId, startsAt])
+  @@index([status, createdAt])
+}
+
+model BookingService {
+  bookingId     String
+  booking       Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  serviceId     String
+  service       Service   @relation(fields: [serviceId], references: [id])
+  nameSnapshot  String // назва й ціна на момент запису — ціни можуть змінитись
+  priceSnapshot Int
+  priceType     PriceType
+
+  @@id([bookingId, serviceId])
+}
+
+/// Ключ ідемпотентності POST /bookings (заголовок Idempotency-Key): повтор протягом 24 год повертає ту саму відповідь.
+model IdempotencyKey {
+  key       String   @id
+  response  Json
+  createdAt DateTime @db.Timestamptz
+
+  @@index([createdAt])
 }
 
 // ---------- M4. Вхід адміністратора (docs/spec.md, M4) ----------

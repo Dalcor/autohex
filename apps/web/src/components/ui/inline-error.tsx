@@ -52,7 +52,8 @@ export function InlineError({
           variant={dark ? 'secondary-on-dark' : 'secondary'}
           onClick={onRetry}
           loading={retrying}
-          disabled={retryDisabled}
+          // Кнопка, що сама повторює запит, лишається у фокусі (loading → aria-disabled).
+          disabled={retryDisabled && !retrying}
           loadingText={retryingText}
         >
           Спробувати ще раз

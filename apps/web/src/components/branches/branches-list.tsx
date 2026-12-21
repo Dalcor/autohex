@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { QueryView } from '@/components/ui/query-view';
 import { BRANCHES_EMPTY, BRANCHES_LOAD_ERROR, branchesQuery } from '@/lib/branches';
-import { bookingUrl, contactPhone } from '@/lib/site';
+import { contactPhone } from '@/lib/site';
+import { branchBookAction, useNearestSlots } from '@/lib/use-nearest-slots';
 import { BranchRow, BranchRowsSkeleton } from './branch-row';
 
 /** Порожній стан філій: одне речення і одна дія — записатися телефоном. */
@@ -22,9 +23,13 @@ export function BranchesEmpty() {
   );
 }
 
-/** Сторінка /branches: усі активні філії з розкривним графіком (docs/spec.md, M2 «UI»). */
+/**
+ * Сторінка /branches: усі активні філії з розкривним графіком (docs/spec.md, M2 «UI») і кнопкою
+ * з найближчим вільним часом філії (D-043).
+ */
 export function BranchesList() {
   const query = useQuery(branchesQuery);
+  const states = useNearestSlots(query.data ?? []);
   return (
     <div data-testid="branches-list">
       <QueryView
@@ -43,7 +48,7 @@ export function BranchesList() {
                 title={b.name}
                 heading="h2"
                 schedule="week"
-                book={{ href: bookingUrl({ branch: b.slug }), label: 'Записатися сюди' }}
+                book={branchBookAction(b.slug, states.get(b.slug))}
               />
             ))}
           </ul>

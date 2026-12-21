@@ -3,6 +3,7 @@ import { apiMessages } from '@autohex/contracts';
 import type { Locator, Page, TestInfo } from '@playwright/test';
 import pg from 'pg';
 import { expect, test } from '../fixtures';
+import { expectWizardWith } from '../helpers/booking';
 import { expectNoHorizontalScroll, findSmallTapTargets } from '../helpers/a11y';
 import { TECH_LEAK, visibleText } from '../helpers/dom';
 import { saveScreenshot, screenshotPath } from '../helpers/screens';
@@ -257,7 +258,8 @@ test.describe('F-01 e2e: прайс збігається з сидом, кожн
       await expect(link).toHaveText('Записатися');
       if (mobile) await link.tap();
       else await link.click();
-      await expect(page, s.name).toHaveURL(new RegExp(`/booking\\?service=${s.slug}$`));
+      // Майстер M3 відкривається на «Філія» з уже обраною послугою.
+      await expectWizardWith(page, 'branch', [s.slug]);
     }
   });
 
@@ -287,7 +289,7 @@ test.describe('F-01 e2e: прайс збігається з сидом, кожн
       const link = page.getByTestId('popular-services').getByRole('link').nth(i);
       if (mobile) await link.tap();
       else await link.click();
-      await expect(page).toHaveURL(new RegExp(`/booking\\?service=${s!.slug}$`));
+      await expectWizardWith(page, 'branch', [s!.slug]);
     }
   });
 

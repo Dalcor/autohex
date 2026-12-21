@@ -34,6 +34,9 @@ async function submit(page: Page, email: string, password: string): Promise<void
 
 async function seriousAxe(page: Page): Promise<string[]> {
   await page.evaluate(() => document.fonts.ready);
+  // Кнопка під курсором після кліку змінює кольори з переходом 150 мс (hover) — axe міряє контраст після нього,
+  // інакше під навантаженням ловить проміжний колір (#a9abaa на #5f6163).
+  await page.waitForTimeout(250);
   const { violations } = await new AxeBuilder({ page }).analyze();
   return violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')

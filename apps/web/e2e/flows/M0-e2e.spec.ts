@@ -208,7 +208,8 @@ test.describe('F-08 навігація — доповнення e2e', () => {
 
     await trigger.click();
     await page.getByRole('dialog').getByRole('link', { name: 'Записатися на ремонт' }).click();
-    await expect(page).toHaveURL(/\/booking$/);
+    // Майстер (M3) одразу ставить крок у адресу: новий запис починається з «Філія».
+    await expect(page).toHaveURL(/\/booking\?step=branch$/);
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await page.goto('/');
@@ -288,19 +289,27 @@ test.describe('M0 головна — кожне посилання і кнопк
     page,
   }) => {
     const main = () => page.getByRole('main');
-    const cases: { name: string | RegExp; url: RegExp }[] = [
-      { name: 'Записатися на ремонт', url: /\/booking$/ },
-      { name: /^Позняки\s*сьогодні/, url: /\/booking\?branch=pozniaky&slot=/ },
-      { name: /Заміна моторної оливи/, url: /\/booking\?service=oil-change$/ },
+    // Посилання веде в майстер з параметрами; майстер (M3) замінює їх на крок, з якого почати.
+    const cases: { name: string | RegExp; href: RegExp; step: string }[] = [
+      { name: 'Записатися на ремонт', href: /^\/booking$/, step: 'branch' },
+      {
+        name: /^Позняки\s*(сьогодні|завтра)/,
+        href: /^\/booking\?branch=pozniaky&slot=/,
+        step: 'services',
+      },
+      { name: /Заміна моторної оливи/, href: /^\/booking\?service=oil-change$/, step: 'branch' },
       {
         name: 'Скрипить під час гальмування',
-        url: /\/booking\?service=diagnostics-general&symptom=brake-squeal$/,
+        href: /^\/booking\?service=diagnostics-general&symptom=brake-squeal$/,
+        step: 'branch',
       },
     ];
     for (const c of cases) {
       await page.goto('/');
-      await main().getByRole('link', { name: c.name }).first().click();
-      await expect(page).toHaveURL(c.url);
+      const link = main().getByRole('link', { name: c.name }).first();
+      await expect(link).toHaveAttribute('href', c.href);
+      await link.click();
+      await expect(page).toHaveURL(new RegExp(`/booking\\?step=${c.step}$`));
     }
   });
 
@@ -327,7 +336,7 @@ test.describe('M0 головна — кожне посилання і кнопк
     await expect(form.getByRole('checkbox').first()).toBeChecked();
     await expect(choose).toHaveAttribute('href', /branch=pozniaky&service=/);
     await choose.click();
-    await expect(page).toHaveURL(/\/booking\?branch=pozniaky&service=/);
+    await expect(page).toHaveURL(/\/booking\?step=time$/);
   });
 
   test('без помилок у консолі браузера на /, /privacy, 404', async ({ page }) => {
