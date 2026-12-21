@@ -39,6 +39,7 @@ export type ApiError = z.infer<typeof apiErrorSchema>;
 export const apiMessages = {
   validation: 'Перевірте виділені поля.',
   badJson: 'Не вдалося прочитати дані форми. Оновіть сторінку і спробуйте ще раз.',
+  tooLarge: 'Забагато тексту в одному запиті. Скоротіть коментар і спробуйте ще раз.',
   notFound: 'Такої сторінки або запису немає.',
   unauthorized: 'Увійдіть, щоб продовжити.',
   forbidden: 'Недостатньо прав для цієї дії.',
