@@ -229,9 +229,50 @@ test.describe('M5 e2e-приймання', () => {
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
     expect.soft(await focused(), 'фокус після «Не скасовувати»').toBe('button Скасувати');
 
+    // Лише клавіатурою: Enter на «Скасувати» → діалог, Escape → фокус знову на «Скасувати» (D-525).
+    await page.getByRole('button', { name: 'Скасувати', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Не скасовувати' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    expect.soft(await focused(), 'фокус після Escape з клавіатури').toBe('button Скасувати');
+
     await page.getByRole('button', { name: 'Підтвердити' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Статус змінено' })).toBeVisible();
     expect(await seriousAxe(page)).toEqual([]);
+  });
+
+  test('F-12 фокус після підтвердження скасування: кнопки «Скасувати» більше немає — фокус не губиться на початку сторінки', async ({
+    adminPage: page,
+    freezeTime,
+    request,
+  }) => {
+    await freezeTime();
+    await createBooking(request);
+    const id = await bookingId(page, 'AH-1');
+    await page.goto(`/admin/bookings/${id}`);
+    const cancel = page.getByRole('button', { name: 'Скасувати', exact: true });
+    await cancel.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('alertdialog');
+    await dialog.getByLabel(/Причина/).fill('Клієнт передумав');
+    await dialog.getByRole('button', { name: 'Скасувати заявку' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('main')).toContainText('Заявку скасовано');
+    const where = await page.evaluate(() => {
+      const el = document.activeElement;
+      return el && el !== document.body
+        ? `${el.tagName.toLowerCase()} ${(el.textContent ?? '').trim().slice(0, 40)}`
+        : 'body';
+    });
+    // Відкривача більше немає (статус кінцевий) — фокус має лишитися в розділі «Статус», а не на <body>.
+    expect(where, 'фокус після підтвердження скасування').not.toBe('body');
+    // Tab з цього місця не повертає користувача на лого в шапці.
+    await page.keyboard.press('Tab');
+    const next = await page.evaluate(() => document.activeElement?.closest('header') !== null);
+    expect(next, 'Tab після скасування веде в шапку').toBe(false);
   });
 
   test('F-11 усі дозволені переходи в інтерфейсі: «Підтверджена» → скасувати, «В роботі» → скасувати; кнопки — лише наступні статуси', async ({
