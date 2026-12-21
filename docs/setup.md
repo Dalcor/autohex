@@ -18,6 +18,9 @@ npm run dev                     # web :3000, api :4000
 ```
 
 Перевірки: `npm run check` (typecheck + lint + тести), `npm run build`, `npm run e2e`.
+Інтеграційні тести API (`apps/api/src/**/*.test.ts` з `test/test-db.ts`, напр. `GET /services`) працюють на справжньому
+PostgreSQL: кожен набір сам створює і скидає власну базу `<база з TEST_DATABASE_URL без _test>_<набір>_test`
+(за замовчуванням `autohex_services_test`), тому для `npm run check` потрібен `npm run db:up`.
 Усі зовнішні сервіси за замовчуванням — **mock**: проєкт повністю працює без жодного ключа.
 
 API в dev-режимі запускається через `tsc --watch` + `node --watch dist/main.js` (`apps/api/scripts/dev.mjs`), а не `tsx`:
