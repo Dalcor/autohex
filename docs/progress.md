@@ -9,7 +9,7 @@ Stop-хук `.claude/hooks/stop-guard.sh` читає **лише** таблицю
 | M0  | Платформа і дизайн-система | done        | прийнято 2026-12-21 (r2) | прийнято 2026-12-21 (r2) | прийнято 2026-12-21 (r2) | хвиля 1; злито в autohex-step1; докази docs/reviews/M0/, docs/screenshots/M0/ |
 | M1  | Послуги і ціни             | review      |                          |                          | зауваження r1            | хвиля 2; ../autohex-m1; docs/reviews/M1/builder.md                            |
 | M2  | Філії                      | in-progress | прийнято 2026-12-21 (r1) |                          | зауваження r1            | хвиля 2; ../autohex-m2; docs/reviews/M2/builder.md                            |
-| M4  | Вхід адміністратора        | in-progress |                          |                          |                          | хвиля 2, після M0                                                             |
+| M4  | Вхід адміністратора        | review      |                          |                          |                          | хвиля 2; ../autohex-m4; docs/reviews/M4/builder.md                            |
 | M3  | Онлайн-запис               | todo        |                          |                          |                          | хвиля 3, після M1, M2                                                         |
 | M5  | Адмінка: заявки            | todo        |                          |                          |                          | хвиля 4, після M3, M4                                                         |
 | M6  | Сповіщення                 | todo        |                          |                          |                          | хвиля 4, після M3                                                             |
@@ -28,6 +28,7 @@ Stop-хук `.claude/hooks/stop-guard.sh` читає **лише** таблицю
 - 2026-12-21 M2 коло 1: builder здав (check 83 юніт-тести, build, e2e 108/0/6; D-200…D-207; AC-M0-11 підключено, AC-M0-09 → M3) → reviewer і design-reviewer.
 - 2026-12-21 M1 коло 1: builder здав (check 80 юніт-тестів, build, e2e 115/0/7; D-100…D-106) → reviewer і design-reviewer.
 - 2026-12-21 M2 коло 1: reviewer — ПРИЙНЯТО (9 дрібних), design-reviewer — НЕ ПРИЙНЯТО (1 блокер: помилка в підвалі на desktop, 4 важливі; design-r1.md) → білдер, коло 2.
+- 2026-12-21 M4 коло 1: builder здав (check 97 юніт-тестів, build, e2e 104/0/8; D-400…D-410) → reviewer і design-reviewer.
 
 ## Затверджені модулі (Stop-хук їх не враховує, поки вони не в «Модулі в роботі»)
 
