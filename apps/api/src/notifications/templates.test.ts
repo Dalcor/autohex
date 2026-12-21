@@ -4,6 +4,7 @@ import {
   bookingCreatedCustomer,
   branchShortName,
   escapeHtml,
+  PRICE_NOTE,
   formatKyivShort,
   type BookingMail,
 } from './templates';
@@ -60,9 +61,13 @@ describe('Шаблони листів M6', () => {
     expect(text).toContain('- Заміна передніх гальмівних колодок — 700 ₴');
     expect(text).toContain('- Заміна моторної оливи і масляного фільтра — від 450 ₴');
     expect(text).toContain('Разом: від 1 150 ₴, близько 1 год 15 хв');
-    expect(text).toContain(`Заявка в адмінці: ${ORIGIN}/admin/bookings/ckbooking1`);
+    expect(text).toContain(`Відкрити заявку: ${ORIGIN}/admin/bookings/ckbooking1`);
     expect(m.html).toContain(`href="${ORIGIN}/admin/bookings/ckbooking1"`);
     expect(m.html).toContain('href="tel:+380671234567"');
+    // Кнопка — під даними клієнта, до прайсу (ближче до першого екрана на 360 px).
+    expect(m.html.indexOf('Відкрити заявку')).toBeLessThan(m.html.indexOf('Заміна передніх'));
+    // Адміністратору примітка про запчастини не потрібна.
+    expect(m.text).not.toContain(PRICE_NOTE);
   });
 
   it('AC-M6-02 лист клієнту: тема «Ви записані в AutoHex на пт, 15 січня, 09:30», адреса, телефон філії, «Маршрут»', () => {
@@ -70,14 +75,33 @@ describe('Шаблони листів M6', () => {
     expect(m?.to).toBe('olena@gmail.com');
     expect(m?.subject).toBe('Ви записані в AutoHex на пт, 15 січня, 09:30');
     const text = plain(m?.text ?? '');
+    const html = m?.html ?? '';
     expect(text).toContain('Номер запису AH-1042');
     expect(text).toContain('Адреса: просп. Степана Бандери, 15, Київ');
-    expect(text).toContain('Телефон філії: +380 44 123 45 67');
+    expect(text).toContain(
+      'Щоб перенести чи скасувати запис, зателефонуйте у філію: +380 44 123 45 67.',
+    );
     expect(text).toContain(
       'Маршрут: https://www.google.com/maps/dir/?api=1&destination=50.4889,30.4987',
     );
-    expect(text).toContain(`Деталі запису: ${ORIGIN}/booking/success?token=tok_123`);
-    expect(m?.html).toContain('>Маршрут</a>');
+    expect(text).toContain(
+      'Разом: від 1 150 ₴, близько 1 год 15 хв\nЦіна роботи, запчастини окремо.',
+    );
+    expect(text).toContain(`Переглянути запис: ${ORIGIN}/booking/success?token=tok_123`);
+    expect(text).not.toContain('Деталі запису');
+    // Кнопки-таблиці: «Переглянути запис» (заливка) і «Маршрут» (контур).
+    expect(html).toMatch(
+      /<td style="background:#FFC21A;border-radius:8px"><a [^>]*>Переглянути запис<\/a>/,
+    );
+    expect(html).toMatch(
+      /<td style="border:2px solid #16181B;border-radius:8px"><a href="https:\/\/www\.google\.com\/maps\/dir\/[^"]*"[^>]*>Маршрут<\/a>/,
+    );
+    expect(html).toContain(PRICE_NOTE);
+    // Телефон філії — один раз і як tel:, дата й філія — один раз (підзаголовок).
+    expect(html.match(/\+380 44 123 45 67/g)).toHaveLength(1);
+    expect(html).toContain('href="tel:+380441234567"');
+    expect(html.match(/пт, 15 січня, 09:30/g)).toHaveLength(2); // <title> і підзаголовок
+    expect(html.match(/AutoHex Оболонь/g)).toHaveLength(1);
     // Телефон і email клієнта клієнту не дублюємо.
     expect(text).not.toContain('+380 67 123 45 67');
   });
@@ -94,10 +118,37 @@ describe('Шаблони листів M6', () => {
       expect(m?.html).not.toMatch(/<img|<script|url\(|<link/i);
       expect(m?.html).toMatch(/^<!doctype html><html lang="uk">/);
     }
-    const admin = bookingCreatedAdmin(booking(), ORIGIN);
+    const evil = booking({
+      customerName: '<b>"Олена"</b>',
+      carMake: 'Toyota<script>',
+      carModel: "Corolla'",
+      services: [{ name: 'Огляд <i>', priceUah: 0, priceType: 'FIXED' }],
+      branch: { ...booking().branch, name: 'AutoHex <Оболонь>', address: 'вул. "Тест" & Ко' },
+    });
+    for (const m of [bookingCreatedAdmin(evil, ORIGIN), bookingCreatedCustomer(evil, ORIGIN)]) {
+      const html = m?.html ?? '';
+      expect(html).not.toMatch(/<b>|<script>|<i>|<Оболонь>|"Тест"/);
+    }
+    const admin = bookingCreatedAdmin(evil, ORIGIN);
+    expect(admin.html).toContain('&lt;b&gt;&quot;Олена&quot;&lt;/b&gt;');
+    expect(admin.html).toContain('Toyota&lt;script&gt; Corolla&#39;');
+    expect(admin.html).toContain('Огляд &lt;i&gt;');
     expect(admin.html).toContain('Стукає спереду &lt;праворуч&gt;');
     expect(admin.html).not.toContain('<праворуч>');
     expect(escapeHtml(`"a" & 'b'`)).toBe('&quot;a&quot; &amp; &#39;b&#39;');
+  });
+
+  it('переноси рядків у коментарі клієнта зберігаються в HTML (<br>) і в тексті', () => {
+    const m = bookingCreatedAdmin(booking({ comment: 'Стукає спереду.\nІнколи <гуде>.' }), ORIGIN);
+    expect(m.html).toContain('Стукає спереду.<br>Інколи &lt;гуде&gt;.');
+    expect(m.text).toContain('Коментар: Стукає спереду.\nІнколи <гуде>.');
+  });
+
+  it('HTML без жовтої смуги; ширина картки — і через max-width, і через MSO-контейнер для Outlook', () => {
+    const html = bookingCreatedAdmin(booking(), ORIGIN).html;
+    expect(html).not.toContain('border-top:8px');
+    expect(html).toContain('max-width:560px');
+    expect(html).toContain('<!--[if mso]><table role="presentation" width="560"');
   });
 
   it('без коментаря, email і року — без порожніх рядків «Коментар:» / «Email:»', () => {

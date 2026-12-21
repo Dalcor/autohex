@@ -38,14 +38,14 @@
 
 | AC       | Тести                                                                                                                                                                                                                               |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AC-M6-01 | `apps/api/src/notifications/notifications.test.ts:79`, `apps/api/src/notifications/templates.test.ts:52`, `apps/web/e2e/flows/F-02.spec.ts:28` (крок 9 — `:169`), `apps/web/e2e/flows/M6-notifications.spec.ts:32`                  |
-| AC-M6-02 | `apps/api/src/notifications/notifications.test.ts:102`, `apps/api/src/notifications/templates.test.ts:68`, `apps/api/src/notifications/templates.test.ts:85`, `apps/web/e2e/flows/M6-notifications.spec.ts:32`                      |
-| AC-M6-03 | `apps/api/src/notifications/notifications.test.ts:127` (201 + FAILED), `:143` (вдалий повтор → SENT), `:154` (4 спроби), `apps/web/e2e/flows/M6-notifications.spec.ts:73` (клієнт у браузері бачить «Ви записані», журнал — FAILED) |
+| AC-M6-01 | `apps/api/src/notifications/notifications.test.ts:79`, `apps/api/src/notifications/templates.test.ts:53`, `apps/web/e2e/flows/F-02.spec.ts:28` (крок 9 — `:169`), `apps/web/e2e/flows/M6-notifications.spec.ts:32`                  |
+| AC-M6-02 | `apps/api/src/notifications/notifications.test.ts:106`, `apps/api/src/notifications/templates.test.ts:73`, `apps/api/src/notifications/templates.test.ts:109`, `apps/web/e2e/flows/M6-notifications.spec.ts:32`                     |
+| AC-M6-03 | `apps/api/src/notifications/notifications.test.ts:131` (201 + FAILED), `:147` (вдалий повтор → SENT), `:158` (4 спроби), `apps/web/e2e/flows/M6-notifications.spec.ts:87` (клієнт у браузері бачить «Ви записані», журнал — FAILED) |
 | AC-M6-04 | `apps/api/src/mail/mail-config.test.ts:14` (текст помилки), `apps/api/src/mail/mail-config.test.ts:57` (застосунок не створюється, рядок логу); ручна перевірка на збірці — вище                                                    |
 
-Додатково: Resend без справжніх запитів — `apps/api/src/mail/resend-mail-sender.test.ts:12`, `:31`; mock у production і `MAIL_FROM` —
-`apps/api/src/mail/mail-config.test.ts:25`, `:39`; HTML без зображень і з екрануванням — `apps/api/src/notifications/templates.test.ts:89`;
-скасування повторів — `apps/api/src/notifications/notifications.test.ts:164`; honeypot без листів — `:185`.
+Додатково: Resend без справжніх запитів — `apps/api/src/mail/resend-mail-sender.test.ts:12`, `:45`; mock у production і `MAIL_FROM` —
+`apps/api/src/mail/mail-config.test.ts:25`, `:39`; HTML без зображень і з екрануванням — `apps/api/src/notifications/templates.test.ts:113`;
+скасування повторів — `apps/api/src/notifications/notifications.test.ts:168`; honeypot без листів — `:189`.
 
 ## Скріншоти (`docs/screenshots/M6/`)
 
@@ -60,3 +60,32 @@ UI сайту M6 не додає. Знімки HTML-листів (як їх по
 - **Відображення `NotificationLog` в адмінці** — spec не вимагає; поле `error` не показується ніде, крім БД і логу.
 - **Справжній Resend не викликався** — лише тест з підміненим `fetch` (реєстрація й листи заборонені). Перевірити з ключем власника
   перед запуском (docs/setup.md, «Resend — як отримати ключ»).
+
+## Коло 2
+
+Зауваження: `docs/reviews/M6/design-r1.md` (НЕ ПРИЙНЯТО, 1 важливе + 7 дрібниць), `docs/reviews/M6/reviewer-r1.md` (ПРИЙНЯТО, 7 дрібниць).
+Закрито все, крім пункту 5 design (примітка «ціна роботи, запчастини окремо» на сайті M2/M3 — поза M6; у листі клієнту додано).
+
+**Design (D-659):**
+
+1. «Деталі запису» → **«Переглянути запис»** — і в HTML, і в тексті (`Переглянути запис: <посилання>`). Тест: `apps/api/src/notifications/templates.test.ts:73`, `apps/web/e2e/flows/M6-notifications.spec.ts:32`.
+2. Повтори дати й філії в листі клієнту прибрано: рядка «Коли» немає, філія й час — лише в підзаголовку (`templates.test.ts:73` рахує входження).
+3. Телефон філії — один раз, як `tel:`-посилання у фразі про перенесення; рядок «Телефон філії» прибрано.
+4. «Маршрут» — друга кнопка з контуром 2 px, висота 56 px (e2e перевіряє ≥ 44 для обох кнопок).
+5. Під сумою в листі клієнту — «Ціна роботи, запчастини окремо.» (HTML і текст); у листі філії її немає.
+6. Кнопки — таблиці (Outlook малює тло комірки); ширина 560 — `max-width` + MSO-контейнер (`templates.test.ts:147`).
+7. Лист філії: «Відкрити заявку» одразу під даними клієнта, прайс нижче; e2e перевіряє, що кнопка в першому екрані 360×740.
+8. Жовту смугу над карткою прибрано.
+
+**Reviewer:**
+
+1. `formatServicePrice` і `formatTotal` — у `packages/contracts/src/format.ts`, сайт реекспортує (M3 не зламано: web 75 тестів і e2e M3 зелені) — D-657.
+2. `Idempotency-Key` для Resend: `<шаблон>/<id заявки>` — `apps/api/src/mail/resend-mail-sender.test.ts:31`, `apps/api/src/notifications/notifications.test.ts:79` — D-657.
+3. Переноси рядків у коментарі → `<br>` після екранування — `templates.test.ts:141`.
+4. `WEB_ORIGIN`: без кінцевого «/»; у production без нього API не стартує (`ConfigError`, `main.ts` — лог + exit 1) — `apps/api/src/configure-app.test.ts:18`, `:27` — D-658.
+5. `template` звужено до `NotificationTemplate` з контрактів.
+6. Екранування перевірено на імені, авто, назві послуги, філії й адресі — `templates.test.ts:113`.
+7. Email-адреси в лозі маскуються (`o***@gmail.com`) — `apps/api/src/mail/mask-emails.test.ts:5` — D-660.
+
+**Перевірки коло 2:** `npm run check` — зелений (api 116), `npm run build` — зелений, `npm run e2e` — див. рядок нижче.
+Скріншоти `docs/screenshots/M6/` оновлено.

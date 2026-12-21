@@ -9,17 +9,17 @@ async function bootstrap(): Promise<void> {
   const testSupport = process.env.NODE_ENV === 'test';
   let app;
   try {
-    // abortOnError: false — помилка конфігурації (напр. MAIL_PROVIDER=real без ключа, AC-M6-04)
-    // доходить сюди і зупиняє старт з людським повідомленням, а не process.abort().
+    // abortOnError: false — помилка налаштувань (MAIL_PROVIDER=real без ключа, AC-M6-04; production без
+    // WEB_ORIGIN, D-658) доходить сюди і зупиняє старт з людським повідомленням, а не process.abort().
     app = await NestFactory.create(AppModule.forRoot({ testSupport }), {
       bodyParser: false,
       abortOnError: false,
     });
+    configureApp(app, { testSupport });
   } catch (e) {
     Logger.error(startupErrorMessage(e), 'Bootstrap');
     process.exit(1);
   }
-  configureApp(app, { testSupport });
   // API_PORT з команди — для паралельних worktree (D-030) і перемагає PORT з apps/api/.env;
   // PORT задає Render (API_PORT там не встановлено).
   const port = Number(process.env.API_PORT ?? process.env.PORT ?? 4000);

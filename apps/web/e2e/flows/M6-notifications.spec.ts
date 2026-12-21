@@ -55,8 +55,8 @@ test.describe('M6 Сповіщення', () => {
       .poll(async () => (await notifications(page)).map((n) => `${n.template} ${n.status}`).sort())
       .toEqual(['booking-created-admin SENT', 'booking-created-customer SENT']);
 
-    // Посилання з листа клієнту відкриває його запис.
-    const details = /Деталі запису: (\S+)/.exec(customer?.text ?? '')?.[1];
+    // «Переглянути запис» з листа клієнту відкриває його запис.
+    const details = /Переглянути запис: (\S+)/.exec(customer?.text ?? '')?.[1];
     expect(details).toMatch(/\/booking\/success\?token=/);
     await page.goto(new URL(details ?? '').pathname + new URL(details ?? '').search);
     await expect(page.getByTestId('booking-number')).toHaveText('AH-1');
@@ -64,10 +64,24 @@ test.describe('M6 Сповіщення', () => {
     // Вигляд листів (HTML-версія) — для design-reviewer.
     await mailShot(page, testInfo, admin?.html ?? '', 'mail-booking-created-admin');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Нова заявка AH-1');
-    await expect(page.getByRole('link', { name: 'Відкрити заявку' })).toBeVisible();
+    const open = page.getByRole('link', { name: 'Відкрити заявку' });
+    await expect(open).toBeVisible();
+    // Кнопка в межах першого екрана (360×740 на мобільному).
+    const box = await open.boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+      page.viewportSize()?.height ?? 0,
+    );
     await mailShot(page, testInfo, customer?.html ?? '', 'mail-booking-created-customer');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ви записані');
-    await expect(page.getByRole('link', { name: 'Маршрут' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Переглянути запис' })).toBeVisible();
+    await expect(page.getByText('Ціна роботи, запчастини окремо.')).toBeVisible();
+    // Друга кнопка «Маршрут» — контурна, зона дотику ≥ 44 px.
+    const route = page.getByRole('link', { name: 'Маршрут' });
+    await expect(route).toBeVisible();
+    expect((await route.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(
+      (await page.getByRole('link', { name: 'Переглянути запис' }).boundingBox())?.height ?? 0,
+    ).toBeGreaterThanOrEqual(44);
   });
 
   test('AC-M6-03 пошта не працює — клієнт бачить успіх, у NotificationLog — FAILED', async ({

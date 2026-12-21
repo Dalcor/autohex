@@ -5,16 +5,24 @@ import type { AppOptions } from './app.module';
 import { testNowStorage } from './clock/clock';
 import { ApiException } from './common/api-exception';
 import { ApiExceptionFilter } from './common/api-exception.filter';
+import { ConfigError } from './common/config-error';
 import { sameOriginOnly } from './common/same-origin';
 import { toApiError } from './common/to-api-error';
 
+export const MISSING_WEB_ORIGIN =
+  'WEB_ORIGIN не задано: у production потрібна адреса сайту, напр. https://autohex.vercel.app (docs/setup.md, D-658)';
+
 /**
- * Origin сайту для CORS. Явний WEB_PORT з команди перемагає WEB_ORIGIN з apps/api/.env —
- * той самий пріоритет, що й для портів API (D-041); WEB_ORIGIN — для production.
+ * Origin сайту для CORS, перевірки Origin і посилань у листах. Явний WEB_PORT з команди перемагає WEB_ORIGIN
+ * з apps/api/.env — той самий пріоритет, що й для портів API (D-041); WEB_ORIGIN — для production.
+ * Кінцевий «/» відкидається; у production без WEB_ORIGIN API не стартує (D-658).
  */
 export function resolveWebOrigin(env: Record<string, string | undefined> = process.env): string {
   if (env.WEB_PORT) return `http://localhost:${env.WEB_PORT}`;
-  return env.WEB_ORIGIN ?? 'http://localhost:3000';
+  const origin = (env.WEB_ORIGIN ?? '').trim().replace(/\/+$/, '');
+  if (origin) return origin;
+  if (env.NODE_ENV === 'production') throw new ConfigError(MISSING_WEB_ORIGIN);
+  return 'http://localhost:3000';
 }
 
 /**

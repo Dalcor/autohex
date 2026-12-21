@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { MailOutbox } from './mail-outbox';
+import { maskEmails } from './mask-emails';
 import { MailSender, type MailMessage } from './mail-sender';
 
 /**
@@ -26,8 +27,9 @@ export class MockMailSender extends MailSender {
       this.failures -= 1;
       throw new Error('MockMailSender: збій надсилання (тестовий режим)');
     }
-    this.outbox.add({ ...message, sentAt: this.now().toISOString() });
-    this.logger.log(`Лист «${message.subject}» → ${message.to}`);
+    const { to, subject, text, html } = message;
+    this.outbox.add({ to, subject, text, html, sentAt: this.now().toISOString() });
+    this.logger.log(`Лист «${subject}» → ${maskEmails(to)}`);
     return Promise.resolve();
   }
 }

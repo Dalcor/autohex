@@ -2,7 +2,8 @@ import {
   formatDuration,
   formatKyivDateTime,
   formatKyivTime,
-  formatUAH,
+  formatServicePrice,
+  formatTotal,
   formatUaPhone,
   kyivDateKey,
   weekdayOfDateKey,
@@ -47,6 +48,8 @@ const C = {
   line: '#D3D6D1',
   accent: '#FFC21A',
 } as const;
+/** Ширина картки листа; Outlook не знає max-width, тому та сама ширина — у MSO-контейнері (D-659). */
+const WIDTH = 560;
 /** Onest у листі є лише в того, у кого шрифт встановлено; далі — найближчі гротески поштових клієнтів (D-654). */
 const FONT = "Onest, 'Helvetica Neue', Arial, sans-serif";
 
@@ -62,19 +65,13 @@ export function branchShortName(name: string): string {
   return name.replace(/^AutoHex\s+/u, '');
 }
 
-function servicePrice(s: BookingMail['services'][number]): string {
-  return s.priceUah === 0 ? 'безкоштовно' : formatUAH(s.priceUah, { from: s.priceType === 'FROM' });
-}
-
-function totalPrice(b: BookingMail): string {
-  const sum = b.services.reduce((acc, s) => acc + s.priceUah, 0);
-  if (sum === 0) return 'безкоштовно';
-  return formatUAH(sum, { from: b.services.some((s) => s.priceType === 'FROM') });
-}
-
+/** «від 1 150 ₴, близько 1 год 15 хв» — разом у текстовій версії. */
 function total(b: BookingMail): string {
-  return `${totalPrice(b)}, близько ${formatDuration(b.estimatedMin)}`;
+  return `${formatTotal(b.services)}, близько ${formatDuration(b.estimatedMin)}`;
 }
+
+/** Примітка до суми для клієнта (docs/design.md §7): «від 1 150 ₴» — не повна вартість ремонту. */
+export const PRICE_NOTE = 'Ціна роботи, запчастини окремо.';
 
 function car(b: BookingMail): string {
   return [`${b.carMake} ${b.carModel}`, b.carYear, b.carPlate].filter(Boolean).join(', ');
@@ -93,40 +90,56 @@ export function escapeHtml(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
-// ── HTML: проста таблична верстка без зовнішніх зображень і шрифтів ─────────────
+// ── HTML: таблична верстка без зображень і зовнішніх ресурсів (D-654, D-659) ─────
 
 type Row = [label: string, value: string];
 
 function rowsHtml(rows: Row[]): string {
-  return rows
-    .map(
-      ([label, value]) =>
-        `<tr><td style="padding:8px 16px 8px 0;color:${C.muted};vertical-align:top;white-space:nowrap">${escapeHtml(label)}</td>` +
-        `<td style="padding:8px 0;color:${C.ink};vertical-align:top">${value}</td></tr>`,
-    )
-    .join('');
-}
-
-function servicesHtml(b: BookingMail): string {
-  const items = b.services
-    .map(
-      (s) =>
-        `<tr><td style="padding:8px 16px 8px 0;border-top:1px solid ${C.line}">${escapeHtml(s.name)}</td>` +
-        `<td style="padding:8px 0;border-top:1px solid ${C.line};text-align:right;white-space:nowrap">${escapeHtml(servicePrice(s))}</td></tr>`,
-    )
-    .join('');
   return (
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:16px 0 0">${items}` +
-    `<tr><td style="padding:8px 16px 0 0;border-top:1px solid ${C.line};font-weight:600">Разом</td>` +
-    `<td style="padding:8px 0 0;border-top:1px solid ${C.line};text-align:right;font-weight:600;white-space:nowrap">${escapeHtml(totalPrice(b))}</td></tr></table>` +
-    `<p style="margin:8px 0 0;color:${C.muted}">Робота займе близько ${escapeHtml(formatDuration(b.estimatedMin))}.</p>`
+    `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse">` +
+    rows
+      .map(
+        ([label, value]) =>
+          `<tr><td style="padding:8px 16px 8px 0;color:${C.muted};vertical-align:top;white-space:nowrap">${escapeHtml(label)}</td>` +
+          `<td style="padding:8px 0;color:${C.ink};vertical-align:top">${value}</td></tr>`,
+      )
+      .join('') +
+    `</table>`
   );
 }
 
-function button(href: string, label: string): string {
+/** Послуги з цінами, «Разом» і примітки під сумою. */
+function servicesHtml(b: BookingMail, notes: string[]): string {
+  const cell = `border-top:1px solid ${C.line}`;
+  const items = b.services
+    .map(
+      (s) =>
+        `<tr><td style="padding:8px 16px 8px 0;${cell}">${escapeHtml(s.name)}</td>` +
+        `<td style="padding:8px 0;${cell};text-align:right;white-space:nowrap">${escapeHtml(formatServicePrice(s))}</td></tr>`,
+    )
+    .join('');
   return (
-    `<a href="${escapeHtml(href)}" style="display:inline-block;background:${C.accent};color:${C.ink};` +
-    `font-weight:600;text-decoration:none;padding:16px 24px;border-radius:8px;margin:24px 0 0">${escapeHtml(label)}</a>`
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:24px 0 0">${items}` +
+    `<tr><td style="padding:8px 16px 0 0;${cell};font-weight:600">Разом</td>` +
+    `<td style="padding:8px 0 0;${cell};text-align:right;font-weight:600;white-space:nowrap">${escapeHtml(formatTotal(b.services))}</td></tr></table>` +
+    notes.map((n) => `<p style="margin:8px 0 0;color:${C.muted}">${escapeHtml(n)}</p>`).join('')
+  );
+}
+
+/**
+ * Кнопка-таблиця («bulletproof»): Outlook для Windows не малює padding і радіус у `<a>`, але малює тло комірки.
+ * `primary` — жовта заливка; `outline` — рамка 2 px. Висота обох — 56 px (зона дотику ≥ 48).
+ */
+function button(href: string, label: string, variant: 'primary' | 'outline' = 'primary'): string {
+  const td =
+    variant === 'primary'
+      ? `background:${C.accent};border-radius:8px`
+      : `border:2px solid ${C.ink};border-radius:8px`;
+  const pad = variant === 'primary' ? '16px 24px' : '14px 22px';
+  return (
+    `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0 0"><tr><td style="${td}">` +
+    `<a href="${escapeHtml(href)}" style="display:inline-block;padding:${pad};color:${C.ink};font-weight:600;` +
+    `line-height:24px;text-decoration:none;border-radius:8px">${escapeHtml(label)}</a></td></tr></table>`
   );
 }
 
@@ -134,9 +147,16 @@ function link(href: string, label: string): string {
   return `<a href="${escapeHtml(href)}" style="color:${C.ink};text-decoration:underline;white-space:nowrap">${escapeHtml(label)}</a>`;
 }
 
-/** Номер телефону не розривається між рядками. */
-function nowrap(text: string): string {
-  return `<span style="white-space:nowrap">${escapeHtml(text)}</span>`;
+/** Текст користувача з переносами рядків (коментар): екранований, переноси — `<br>`. */
+function multiline(text: string): string {
+  return escapeHtml(text).replace(/\r?\n/g, '<br>');
+}
+
+function heading(title: string, lead: string): string {
+  return (
+    `<h1 style="margin:0 0 8px;font-size:24px;line-height:1.25">${escapeHtml(title)}</h1>` +
+    `<p style="margin:0 0 16px;color:${C.muted}">${lead}</p>`
+  );
 }
 
 function layout(title: string, body: string): string {
@@ -144,19 +164,30 @@ function layout(title: string, body: string): string {
     `<!doctype html><html lang="uk"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title></head>` +
     `<body style="margin:0;padding:0;background:${C.paper};font-family:${FONT};font-size:16px;line-height:1.5;color:${C.ink}">` +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.paper}"><tr><td style="padding:24px 16px">` +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:${C.surface};border-top:8px solid ${C.accent};border-radius:8px">` +
-    `<tr><td style="padding:24px">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.paper}"><tr><td align="center" style="padding:24px 16px">` +
+    `<!--[if mso]><table role="presentation" width="${WIDTH}" cellpadding="0" cellspacing="0"><tr><td><![endif]-->` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:${WIDTH}px;margin:0 auto;background:${C.surface};border-radius:8px">` +
+    `<tr><td style="padding:24px;text-align:left">` +
     `<p style="margin:0 0 16px;font-weight:700;letter-spacing:0.02em">AutoHex</p>${body}</td></tr></table>` +
+    `<!--[if mso]></td></tr></table><![endif]-->` +
     `</td></tr></table></body></html>`
   );
+}
+
+function servicesText(b: BookingMail): string[] {
+  return [
+    'Послуги:',
+    ...b.services.map((s) => `- ${s.name} — ${formatServicePrice(s)}`),
+    `Разом: ${total(b)}`,
+  ];
 }
 
 // ── Листи ──────────────────────────────────────────────────────────────────────
 
 /**
  * Лист адміністратору філії: тема «Нова заявка AH-1042 · Оболонь · пт 12.01 09:30», тіло — клієнт, телефон,
- * авто, послуги, посилання на заявку в адмінці (docs/spec.md, M6).
+ * авто, послуги, посилання на заявку в адмінці (docs/spec.md, M6). Кнопка — одразу під даними клієнта,
+ * щоб на 360 px була ближче до першого екрана; послуги — нижче (D-659).
  */
 export function bookingCreatedAdmin(b: BookingMail, webOrigin: string): MailMessage {
   const when = formatKyivDateTime(b.startsAt);
@@ -168,42 +199,39 @@ export function bookingCreatedAdmin(b: BookingMail, webOrigin: string): MailMess
     ['Філія', escapeHtml(b.branch.name)],
     ['Клієнт', escapeHtml(b.customerName)],
     ['Телефон', link(`tel:${b.customerPhone}`, phone)],
-    ...(b.customerEmail ? [['Email', escapeHtml(b.customerEmail)] as Row] : []),
     ['Авто', escapeHtml(car(b))],
-    ...(b.comment ? [['Коментар', escapeHtml(b.comment)] as Row] : []),
+    ...(b.comment ? [['Коментар', multiline(b.comment)] as Row] : []),
+    ...(b.customerEmail ? [['Email', escapeHtml(b.customerEmail)] as Row] : []),
   ];
 
   const text = [
     `Нова заявка ${b.number} на ${when}, ${b.branch.name}.`,
+    'Зателефонуйте клієнту, щоб підтвердити запис.',
     '',
     `Клієнт: ${b.customerName}`,
     `Телефон: ${phone}`,
-    ...(b.customerEmail ? [`Email: ${b.customerEmail}`] : []),
     `Авто: ${car(b)}`,
     ...(b.comment ? [`Коментар: ${b.comment}`] : []),
+    ...(b.customerEmail ? [`Email: ${b.customerEmail}`] : []),
     '',
-    'Послуги:',
-    ...b.services.map((s) => `- ${s.name} — ${servicePrice(s)}`),
-    `Разом: ${total(b)}`,
+    `Відкрити заявку: ${adminUrl}`,
     '',
-    'Зателефонуйте клієнту, щоб підтвердити запис.',
-    `Заявка в адмінці: ${adminUrl}`,
+    ...servicesText(b),
   ].join('\n');
 
   const html = layout(
     subject,
-    `<h1 style="margin:0 0 8px;font-size:24px;line-height:1.25">Нова заявка ${escapeHtml(b.number)}</h1>` +
-      `<p style="margin:0 0 16px;color:${C.muted}">Зателефонуйте клієнту, щоб підтвердити запис.</p>` +
-      `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${rowsHtml(rows)}</table>` +
-      servicesHtml(b) +
-      button(adminUrl, 'Відкрити заявку'),
+    heading(`Нова заявка ${b.number}`, 'Зателефонуйте клієнту, щоб підтвердити запис.') +
+      rowsHtml(rows) +
+      button(adminUrl, 'Відкрити заявку') +
+      servicesHtml(b, [`Робота займе близько ${formatDuration(b.estimatedMin)}.`]),
   );
   return { to: b.branch.email, subject, text, html };
 }
 
 /**
  * Лист клієнту, що вказав email: тема «Ви записані в AutoHex на пт, 12 січня, 09:30», адреса, телефон філії,
- * посилання «Маршрут» (docs/spec.md, M6).
+ * «Маршрут» (docs/spec.md, M6). Філія й час — один раз, у підзаголовку; телефон — один раз, у фразі про перенесення.
  */
 export function bookingCreatedCustomer(b: BookingMail, webOrigin: string): MailMessage | null {
   if (!b.customerEmail) return null;
@@ -212,46 +240,39 @@ export function bookingCreatedCustomer(b: BookingMail, webOrigin: string): MailM
   const address = `${b.branch.address}, ${b.branch.city}`;
   const branchPhone = formatUaPhone(b.branch.phone);
   const route = routeUrl(b.branch.lat, b.branch.lng);
-  const detailsUrl = `${webOrigin}/booking/success?token=${encodeURIComponent(b.publicToken)}`;
+  const recordUrl = `${webOrigin}/booking/success?token=${encodeURIComponent(b.publicToken)}`;
   const call = 'Адміністратор зателефонує вам протягом 30 хвилин у робочий час для підтвердження.';
   const changeLead = 'Щоб перенести чи скасувати запис, зателефонуйте у філію:';
-  const change = `${changeLead} ${branchPhone}.`;
 
   const text = [
-    `Ви записані в ${b.branch.name}. Номер запису ${b.number}.`,
+    `Ви записані в ${b.branch.name} на ${when}. Номер запису ${b.number}.`,
     '',
-    `Коли: ${when}`,
     `Адреса: ${address}`,
     `Маршрут: ${route}`,
-    `Телефон філії: ${branchPhone}`,
     `Авто: ${car(b)}`,
     '',
-    'Послуги:',
-    ...b.services.map((s) => `- ${s.name} — ${servicePrice(s)}`),
-    `Разом: ${total(b)}`,
+    ...servicesText(b),
+    PRICE_NOTE,
     '',
     call,
-    change,
+    `${changeLead} ${branchPhone}.`,
     '',
-    `Деталі запису: ${detailsUrl}`,
+    `Переглянути запис: ${recordUrl}`,
   ].join('\n');
 
   const rows: Row[] = [
     ['Номер запису', escapeHtml(b.number)],
-    ['Коли', escapeHtml(when)],
-    ['Адреса', `${escapeHtml(address)}<br>${link(route, 'Маршрут')}`],
-    ['Телефон філії', link(`tel:${b.branch.phone}`, branchPhone)],
+    ['Адреса', escapeHtml(address)],
     ['Авто', escapeHtml(car(b))],
   ];
   const html = layout(
     subject,
-    `<h1 style="margin:0 0 8px;font-size:24px;line-height:1.25">Ви записані</h1>` +
-      `<p style="margin:0 0 16px;color:${C.muted}">${escapeHtml(b.branch.name)}, ${escapeHtml(when)}.</p>` +
-      `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${rowsHtml(rows)}</table>` +
-      servicesHtml(b) +
+    heading('Ви записані', `${escapeHtml(b.branch.name)}, ${escapeHtml(when)}.`) +
+      rowsHtml(rows) +
+      servicesHtml(b, [`Робота займе близько ${formatDuration(b.estimatedMin)}.`, PRICE_NOTE]) +
       `<p style="margin:24px 0 0">${escapeHtml(call)}</p>` +
-      `<p style="margin:8px 0 0;color:${C.muted}">${escapeHtml(changeLead)} ${nowrap(branchPhone)}.</p>` +
-      button(detailsUrl, 'Деталі запису'),
+      `<p style="margin:8px 0 0;color:${C.muted}">${escapeHtml(changeLead)} ${link(`tel:${b.branch.phone}`, branchPhone)}.</p>` +
+      `<div style="margin:8px 0 0">${button(recordUrl, 'Переглянути запис')}${button(route, 'Маршрут', 'outline')}</div>`,
   );
   return { to: b.customerEmail, subject, text, html };
 }

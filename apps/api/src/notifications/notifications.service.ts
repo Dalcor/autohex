@@ -1,4 +1,8 @@
-import { formatBookingNumber, NOTIFICATION_TEMPLATES } from '@autohex/contracts';
+import {
+  formatBookingNumber,
+  NOTIFICATION_TEMPLATES,
+  type NotificationTemplate,
+} from '@autohex/contracts';
 import {
   Inject,
   Injectable,
@@ -9,6 +13,7 @@ import {
 import { BookingEvents, type BookingCreatedEvent } from '../bookings/booking-events';
 import { resolveWebOrigin } from '../configure-app';
 import { MailSender, type MailMessage } from '../mail/mail-sender';
+import { maskEmails } from '../mail/mask-emails';
 import { PrismaService } from '../prisma/prisma.service';
 import { bookingCreatedAdmin, bookingCreatedCustomer, type BookingMail } from './templates';
 
@@ -53,20 +58,32 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     const booking = await this.load(event.bookingId);
     if (!booking) return;
     const origin = resolveWebOrigin();
-    const letters: [MailMessage | null, string][] = [
+    const letters: [MailMessage | null, NotificationTemplate][] = [
       [bookingCreatedAdmin(booking, origin), NOTIFICATION_TEMPLATES.bookingCreatedAdmin],
       [bookingCreatedCustomer(booking, origin), NOTIFICATION_TEMPLATES.bookingCreatedCustomer],
     ];
     // Паралельно: повтори листа філії не затримують лист клієнту.
     await Promise.all(
       letters.flatMap(([message, template]) =>
-        message ? [this.deliver(message, template, booking.id)] : [],
+        message
+          ? [
+              this.deliver(
+                { ...message, idempotencyKey: `${template}/${booking.id}` },
+                template,
+                booking.id,
+              ),
+            ]
+          : [],
       ),
     );
   }
 
   /** Надсилає лист з повторами і веде його рядок у NotificationLog. Ніколи не кидає. */
-  private async deliver(message: MailMessage, template: string, bookingId: string): Promise<void> {
+  private async deliver(
+    message: MailMessage,
+    template: NotificationTemplate,
+    bookingId: string,
+  ): Promise<void> {
     const signal = this.cancel.signal;
     let logId: string | null = null;
     for (let attempt = 0; ; attempt += 1) {
@@ -87,11 +104,12 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       });
       const delay = this.retryDelaysMs[attempt];
       const what = `Лист ${template} (${message.subject}) не надіслано`;
+      const reason = maskEmails(error);
       if (delay === undefined || signal.aborted) {
-        this.logger.warn(`${what} після ${attempt + 1} спроб: ${error}`);
+        this.logger.warn(`${what} після ${attempt + 1} спроб: ${reason}`);
         return;
       }
-      this.logger.warn(`${what}, повтор через ${delay / 1000} с: ${error}`);
+      this.logger.warn(`${what}, повтор через ${delay / 1000} с: ${reason}`);
       if (!(await this.pause(delay, signal))) return;
     }
   }
@@ -100,7 +118,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   private async record(
     id: string | null,
     row: {
-      template: string;
+      template: NotificationTemplate;
       to: string;
       bookingId: string;
       status: 'SENT' | 'FAILED';

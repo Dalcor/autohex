@@ -4,6 +4,11 @@ export type MailMessage = {
   subject: string;
   text: string;
   html: string;
+  /**
+   * Ключ ідемпотентності (заголовок `Idempotency-Key` Resend): повтор того самого листа після таймауту
+   * не надішле дубль (D-657). Напр. «booking-created-admin/<id заявки>».
+   */
+  idempotencyKey?: string;
 };
 
 /**

@@ -1,3 +1,5 @@
+import { ConfigError } from '../common/config-error';
+
 /**
  * Налаштування пошти з env за D-607:
  * - `MAIL_PROVIDER=real` — Resend; без `RESEND_API_KEY` або `MAIL_FROM` API не стартує (AC-M6-04);
@@ -13,8 +15,8 @@ export const MISSING_MAIL_FROM =
 export const MOCK_IN_PRODUCTION =
   'MAIL_PROVIDER=mock не можна в production: задайте MAIL_PROVIDER=real і RESEND_API_KEY (docs/setup.md, D-607)';
 
-/** Помилка конфігурації, через яку API не стартує (main.ts пише її в лог і завершує процес). */
-export class MailConfigError extends Error {
+/** Помилка налаштувань пошти, через яку API не стартує (main.ts пише її в лог і завершує процес). */
+export class MailConfigError extends ConfigError {
   override readonly name = 'MailConfigError';
 }
 

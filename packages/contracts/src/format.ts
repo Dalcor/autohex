@@ -28,3 +28,19 @@ export function formatDuration(totalMin: number): string {
   if (h === 0) return `${m} хв`;
   return m === 0 ? `${h} год` : `${h} год ${m} хв`;
 }
+
+/** Ціна з типом: те, що потрібно для формату (послуга каталогу, знімок у заявці). */
+export type PricedItem = { priceUah: number; priceType: 'FIXED' | 'FROM' };
+
+/** Ціна послуги (AC-M1-01): 0 → «безкоштовно», FROM → «від 450 ₴», FIXED → «1 200 ₴». */
+export function formatServicePrice(s: PricedItem): string {
+  if (s.priceUah === 0) return 'безкоштовно';
+  return formatUAH(s.priceUah, { from: s.priceType === 'FROM' });
+}
+
+/** Сума робіт: «від», якщо хоч одна ціна мінімальна; 0 — «безкоштовно». */
+export function formatTotal(items: readonly PricedItem[]): string {
+  const sum = items.reduce((acc, s) => acc + s.priceUah, 0);
+  if (sum === 0) return 'безкоштовно';
+  return formatUAH(sum, { from: items.some((s) => s.priceType === 'FROM') });
+}

@@ -77,6 +77,7 @@ describe('Сповіщення про нову заявку (API)', () => {
   };
 
   it('AC-M6-01 після створення заявки MockMailSender отримав лист на Branch.email з номером у темі', async () => {
+    const send = vi.spyOn(sender, 'send');
     const res = await book();
     expect(res.status).toBe(201);
     await vi.waitFor(() => expect(outbox.list()).toHaveLength(1));
@@ -86,6 +87,9 @@ describe('Сповіщення про нову заявку (API)', () => {
     const booking = await prisma.booking.findFirstOrThrow({ select: { id: true } });
     expect(mail?.text).toContain(`/admin/bookings/${booking.id}`);
     expect(mail?.html).toContain('Відкрити заявку');
+    // Ключ ідемпотентності для Resend: шаблон + заявка (D-657).
+    expect(send.mock.calls[0]?.[0].idempotencyKey).toBe(`booking-created-admin/${booking.id}`);
+    send.mockRestore();
     await vi.waitFor(async () =>
       expect(await log()).toEqual([
         {
