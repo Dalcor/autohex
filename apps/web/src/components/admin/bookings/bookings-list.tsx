@@ -42,7 +42,7 @@ function BookingRows({ items }: { items: readonly AdminBookingListItem[] }) {
                 <span className="whitespace-nowrap">{formatUaPhone(b.customerPhone)}</span>
               </span>
               <span className="text-sm break-words text-ink-muted">
-                {b.car}. {b.servicesSummary}
+                {[b.car, b.servicesSummary].filter(Boolean).join('. ')}
               </span>
             </span>
             <Icon icon={ArrowRight} className="mt-1 text-ink-muted group-hover:text-ink" />
@@ -107,7 +107,7 @@ function BookingTable({ items }: { items: readonly AdminBookingListItem[] }) {
             <td className={cn(td, 'font-semibold whitespace-nowrap')}>
               <Link
                 href={href(b)}
-                className="underline-offset-4 group-hover:underline after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-ink focus-visible:after:outline-offset-[-3px]"
+                className="-my-3 inline-block min-w-12 py-3 underline-offset-4 group-hover:underline after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-ink focus-visible:after:outline-offset-[-3px]"
               >
                 {b.number}
               </Link>
