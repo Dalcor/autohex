@@ -71,6 +71,7 @@ WEB_PORT=3101 API_PORT=4101 TEST_DATABASE_URL=postgresql://autohex:autohex@local
    на `API_PORT` з `DATABASE_URL=TEST_DATABASE_URL`. Лише в `NODE_ENV=test` працюють заголовок `x-test-now`,
    `GET /__test__/mail`, `POST /__test__/reset`, а також `POST /__test__/bookings` (заповнити слоти напряму, без лімітів:
    `{ branchSlug, startsAt: [ISO…], count }`) і `GET /__test__/bookings` (заявки з часом Києва) — для F-04, F-05, F-06 (D-311).
+   Для M6: `GET /__test__/notifications` (журнал листів) і `POST /__test__/mail/fail { count }` (наступні листи mock-пошти падають, D-655).
 2. Web: `next dev` (у CI — `next start`) на `WEB_PORT` з `API_PORT` — rewrite `/api/*` веде на цей API (`resolveApiUrl`).
 
 Якщо на цих портах уже щось слухає, Playwright його перевикористає (поза CI) — тоді API має бути запущений з `NODE_ENV=test`.
@@ -81,11 +82,14 @@ WEB_PORT=3101 API_PORT=4101 TEST_DATABASE_URL=postgresql://autohex:autohex@local
 
 ## Ключі зовнішніх сервісів
 
-Зовнішні сервіси підключаються через адаптери `mock | real` (D-017). **Зараз (до M6) жоден адаптер ще не збудований** — змінні
-`*_PROVIDER` і ключі з `.env.example` код поки не читає. Вимоги, які реалізують модулі:
+Зовнішні сервіси підключаються через адаптери `mock | real` (D-017). Зараз збудовано лише адаптер пошти (M6); `AUTH_GOOGLE_PROVIDER`,
+`SMS_PROVIDER` і їхні ключі з `.env.example` код поки не читає. Вимоги:
 
-- **після M6:** `MAIL_PROVIDER=real` надсилає листи через Resend; без `RESEND_API_KEY` API не стартує з повідомленням
-  «MAIL_PROVIDER=real потребує RESEND_API_KEY» (AC-M6-04). `mock` — лише для розробки й тестів;
+- **пошта (M6, D-607, D-652):** `MAIL_PROVIDER=real` надсилає листи через Resend; без `RESEND_API_KEY` API не стартує з повідомленням
+  «MAIL_PROVIDER=real потребує RESEND_API_KEY» (AC-M6-04), без `MAIL_FROM` — так само. `mock` (або не задано) — лише розробка
+  й тести: листи лягають у пам’ять і в лог API (`MockMailSender … → адреса`), у `NODE_ENV=test` їх видно через `GET /__test__/mail`;
+  у `NODE_ENV=production` mock зупиняє старт. Кожен лист записується в таблицю `NotificationLog` (`SENT` / `FAILED`);
+  `FAILED` після 4 спроб (повтори через 1, 5 і 30 с) означає, що лист не дійшов — перевір ключ і домен у Resend і лог API;
 - **після M10 / M11:** так само для `AUTH_GOOGLE_PROVIDER` і `SMS_PROVIDER`. Модуль, що додає адаптер, сам додає змінну в `render.yaml`
   зі значенням `real` і ключами `sync: false`. Mock-вхід через Google у `NODE_ENV=production` має відмовляти на старті (D-607).
 
