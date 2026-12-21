@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { hashPassword, verifyPassword } from './password';
 
 describe('Паролі — scrypt (D-011)', () => {
-  it('AC-M4-07 хеш не містить пароля, має сіль 16 байт і N=2^15; дві сіли — два різні хеші', async () => {
+  it('AC-M4-07 хеш не містить пароля, має сіль 16 байт і N=2^15; дві солі — два різні хеші', async () => {
     const a = await hashPassword('admin-local-only');
     const b = await hashPassword('admin-local-only');
     expect(a).not.toContain('admin-local-only');
