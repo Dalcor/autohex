@@ -1,0 +1,12 @@
+// Модель даних AutoHex. Повна схема — docs/spec.md, розділ «Модель даних».
+// На кроці 1 — лише генератор і datasource; моделі додають білдери модулів.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
