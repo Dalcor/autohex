@@ -154,3 +154,17 @@ D-400…D-410 у `docs/decisions.md`; `docs/setup.md` — `ADMIN_NAME`, фікс
 3. [design-r2, 2] Стан виходу окремий для кожної кнопки: «Виходимо…» лише на натиснутій («Вийти», «Увійти іншим записом», повтор у помилці),
    інші на час запиту неактивні — `admin-shell.tsx`, тест `apps/web/e2e/flows/M4-admin-shell.spec.ts:101`.
 4. [design-r2, 3] Таб на десктопі при одному розділі лишено свідомо (D-414); примітка для M5 — у розділі «Для оркестратора».
+
+## Коло 4 (e2e-r2) і злиття з autohex-step1
+
+1. Повтор виходу після збою: помилку більше не скидаємо до відповіді сервера — блок лишається, його кнопка «Виходимо…» (`aria-busy`),
+   зникає лише разом зі сторінкою після успіху; поки вихід іде з іншої кнопки, повтор неактивний (`InlineError.retryDisabled`);
+   після нового збою фокус повертається на «Спробувати ще раз» — `admin-shell.tsx`, тест `apps/web/e2e/flows/M4-admin-shell.spec.ts:131`
+   і `F-10-e2e.spec.ts` (e2e-тестера).
+2. Злиття `autohex-step1` (M1, M2) у `module/m4-admin-auth`: `schema.prisma` — моделі M2, M1 і M4; `app.module.ts` — Services, Branches, Auth;
+   сід — філії, послуги, адміністратор; `contracts/index.ts` — усі експорти; `InlineError` — `tone` (M2) разом з `actions`, `retryDisabled`,
+   `retryingText` (M4); `decisions.md` — D-001…D-043, D-100…D-110, D-200…D-210, D-400…D-415 за номером, без дублів, prettier;
+   F-08 і шапка злилися без конфлікту. `auth.test.ts` тепер сідить адміністратора напряму (`seedAdmin`), бо `/__test__/reset` сідить і філії
+   з послугами, яких in-memory Prisma не має. Скріншоти `design-system-*` (M0) перезняті після злиття.
+3. Перевірки після злиття: `npm run check` (contracts 8, api 64, web 63, scripts 4), `npm run build`, `db:reset:test` (3 міграції + сід),
+   `prettier --check .` — зелені; `npm run e2e` (3104/4104, `autohex_m4_test`) — 251 пройдено, 11 пропущено.

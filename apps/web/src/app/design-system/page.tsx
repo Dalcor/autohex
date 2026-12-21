@@ -4,16 +4,19 @@ import { SiteFooter } from '@/components/site/site-footer';
 import { SiteHeader } from '@/components/site/site-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Disclosure } from '@/components/ui/disclosure';
 import { LinkCard } from '@/components/ui/link-card';
 import { Logo, LogoMark } from '@/components/ui/logo';
 import { PasswordField } from '@/components/ui/password-field';
 import { TextField } from '@/components/ui/text-field';
 import { formatUAH } from '@/lib/format';
+import { AnchorTabsDemo } from './anchor-tabs-demo';
 import { ApiHealthDemo } from './api-health-demo';
 import { FormDemo } from './form-demo';
 import { StatesDemo } from './states-demo';
 import { Badge } from '@/components/ui/badge';
 import { Icon } from '@/components/ui/icon';
+import { InlineError } from '@/components/ui/inline-error';
 import { CalendarClock, Car, MapPin, Phone, Wrench } from 'lucide-react';
 
 export const metadata: Metadata = { title: 'Дизайн-система', robots: { index: false } };
@@ -183,8 +186,21 @@ export default function DesignSystemPage() {
           </div>
         </Section>
 
+        <Section title="Розкривний блок">
+          <Disclosure label="Графік на тиждень">
+            <p className="max-w-[68ch] text-sm text-ink-muted">
+              Пн–сб 08:00–19:00, неділя вихідний. Другорядні подробиці ховаються під кнопкою-рядком
+              48 px; шеврон повертається, коли блок розкрито.
+            </p>
+          </Disclosure>
+        </Section>
+
         <Section title="Стани">
           <StatesDemo />
+          <div className="on-dark rounded-lg bg-ink p-6 text-paper">
+            <p className="mb-4 text-sm text-paper/75">Помилка в темній секції (герой, підвал)</p>
+            <InlineError tone="dark" message="Не вдалося завантажити філії. Спробуйте ще раз." />
+          </div>
         </Section>
 
         <Section title="Дані з API">
@@ -212,6 +228,12 @@ export default function DesignSystemPage() {
           >
             На головну
           </Link>
+          <h3 className="font-semibold">Таби-якорі розділів (прайс /services)</h3>
+          <p className="max-w-[68ch] text-ink-muted">
+            Липкі під шапкою, на мобільному гортаються вбік. Активний таб — заливка акцентом і
+            aria-current.
+          </p>
+          <AnchorTabsDemo />
         </Section>
       </main>
       <SiteFooter />

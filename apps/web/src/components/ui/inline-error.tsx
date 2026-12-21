@@ -18,6 +18,8 @@ type InlineErrorProps = {
   retryingText?: string;
   /** Інші дії замість або поруч із повтором (напр. «Увійти іншим записом» і «На сайт»). */
   actions?: ReactNode;
+  /** `dark` — для темних секцій (герой, підвал): без білої плашки, контурна кнопка світла. */
+  tone?: 'light' | 'dark';
 };
 
 /** Помилка на місці даних: людською мовою, без кодів, не більша за контент, який замінює. */
@@ -28,23 +30,26 @@ export function InlineError({
   retryDisabled = false,
   retryingText = 'Завантажуємо…',
   actions,
+  tone = 'light',
 }: InlineErrorProps) {
+  const dark = tone === 'dark';
   return (
     <div
       role="alert"
       className={cn(
-        'flex flex-col gap-4 rounded-md border border-danger/40 bg-surface p-4',
+        'flex flex-col gap-4 rounded-md border p-4',
+        dark ? 'border-paper/40 text-paper' : 'border-danger/40 bg-surface',
         // Кілька дій — під текстом, щоб текст не стискався в вузьку колонку.
         !actions && 'sm:flex-row sm:items-center',
       )}
     >
       <p className="flex flex-1 items-start gap-2 text-base">
-        <Icon icon={AlertCircle} className="mt-0.5 text-danger" />
+        <Icon icon={AlertCircle} className={cn('mt-0.5', dark ? 'text-accent' : 'text-danger')} />
         {message}
       </p>
       {onRetry && (
         <Button
-          variant="secondary"
+          variant={dark ? 'secondary-on-dark' : 'secondary'}
           onClick={onRetry}
           loading={retrying}
           disabled={retryDisabled}

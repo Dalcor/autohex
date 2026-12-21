@@ -5,8 +5,7 @@ import { saveScreenshot, screenshotPath } from '../helpers/screens';
 
 /**
  * F-07. Помилка завантаження даних і 404 (M0).
- * До M1 сторінки /services немає, тому крок 1–3 перевіряємо на живому блоці даних вітрини
- * (GET /api/health через той самий QueryView/apiFetch). M1 додасть ту саму перевірку для /services.
+ * Кроки 1–3 — на /services (M1) і на живому блоці даних вітрини (GET /api/health через той самий QueryView).
  */
 test.describe('F-07 Помилка завантаження даних і 404', () => {
   test('F-07 AC-M0-03 500 від API → інлайн-помилка без технічних слів, повтор працює', async ({
@@ -39,6 +38,35 @@ test.describe('F-07 Помилка завантаження даних і 404', 
     await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
     await expect(block.getByText('Сервер записів')).toBeVisible();
     await expect(block.getByRole('alert')).toHaveCount(0);
+  });
+
+  test('F-07 AC-M0-03 /services: 500 від GET /api/services → інлайн-помилка на місці прайсу, повтор показує послуги', async ({
+    page,
+  }, testInfo) => {
+    await page.route('**/api/services', (route) =>
+      route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 'INTERNAL', message: 'Error: stack at db {500}' }),
+      }),
+    );
+    await page.goto('/services');
+    const catalog = page.getByTestId('services-catalog');
+    const alert = catalog.getByRole('alert');
+    await expect(alert).toContainText(apiMessages.loadFailed, { timeout: 15_000 });
+    await expect(alert.getByRole('button', { name: 'Спробувати ще раз' })).toBeVisible();
+    expect(await visibleText(catalog)).not.toMatch(TECH_LEAK);
+    expect(await visibleText(page.locator('body'))).not.toMatch(TECH_WORDS);
+    expect(await page.locator('body').innerHTML()).not.toContain('Error: stack');
+    // Помилка не більша за контент: компактний блок, а не екран.
+    expect((await alert.boundingBox())!.height).toBeLessThan(200);
+    await page.evaluate(() => document.fonts.ready);
+    await saveScreenshot(page, testInfo, 'M1', 'F-07-services-error');
+
+    await page.unroute('**/api/services');
+    await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    await expect(page.getByRole('heading', { name: 'Розвал-сходження 3D' })).toBeVisible();
+    await expect(catalog.getByRole('alert')).toHaveCount(0);
   });
 
   test('F-07 немає мережі → повідомлення про з’єднання, а не код помилки', async ({ page }) => {

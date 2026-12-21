@@ -10,7 +10,8 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FakePrisma } from '../../test/fake-prisma';
 import { makeApp } from '../../test/make-app';
-import { LOCAL_ADMIN } from '../seed/admin';
+import { RateLimitStore } from '../rate-limit/rate-limit';
+import { LOCAL_ADMIN, seedAdmin } from '../seed/admin';
 import { CurrentAdmin } from './admin-guard';
 import { hashSessionToken } from './session-cookie';
 
@@ -70,8 +71,13 @@ describe('M4 Вхід адміністратора — API', () => {
     await app.close();
   });
   // Сід адміністратора і скинуті ліміти — той самий шлях, що й e2e (POST /__test__/reset).
+  // Чиста «база» з адміністратором із сиду і скинуті ліміти (як після POST /__test__/reset; сід філій
+  // і послуг M1/M2 фейку не потрібен).
   beforeEach(async () => {
-    expect((await request(server()).post('/__test__/reset')).status).toBe(204);
+    db.users.clear();
+    db.sessions.clear();
+    await seedAdmin(db);
+    app.get(RateLimitStore).reset();
   });
 
   it('AC-M4-01 правильні email і пароль → 200 { user } і httpOnly-cookie ah_session на 7 днів', async () => {
