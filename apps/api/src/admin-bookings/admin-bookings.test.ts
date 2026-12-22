@@ -10,6 +10,7 @@ import {
 } from '@autohex/contracts';
 import type { INestApplication } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
+import { Client } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { makeApp } from '../../test/make-app';
@@ -327,13 +328,47 @@ describe('M5 Адмінка: заявки (API)', () => {
 
   it('дві одночасні зміни статусу — одна проходить, друга 409; в історії один запис', async () => {
     const b = await make();
-    const [a, c] = await Promise.all([
-      patch(`/admin/bookings/${b.id}/status`, { status: 'CONFIRMED' }),
-      patch(`/admin/bookings/${b.id}/status`, { status: 'CANCELLED' }),
-    ]);
-    expect([a.status, c.status].sort()).toEqual([200, 409]);
-    expect(await prisma.bookingStatusChange.count({ where: { bookingId: b.id } })).toBe(1);
-  });
+    // Детермінована гонка (D-760): окреме з’єднання тримає рядок заявки `FOR UPDATE`, тож обидва PATCH
+    // читають «Нова» і стають в чергу на UPDATE. Лише коли обидва чекають на блокування, відпускаємо —
+    // інакше на повільному runner запити йдуть послідовно, а «Підтверджена → Скасована» дозволено.
+    const holder = new Client({ connectionString: db?.url });
+    const probe = new Client({ connectionString: db?.url });
+    await holder.connect();
+    await probe.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT id FROM "Booking" WHERE id = $1 FOR UPDATE', [b.id]);
+      const pending = [
+        patch(`/admin/bookings/${b.id}/status`, { status: 'CONFIRMED' }).then((r) => r),
+        patch(`/admin/bookings/${b.id}/status`, { status: 'CANCELLED' }).then((r) => r),
+      ] as const;
+      const waiting = async () => {
+        const { rows } = await probe.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'
+              AND query ILIKE 'UPDATE%"Booking"%'`,
+        );
+        return rows[0]?.n ?? 0;
+      };
+      const deadline = Date.now() + 15_000;
+      while ((await waiting()) < 2) {
+        if (Date.now() > deadline) throw new Error('Обидва PATCH не дійшли до блокування рядка');
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      await holder.query('COMMIT');
+      const [a, c] = await Promise.all(pending);
+      expect([a.status, c.status].sort()).toEqual([200, 409]);
+      const conflict = a.status === 409 ? a : c;
+      expect(conflict.body.message).toBe(
+        'Заявку щойно змінив інший адміністратор. Оновіть сторінку.',
+      );
+      expect(await prisma.bookingStatusChange.count({ where: { bookingId: b.id } })).toBe(1);
+    } finally {
+      await holder.query('ROLLBACK').catch(() => undefined);
+      await holder.end();
+      await probe.end();
+    }
+  }, 30_000);
 
   it('AC-M5-07 скасування з причиною звільняє слот для клієнтів (AC-M3-04 навпаки)', async () => {
     const first = await make({ startsAt: THU_10 });
