@@ -28,6 +28,9 @@ test.describe('F-05 Немає мережі під час відправки', (
     const alertBox = await bar.getByRole('alert').boundingBox();
     const buttonBox = await primary(page, 'Підтвердити запис').boundingBox();
     expect(alertBox && buttonBox && alertBox.y + alertBox.height <= buttonBox.y).toBeTruthy();
+    // Кнопка не липка (D-740): помилка зсуває її вниз, але сторінка докручує — обидві у вікні.
+    await expect(bar.getByRole('alert')).toBeInViewport({ ratio: 1 });
+    await expect(primary(page, 'Підтвердити запис')).toBeInViewport({ ratio: 1 });
     await expect(primary(page, 'Підтвердити запис')).toBeEnabled();
     await expect(review).toContainText(OLENA.name);
     await expect(review).toContainText('+380 67 123 45 67');

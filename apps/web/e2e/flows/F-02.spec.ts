@@ -6,6 +6,7 @@ import {
   chooseSlot,
   checkService,
   dbBookings,
+  expectPrimaryAtFormEnd,
   expectPrimaryOnScreen,
   expectStep,
   fillDetails,
@@ -78,7 +79,7 @@ test.describe('F-02 Основний запис', () => {
 
     // 5. Авто і контакти: «Далі» з порожньою формою → помилки під полями, фокус на «Ім’я», запиту немає (AC-M3-02).
     await expectStep(page, 'details', 'Авто і контакти');
-    await expectPrimaryOnScreen(page);
+    await expectPrimaryAtFormEnd(page);
     const posts: string[] = [];
     page.on('request', (r) => {
       if (r.method() === 'POST' && r.url().includes('/api/')) posts.push(r.url());
@@ -110,7 +111,7 @@ test.describe('F-02 Основний запис', () => {
 
     // 7. Перевірка.
     await expectStep(page, 'review', 'Перевірка');
-    await expectPrimaryOnScreen(page, 'Підтвердити запис');
+    await expectPrimaryAtFormEnd(page, 'Підтвердити запис');
     const review = page.getByTestId('booking-review');
     await expect(review).toContainText('AutoHex Оболонь');
     await expect(review).toContainText('чт, 14 січня, 10:00');
