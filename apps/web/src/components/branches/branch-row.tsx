@@ -111,7 +111,9 @@ export function BranchRow({
           loading={photoLoading}
           sizes="(min-width: 1024px) 180px, 96px"
           data-testid={`branch-photo-${branch.slug}`}
-          className="col-start-2 row-start-1 aspect-[4/3] w-24 rounded-lg object-cover lg:col-span-2 lg:col-start-1 lg:w-full"
+          // Фіксована висота (не лише aspect): бите фото без неї розтягується під alt-текст (e2e-r1 P3).
+          // bg-line — видно місце фото, поки воно вантажиться або якщо не завантажилось (P4).
+          className="col-start-2 row-start-1 aspect-[4/3] h-18 w-24 self-start overflow-hidden rounded-lg bg-line object-cover lg:col-span-2 lg:col-start-1 lg:h-auto lg:w-full"
         />
       )}
       <div
@@ -190,7 +192,7 @@ export function BranchRowsSkeleton({
       {Array.from({ length: count }, (_, i) => (
         <li key={i} className={cn(ROW_GRID, photo ? 'lg:items-start' : 'lg:items-center')}>
           {photo && (
-            <Skeleton className="col-start-2 row-start-1 aspect-[4/3] w-24 rounded-lg lg:col-span-2 lg:col-start-1 lg:w-full" />
+            <Skeleton className="col-start-2 row-start-1 aspect-[4/3] h-18 w-24 self-start rounded-lg lg:col-span-2 lg:col-start-1 lg:h-auto lg:w-full" />
           )}
           <div
             className={cn(

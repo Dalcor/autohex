@@ -17,6 +17,8 @@ import type { StepProps } from './step-props';
 import { CallInstead } from './call-instead';
 import { useDraftData } from './use-draft-data';
 
+/* Розміри фото задано і шириною, і висотою, тло bg-line — місце фото видно під час завантаження і при помилці (e2e-r1 P3, P4). */
+
 /** Прозорий GIF 1×1 у data-URI: на телефоні <picture> бере його замість фото — жодного запиту. */
 const BLANK_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
@@ -43,7 +45,7 @@ function BranchThumb({ photo, slug }: { photo: BranchPhoto; slug: string }) {
         {...imgProps}
         alt={alt}
         data-testid={`branch-option-photo-${slug}`}
-        className="aspect-[4/3] w-32 rounded-md object-cover"
+        className="aspect-[4/3] h-24 w-32 overflow-hidden rounded-md bg-line object-cover"
       />
     </picture>
   );
@@ -146,7 +148,7 @@ export function StepBranch({ onNext }: StepProps) {
                         loading="lazy"
                         sizes="192px"
                         data-testid={`branch-option-photo-chosen-${b.slug}`}
-                        className="ml-9 aspect-[4/3] w-48 max-w-[calc(100%-2.25rem)] rounded-md object-cover sm:hidden"
+                        className="ml-9 aspect-[4/3] h-36 w-48 max-w-[calc(100%-2.25rem)] overflow-hidden rounded-md bg-line object-cover sm:hidden"
                       />
                     )}
                   </div>
