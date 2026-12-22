@@ -1,7 +1,7 @@
 /**
  * Обробка зображень (спільна для генерації через API і ручної):
  * бере обраний варіант з assets/images/raw/<slot>/, ріже під розміри з docs/image-prompts.md,
- * конвертує у WebP з потрібною вагою і кладе туди, де його чекає сайт.
+ * конвертує у WebP (прев’ю og-* — у JPEG, D-724) з потрібною вагою і кладе туди, де його чекає сайт.
  *
  *   npm run images:process                       # усі слоти, для яких є сирі файли
  *   npm run images:process -- --only hero-workshop
@@ -51,11 +51,14 @@ async function writeOutput(
   mkdirSync(path.dirname(target), { recursive: true });
   let last = { kb: 0, quality: 0, buffer: Buffer.alloc(0) };
   for (const quality of QUALITY_STEPS) {
-    const buffer = await sharp(source)
+    const resized = sharp(source)
       .rotate()
-      .resize(out.width, out.height, { fit: 'cover', position: sharp.strategy.attention })
-      .webp({ quality, effort: 6, smartSubsample: true })
-      .toBuffer();
+      .resize(out.width, out.height, { fit: 'cover', position: sharp.strategy.attention });
+    const buffer = await (
+      out.path.endsWith('.jpg')
+        ? resized.jpeg({ quality, mozjpeg: true, progressive: true })
+        : resized.webp({ quality, effort: 6, smartSubsample: true })
+    ).toBuffer();
     last = { kb: Math.round(buffer.length / 1024), quality, buffer };
     if (last.kb <= out.maxKb) break;
   }
