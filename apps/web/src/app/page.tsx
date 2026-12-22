@@ -1,0 +1,193 @@
+import Image from 'next/image';
+import Link from 'next/link';
+import { HydrationBoundary } from '@tanstack/react-query';
+import { Phone } from 'lucide-react';
+import { HeroBranches } from '@/components/home/hero-branches';
+import { HeroSlots } from '@/components/home/hero-slots';
+import { HomeBranches } from '@/components/home/home-branches';
+import { PopularServices } from '@/components/home/popular-services';
+import { QuickBooking } from '@/components/home/quick-booking';
+import { SiteFooter } from '@/components/site/site-footer';
+import { SiteHeader } from '@/components/site/site-header';
+import { Button } from '@/components/ui/button';
+import { formatUAH } from '@/lib/format';
+import { prefetchBranches } from '@/lib/prefetch';
+import { bookingUrl, contactPhone, popularServices, symptoms } from '@/lib/site';
+
+function serviceBySlug(slug: string) {
+  const s = popularServices.find((x) => x.slug === slug);
+  if (!s) throw new Error(`Немає послуги ${slug} у демо-даних`);
+  return s;
+}
+
+const heroPrices = { brakes: serviceBySlug('brake-pads-front'), oil: serviceBySlug('oil-change') };
+
+export default async function HomePage() {
+  const branchesState = await prefetchBranches();
+  return (
+    <HydrationBoundary state={branchesState}>
+      <SiteHeader />
+      <main>
+        {/* Герой: кнопка запису в першому екрані на 360 px + найближчий вільний час по філіях. */}
+        <section className="on-dark bg-ink text-paper">
+          <div className="mx-auto grid max-w-page grid-cols-1 gap-8 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-12 lg:gap-6 lg:px-12 lg:py-24 xl:px-0">
+            <div className="flex flex-col gap-4 lg:col-span-7 lg:gap-6">
+              <HeroBranches />
+              <h1 className="font-display text-display font-semibold lg:text-display-lg">
+                Ремонт авто з&nbsp;ціною до&nbsp;приїзду
+              </h1>
+              <p className="max-w-xl text-lg text-paper/85 lg:text-xl">
+                Заміна передніх колодок{' '}
+                <span className="font-semibold whitespace-nowrap text-paper">
+                  {formatUAH(heroPrices.brakes.priceUah)}
+                </span>
+                , заміна оливи{' '}
+                <span className="font-semibold whitespace-nowrap text-paper">
+                  {formatUAH(heroPrices.oil.priceUah, { from: true })}
+                </span>
+                . У&nbsp;чеку за&nbsp;роботу буде та сама сума.
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row sm:gap-4">
+                <Button asChild size="lg">
+                  <Link href={bookingUrl({})}>Записатися на ремонт</Link>
+                </Button>
+                <Link
+                  href="/services"
+                  className="flex min-h-12 items-center justify-center font-semibold underline underline-offset-4 sm:hidden"
+                >
+                  Послуги і ціни
+                </Link>
+                {/* Кнопка має власний inline-flex, тому ховаємо обгортку, а не її. */}
+                <div className="hidden sm:flex">
+                  <Button asChild size="lg" variant="secondary-on-dark">
+                    <Link href="/services">Послуги і ціни</Link>
+                  </Button>
+                </div>
+              </div>
+
+              <HeroSlots />
+            </div>
+            <div className="hidden lg:col-span-5 lg:block lg:self-center">
+              <Image
+                src="/images/home/hero-workshop.webp"
+                alt="Майстер AutoHex знімає колесо з авто на підйомнику"
+                width={960}
+                height={720}
+                priority
+                sizes="(min-width: 1024px) 480px, 100vw"
+                className="aspect-[4/3] w-full rounded-lg object-cover"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Швидкий запис: секція сама починає запис (D-023). */}
+        <section id="book" className="scroll-mt-16 border-b border-line bg-surface lg:scroll-mt-20">
+          <div className="mx-auto grid max-w-page gap-8 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:gap-6 lg:px-12 lg:py-16 xl:px-0">
+            <div className="flex flex-col gap-4 lg:col-span-4">
+              <h2
+                id="quick-booking-title"
+                className="text-2xl font-bold lg:text-[2rem] lg:leading-tight"
+              >
+                Запис за хвилину
+              </h2>
+              <p className="text-lg">
+                Оберіть філію і що зробити з&nbsp;авто. Далі покажемо вільний час на 30 днів уперед.
+              </p>
+              <p className="text-ink-muted">
+                Реєстрація не потрібна: досить імені, телефону й&nbsp;авто.
+              </p>
+            </div>
+            <div className="lg:col-span-7 lg:col-start-6">
+              <QuickBooking />
+            </div>
+          </div>
+        </section>
+
+        {/* Популярні послуги з цінами (AC-M1-05): дані з GET /services, список у дві колонки на десктопі. */}
+        <section
+          aria-labelledby="popular-title"
+          className="mx-auto max-w-page px-4 py-12 sm:px-6 lg:px-12 lg:py-24 xl:px-0"
+        >
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
+            <h2 id="popular-title" className="text-2xl font-bold lg:text-[2rem]">
+              Популярні послуги
+            </h2>
+            <Link
+              href="/services"
+              className="hidden min-h-12 items-center gap-2 font-semibold underline underline-offset-4 lg:flex"
+            >
+              Усі послуги і ціни
+            </Link>
+          </div>
+          <div className="mt-6">
+            <PopularServices />
+          </div>
+          <Link
+            href="/services"
+            className="mt-4 flex min-h-12 items-center font-semibold underline underline-offset-4 lg:hidden"
+          >
+            Усі послуги і ціни
+          </Link>
+        </section>
+
+        {/* Симптоми: запис на безкоштовний огляд з описом проблеми. Жовте — лише смуги-розмітка, як у цеху. */}
+        <section className="border-y-8 border-accent bg-surface">
+          <div className="mx-auto grid max-w-page gap-6 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:px-12 lg:py-16 xl:px-0">
+            <div className="flex flex-col gap-2 lg:col-span-4">
+              <h2 className="text-2xl font-bold lg:text-[2rem] lg:leading-tight">
+                Не знаєте, що зламалось?
+              </h2>
+              <p className="text-lg">
+                Оберіть, що відбувається з авто. Запишемо на безкоштовний огляд, і&nbsp;майстер
+                назве причину й ціну до&nbsp;початку робіт.
+              </p>
+            </div>
+            <div className="flex flex-col gap-6 lg:col-span-7 lg:col-start-6">
+              <ul className="flex flex-wrap gap-2">
+                {symptoms.map((s) => (
+                  <li key={s.code}>
+                    <Link
+                      href={bookingUrl({ services: ['diagnostics-general'], symptom: s.code })}
+                      className="inline-flex min-h-12 items-center gap-2 rounded-md border-2 border-ink px-4 font-semibold hover:bg-ink hover:text-accent"
+                    >
+                      {s.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <a
+                href={contactPhone.href}
+                className="flex min-h-12 items-center gap-2 self-start text-lg font-semibold"
+              >
+                <Phone aria-hidden className="size-5" />
+                Або подзвоніть: {contactPhone.display}
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* Філії: таблиця-список, не картки. */}
+        <section className="mx-auto max-w-page px-4 py-12 sm:px-6 lg:px-12 lg:py-24 xl:px-0">
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
+            <h2 className="text-2xl font-bold lg:text-[2rem]">Філії</h2>
+            <Link
+              href="/branches"
+              className="hidden min-h-12 items-center gap-2 font-semibold underline underline-offset-4 lg:flex"
+            >
+              Філії на карті
+            </Link>
+          </div>
+          <HomeBranches />
+          <Link
+            href="/branches"
+            className="mt-4 flex min-h-12 items-center font-semibold underline underline-offset-4 lg:hidden"
+          >
+            Філії на карті
+          </Link>
+        </section>
+      </main>
+      <SiteFooter branchesErrorFallback="phone" />
+    </HydrationBoundary>
+  );
+}

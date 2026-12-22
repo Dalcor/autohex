@@ -1,0 +1,21 @@
+# Локальна інфраструктура. Запуск: npm run db:up
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-autohex}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-autohex}
+      POSTGRES_DB: ${POSTGRES_DB:-autohex}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - autohex-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-autohex} -d ${POSTGRES_DB:-autohex}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  autohex-pg:

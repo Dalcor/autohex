@@ -1,0 +1,23 @@
+{
+  "name": "@autohex/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Спільні Zod-схеми і типи API-контрактів для web і api. Єдине джерело правди для форм і валідації.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

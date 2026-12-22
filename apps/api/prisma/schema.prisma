@@ -1,0 +1,212 @@
+// Модель даних AutoHex. Повна схема — docs/spec.md, розділ «Модель даних».
+// На кроці 1 — лише генератор і datasource; моделі додають білдери модулів.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ── M2. Філії (docs/spec.md, M2) ────────────────────────────────────────────
+
+model Branch {
+  id           String        @id @default(cuid())
+  slug         String        @unique // "obolon"
+  name         String // «AutoHex Оболонь»
+  city         String        @default("Київ")
+  address      String // «просп. Степана Бандери, 15» — без міста (D-201)
+  phone        String // +380441234567
+  email        String // куди йдуть сповіщення M6
+  lat          Float
+  lng          Float
+  slotCapacity Int           @default(2) // скільки авто приймають в один 30-хв слот
+  isActive     Boolean       @default(true)
+  sortOrder    Int           @default(0)
+  hours        BranchHours[]
+  bookings     Booking[]
+}
+
+model BranchHours {
+  id       String  @id @default(cuid())
+  branchId String
+  branch   Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  weekday  Int // 1 = пн … 7 = нд (ISO)
+  opensAt  String? // "08:00"; null — вихідний
+  closesAt String? // "19:00"
+
+  @@unique([branchId, weekday])
+}
+
+// ── M1. Послуги і ціни ──────────────────────────────────────────────────────────
+
+model ServiceCategory {
+  id        String    @id @default(cuid())
+  slug      String    @unique
+  name      String
+  sortOrder Int       @default(0)
+  services  Service[]
+}
+
+enum PriceType {
+  FIXED
+  FROM
+}
+
+model Service {
+  id           String           @id @default(cuid())
+  slug         String           @unique
+  categoryId   String
+  category     ServiceCategory  @relation(fields: [categoryId], references: [id])
+  name         String
+  description  String?
+  priceType    PriceType        @default(FIXED)
+  /// Ціна роботи в гривнях; для FROM — мінімальна, 0 — безкоштовно.
+  priceUah     Int
+  /// Орієнтовна тривалість роботи, хв.
+  durationMin  Int
+  isPopular    Boolean          @default(false)
+  isActive     Boolean          @default(true)
+  sortOrder    Int              @default(0)
+  bookingItems BookingService[]
+
+  @@index([categoryId])
+}
+
+// ── M3. Онлайн-запис (docs/spec.md, M3) ──────────────────────────────────────────
+
+enum BookingStatus {
+  NEW
+  CONFIRMED
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+model Booking {
+  id            String           @id @default(cuid())
+  number        Int              @unique @default(autoincrement()) // показується як AH-<number>
+  publicToken   String           @unique // 32 байти base64url, для сторінки успіху
+  branchId      String
+  branch        Branch           @relation(fields: [branchId], references: [id])
+  startsAt      DateTime         @db.Timestamptz
+  status        BookingStatus    @default(NEW)
+  customerName  String
+  customerPhone String // нормалізований +380XXXXXXXXX
+  customerEmail String?
+  carMake       String
+  carModel      String
+  carYear       Int?
+  carPlate      String?
+  comment       String?
+  adminNote     String?
+  estimatedUah  Int // сума цін на момент запису
+  estimatedMin  Int
+  consentAt     DateTime         @db.Timestamptz
+  createdAt     DateTime         @default(now()) @db.Timestamptz
+  updatedAt     DateTime         @updatedAt @db.Timestamptz
+  services      BookingService[]
+  history       BookingStatusChange[] // M5: журнал змін статусу
+
+  @@index([branchId, startsAt])
+  @@index([status, createdAt])
+}
+
+model BookingService {
+  bookingId     String
+  booking       Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  serviceId     String
+  service       Service   @relation(fields: [serviceId], references: [id])
+  nameSnapshot  String // назва й ціна на момент запису — ціни можуть змінитись
+  priceSnapshot Int
+  priceType     PriceType
+
+  @@id([bookingId, serviceId])
+}
+
+/// Ключ ідемпотентності POST /bookings (заголовок Idempotency-Key): повтор протягом 24 год повертає ту саму відповідь.
+model IdempotencyKey {
+  key       String   @id
+  response  Json
+  createdAt DateTime @db.Timestamptz
+
+  @@index([createdAt])
+}
+
+// ---------- M4. Вхід адміністратора (docs/spec.md, M4) ----------
+
+enum UserRole {
+  ADMIN
+  CUSTOMER
+}
+
+model User {
+  id           String    @id @default(cuid())
+  /// Зберігається в нижньому регістрі (loginSchema нормалізує).
+  email        String    @unique
+  /// scrypt (D-011): `scrypt$N$r$p$сіль$хеш`. null — вхід лише через Google (M10).
+  passwordHash String?
+  name         String
+  role         UserRole  @default(CUSTOMER)
+  createdAt    DateTime  @default(now()) @db.Timestamptz
+  sessions     Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 від токена з cookie ah_session; сирий токен у БД не зберігається.
+  tokenHash String   @unique
+  expiresAt DateTime @db.Timestamptz
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@index([userId])
+}
+
+// ── M5. Адмінка: заявки (docs/spec.md, M5) ───────────────────────────────────────
+
+/// Журнал змін статусу заявки адміністратором. Створення заявки клієнтом тут не пишеться — API показує
+/// його з `Booking.createdAt` першим записом історії «Створено клієнтом» (D-501). `userId` — без зв’язку
+/// з `User`, як у спеці: історія не залежить від облікових записів.
+model BookingStatusChange {
+  id         String         @id @default(cuid())
+  bookingId  String
+  booking    Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  fromStatus BookingStatus?
+  toStatus   BookingStatus
+  userId     String?
+  note       String?
+  createdAt  DateTime       @default(now()) @db.Timestamptz
+
+  @@index([bookingId, createdAt])
+}
+
+// ── M6. Сповіщення (docs/spec.md, M6) ───────────────────────────────────────────
+// bookingId без зв’язку з Booking: журнал листів не заважає видаленню заявок і не змінює модель M3/M5.
+
+enum NotificationChannel {
+  EMAIL
+  SMS
+}
+
+enum NotificationStatus {
+  SENT
+  FAILED
+}
+
+model NotificationLog {
+  id        String              @id @default(cuid())
+  channel   NotificationChannel
+  to        String
+  template  String // "booking-created-admin", "booking-created-customer"
+  bookingId String?
+  status    NotificationStatus
+  error     String? // технічний текст лише для логів, не показується в UI
+  createdAt DateTime            @default(now()) @db.Timestamptz
+
+  @@index([bookingId])
+}

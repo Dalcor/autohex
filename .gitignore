@@ -1,0 +1,37 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# env & secrets — у репозиторії лише .env.example
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# test artifacts
+coverage/
+playwright-report/
+test-results/
+blob-report/
+/apps/web/e2e/.artifacts/
+
+# misc
+.DS_Store
+*.log
+.vercel
+.turbo
+.claude/settings.local.json
+apps/api/src/generated/
+
+# сирі варіанти зображень (великі PNG/JPG) — у репозиторій ідуть лише оброблені WebP і selection.json
+assets/images/raw/*
+!assets/images/raw/.gitkeep
