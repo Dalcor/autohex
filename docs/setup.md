@@ -80,6 +80,16 @@ WEB_PORT=3101 API_PORT=4101 TEST_DATABASE_URL=postgresql://autohex:autohex@local
 `adminPage` (сторінка з увійденим адміністратором `admin@autohex.local`; вхід через `POST /api/auth/login`, M4),
 `loginAsAdmin(page)` і `ADMIN` для власних сценаріїв. `POST /__test__/customer-session` дає сесію клієнта (роль CUSTOMER) для перевірки 403. Тести йдуть в один потік, бо ділять тестову базу (D-037).
 
+Окремий файл або тест з кореня: `npm run e2e -- e2e/flows/M1-e2e.spec.ts`. Прапорці Playwright так **не доходять**:
+`npm run e2e -- <файл> --repeat-each=N` губить `--repeat-each` (вкладений `npm run e2e -w @autohex/web` сприймає його як
+налаштування npm) — запуститься один прогін замість N. Для повторів (перевірка нестабільних тестів) запускай Playwright з `apps/web`
+з тими самими змінними оточення:
+
+```sh
+cd apps/web && WEB_PORT=3107 API_PORT=4107 TEST_DATABASE_URL=postgresql://autohex:autohex@localhost:5432/autohex_e2e_test \
+  npx playwright test e2e/flows/M1-e2e.spec.ts:388 --repeat-each=15
+```
+
 ## Ключі зовнішніх сервісів
 
 Зовнішні сервіси підключаються через адаптери `mock | real` (D-017). Зараз збудовано лише адаптер пошти (M6); `AUTH_GOOGLE_PROVIDER`,
