@@ -22,10 +22,13 @@ const BLANK_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAA
 
 /**
  * Мініатюра 128×96 у картці на ≥640 (D-721): у першому екрані, тому eager. На телефоні <picture> вибирає BLANK_GIF
- * (media < 640), тож eager не тягне три приховані фото; сам <picture> там display:none.
+ * (media `width < 40rem` — той самий брейкпоінт, що й Tailwind `sm`), тож eager не тягне три приховані фото; сам <picture> там display:none.
  */
 function BranchThumb({ photo, slug }: { photo: BranchPhoto; slug: string }) {
-  const { props } = getImageProps({
+  // alt — окремо від спреду: jsx-a11y бачить лише явний alt, а дублювати його не треба.
+  const {
+    props: { alt, ...imgProps },
+  } = getImageProps({
     src: photo.src,
     alt: photo.alt,
     width: photo.width,
@@ -35,10 +38,10 @@ function BranchThumb({ photo, slug }: { photo: BranchPhoto; slug: string }) {
   });
   return (
     <picture className="hidden shrink-0 self-start sm:block">
-      <source media="(max-width: 639px)" srcSet={BLANK_GIF} />
+      <source media="(width < 40rem)" srcSet={BLANK_GIF} />
       <img
-        {...props}
-        alt={photo.alt}
+        {...imgProps}
+        alt={alt}
         data-testid={`branch-option-photo-${slug}`}
         className="aspect-[4/3] w-32 rounded-md object-cover"
       />

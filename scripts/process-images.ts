@@ -9,9 +9,10 @@
  * Вибір варіанта — assets/images/selection.json: { "<slot>": "<файл у raw/<slot>/>" }.
  * Немає вибору → береться перший файл за іменем, і це позначається у звіті.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
+import { writeOutput } from './lib/write-output';
 import {
   RAW_DIR,
   RAW_EXTENSIONS,
@@ -20,10 +21,7 @@ import {
   loadImagePrompts,
   parseArgs,
   selectSlots,
-  type ImageOutput,
 } from './lib/image-slots';
-
-const QUALITY_STEPS = [80, 75, 70, 65, 60];
 
 function readSelection(): Record<string, string> {
   if (!existsSync(SELECTION_FILE)) return {};
@@ -40,31 +38,6 @@ function rawFiles(slot: string): string[] {
   return readdirSync(dir)
     .filter((f) => (RAW_EXTENSIONS as readonly string[]).includes(path.extname(f).toLowerCase()))
     .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
-}
-
-/** Ріже «cover» з розумним фокусом і підбирає якість, щоб влізти в maxKb. */
-async function writeOutput(
-  source: string,
-  out: ImageOutput,
-): Promise<{ kb: number; quality: number; overLimit: boolean }> {
-  const target = path.join(ROOT, out.path);
-  mkdirSync(path.dirname(target), { recursive: true });
-  let last = { kb: 0, quality: 0, buffer: Buffer.alloc(0) };
-  for (const quality of QUALITY_STEPS) {
-    const resized = sharp(source)
-      .rotate()
-      .resize(out.width, out.height, { fit: 'cover', position: sharp.strategy.attention });
-    const buffer = await (
-      out.path.endsWith('.jpg')
-        ? resized.jpeg({ quality, mozjpeg: true, progressive: true })
-        : resized.webp({ quality, effort: 6, smartSubsample: true })
-    ).toBuffer();
-    last = { kb: Math.round(buffer.length / 1024), quality, buffer };
-    if (last.kb <= out.maxKb) break;
-  }
-  // Буфер уже закодовано з підібраною якістю — пишемо як є (sharp(...).toFile перекодував би ще раз з якістю за замовчуванням).
-  writeFileSync(target, last.buffer);
-  return { kb: last.kb, quality: last.quality, overLimit: last.kb > out.maxKb };
 }
 
 async function main(): Promise<void> {
