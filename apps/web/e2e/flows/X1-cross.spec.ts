@@ -11,7 +11,7 @@ import {
   type TestNotification,
 } from '@autohex/contracts';
 import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
-import { ADMIN, API_URL, expect, TEST_NOW, test } from '../fixtures';
+import { ADMIN, API_URL, expect, loginAsAdmin, TEST_NOW, test } from '../fixtures';
 import { expectNoHorizontalScroll, findSmallTapTargets } from '../helpers/a11y';
 import { bookingRows, statusTab } from '../helpers/admin';
 import {
@@ -41,6 +41,7 @@ import { saveScreenshot } from '../helpers/screens';
  *            заборонені переходи через API → 409); слот усе ще зайнятий;
  *  M5 → M3   B → CANCELLED з причиною (F-12, AC-M5-07) → 10:00 знову доступний у майстрі іншого клієнта;
  *  M5        A → DONE (AC-M5-06): кнопок немає, PATCH → 409.
+ *  M5 → M3   окремий тест: скасування з CONFIRMED і з IN_PROGRESS теж звільняє чт 10:00 (AC-M5-07, AC-M3-04).
  *
  * Номер, дата/час, послуги й сума звіряються між сторінкою успіху, листом і адмінкою.
  */
@@ -244,6 +245,31 @@ async function changeStatus(admin: Page, action: string, to: BookingStatus) {
   await expectStatusCard(admin, to);
 }
 
+/** Наявна в БД заявка (через /__test__/bookings) на чт 10:00 в Оболоні з потрібним статусом. */
+async function seedThursday10(page: Page, status: BookingStatus) {
+  const res = await page.request.post(`${API_URL}/__test__/bookings`, {
+    data: { branchSlug: 'obolon', startsAt: [`${THU}T10:00:00+02:00`], count: 1, status },
+  });
+  expect(res.status()).toBe(201);
+}
+
+/** Скасування з картки через діалог з причиною (F-12): тост, бейдж «Скасована», причина в історії. */
+async function cancelWithReason(admin: Page, number: string, reason: string) {
+  await admin.getByRole('button', { name: 'Скасувати', exact: true }).click();
+  const dialog = admin.getByRole('alertdialog');
+  await expect(dialog).toContainText(`Скасувати заявку ${number}?`);
+  await dialog.getByLabel(/Причина/).fill(reason);
+  await dialog.getByRole('button', { name: 'Скасувати заявку' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    admin.getByRole('status').filter({ hasText: statusChangedToast('CANCELLED') }),
+  ).toBeVisible();
+  await expectStatusCard(admin, 'CANCELLED');
+  const history = admin.getByTestId('booking-history').getByRole('listitem');
+  await expect(history.last()).toContainText('Скасована');
+  await expect(history.last()).toContainText(`Причина: ${reason}`);
+}
+
 async function adminApiList(admin: Page, query: string): Promise<AdminBookingList> {
   const res = await admin.request.get(`/api/admin/bookings${query}`, {
     headers: { [TEST_NOW_HEADER]: TEST_NOW },
@@ -258,7 +284,7 @@ test.describe('X1 наскрізний ланцюг v1', () => {
     await freezeTime();
   });
 
-  test('X1 F-02 F-13 F-03 F-11 F-12 клієнт записується → лист філії → адмін бачить без перезавантаження → NEW…DONE і CANCELLED звільняє слот', async ({
+  test('X1 F-02 F-13 F-03 F-11 F-12 AC-M3-04 AC-M5-02 AC-M5-05 AC-M5-06 AC-M5-07 AC-M6-01 AC-M6-02 клієнт записується → лист філії → адмін бачить без перезавантаження → NEW…DONE і CANCELLED звільняє слот', async ({
     page,
     browser,
     request,
@@ -513,5 +539,48 @@ test.describe('X1 наскрізний ланцюг v1', () => {
 
     await other.ctx.close();
     await adminCtx.close();
+  });
+
+  test('X1 F-12 AC-M5-07 AC-M3-04 скасування з «Підтверджена» і з «В роботі» звільняє слот для іншого клієнта', async ({
+    page: admin,
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    await loginAsAdmin(admin);
+
+    // Клієнт C записується через майстер на чт 10:00; друге місце займає заявка «В роботі».
+    const client = await newClientContext(browser);
+    await client.page.goto('/booking?branch=obolon&service=oil-change');
+    const c = await finishWizard(client.page, IVAN, testInfo, 'X1-14-client-C');
+    await seedThursday10(admin, 'IN_PROGRESS');
+    const other = await newClientContext(browser);
+    await expect(await thursday10(other.page)).toHaveCount(0);
+
+    // C: «Нова» → «Підтверджена» → слот усе ще зайнятий → скасування з причиною → слот вільний.
+    const listC = await adminApiList(admin, '?status=NEW');
+    const idC = listC.items.find((i) => i.number === c.number)?.id ?? '';
+    await admin.goto(`/admin/bookings/${idC}`);
+    await expect(admin.getByRole('heading', { level: 1 })).toHaveText(`Заявка ${c.number}`);
+    await changeStatus(admin, 'Підтвердити', 'CONFIRMED');
+    await expect(await thursday10(other.page)).toHaveCount(0);
+    await cancelWithReason(admin, c.number, 'Клієнт переніс візит');
+    await expect(await thursday10(other.page)).toHaveCount(1);
+
+    // Місце знову займає нова заявка; скасування заявки «В роботі» теж звільняє слот.
+    await seedThursday10(admin, 'NEW');
+    await expect(await thursday10(other.page)).toHaveCount(0);
+    const [inProgress] = (await adminApiList(admin, '?status=IN_PROGRESS')).items;
+    expect(inProgress).toBeDefined();
+    await admin.goto(`/admin/bookings/${inProgress?.id ?? ''}`);
+    await expectStatusCard(admin, 'IN_PROGRESS');
+    await cancelWithReason(admin, inProgress?.number ?? '', 'Запчастин немає');
+    await checkScreen(admin, 'картка «Скасована» з «В роботі»');
+    await expect(await thursday10(other.page)).toHaveCount(1);
+
+    const counts = (await adminApiList(admin, '')).counts;
+    expect(counts).toMatchObject({ NEW: 1, CONFIRMED: 0, IN_PROGRESS: 0, CANCELLED: 2 });
+
+    await client.ctx.close();
+    await other.ctx.close();
   });
 });
