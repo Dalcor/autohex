@@ -1,13 +1,13 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import Image from 'next/image';
+import Image, { getImageProps } from 'next/image';
 import { useState } from 'react';
 import { BranchStatus } from '@/components/branches/branch-row';
 import { BranchesEmpty } from '@/components/branches/branches-list';
 import { QueryView } from '@/components/ui/query-view';
 import { Skeleton } from '@/components/ui/skeleton';
-import { branchPhoto } from '@/lib/branch-photos';
+import { branchPhoto, type BranchPhoto } from '@/lib/branch-photos';
 import { BRANCHES_LOAD_ERROR, branchesQuery, formatWeekHours } from '@/lib/branches';
 import { useBookingDraft } from '@/lib/booking/store';
 import { selectionSummary } from '@/lib/booking/totals';
@@ -16,6 +16,35 @@ import { WizardBar } from './wizard-bar';
 import type { StepProps } from './step-props';
 import { CallInstead } from './call-instead';
 import { useDraftData } from './use-draft-data';
+
+/** Прозорий GIF 1×1 у data-URI: на телефоні <picture> бере його замість фото — жодного запиту. */
+const BLANK_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+/**
+ * Мініатюра 128×96 у картці на ≥640 (D-721): у першому екрані, тому eager. На телефоні <picture> вибирає BLANK_GIF
+ * (media < 640), тож eager не тягне три приховані фото; сам <picture> там display:none.
+ */
+function BranchThumb({ photo, slug }: { photo: BranchPhoto; slug: string }) {
+  const { props } = getImageProps({
+    src: photo.src,
+    alt: photo.alt,
+    width: photo.width,
+    height: photo.height,
+    loading: 'eager',
+    sizes: '128px',
+  });
+  return (
+    <picture className="hidden shrink-0 self-start sm:block">
+      <source media="(max-width: 639px)" srcSet={BLANK_GIF} />
+      <img
+        {...props}
+        alt={photo.alt}
+        data-testid={`branch-option-photo-${slug}`}
+        className="aspect-[4/3] w-32 rounded-md object-cover"
+      />
+    </picture>
+  );
+}
 
 /** Скелетон карток: на ≥640 — з місцем під фото 128×96, на телефоні фото в невибраних картках немає (D-721). */
 function BranchOptionsSkeleton() {
@@ -83,6 +112,7 @@ export function StepBranch({ onNext }: StepProps) {
                     )}
                   >
                     <label className="flex flex-1 cursor-pointer gap-4 after:absolute after:inset-0 after:content-['']">
+                      {/* Власний контур радіо прибрано: фокус показує вся картка (has-[:focus-visible]). */}
                       <input
                         type="radio"
                         name="branch"
@@ -92,7 +122,7 @@ export function StepBranch({ onNext }: StepProps) {
                           setBranch(b.slug);
                           setError(null);
                         }}
-                        className="relative z-10 mt-1 size-5 shrink-0 accent-ink"
+                        className="relative z-10 mt-1 size-5 shrink-0 accent-ink focus-visible:outline-none"
                       />
                       <span className="flex min-w-0 flex-col gap-1">
                         <span className="text-lg font-semibold">{b.name}</span>
@@ -101,21 +131,19 @@ export function StepBranch({ onNext }: StepProps) {
                         <span className="text-sm text-ink-muted">{formatWeekHours(b.hours)}</span>
                       </span>
                     </label>
-                    {photo && (
+                    {photo && <BranchThumb photo={photo} slug={b.slug} />}
+                    {photo && active && (
+                      // Телефон: фото лише обраної філії, під текстом. Рендериться після вибору, тож до вибору
+                      // запитів немає; на ≥640 воно display:none і lazy — не вантажиться (там є мініатюра).
                       <Image
                         src={photo.src}
                         alt={photo.alt}
                         width={photo.width}
                         height={photo.height}
-                        // Картки — у першому екрані: eager. На телефоні невибрані фото display:none — не вантажаться.
-                        loading="eager"
-                        sizes="(min-width: 640px) 128px, 192px"
-                        data-testid={`branch-option-photo-${b.slug}`}
-                        className={cn(
-                          'ml-9 aspect-[4/3] w-48 max-w-[calc(100%-2.25rem)] rounded-md object-cover',
-                          'sm:ml-0 sm:block sm:w-32 sm:max-w-none sm:shrink-0 sm:self-start',
-                          active ? 'block' : 'hidden',
-                        )}
+                        loading="lazy"
+                        sizes="192px"
+                        data-testid={`branch-option-photo-chosen-${b.slug}`}
+                        className="ml-9 aspect-[4/3] w-48 max-w-[calc(100%-2.25rem)] rounded-md object-cover sm:hidden"
                       />
                     )}
                   </div>

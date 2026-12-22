@@ -26,7 +26,8 @@ async function expectPhoto(img: Locator, slug: string): Promise<void> {
   );
   await img.scrollIntoViewIfNeeded();
   await expect
-    .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
+    // > 1: не прозорий data-GIF 1×1 з <picture>, а справжнє фото.
+    .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 1))
     .toBe(true);
   // Відображення 4:3 — без розтягування (контейнер з фіксованим співвідношенням).
   const box = await img.boundingBox();
@@ -140,22 +141,28 @@ test.describe('PHOTOS фото філій і прев’ю посилань', ()
     await expect(page.locator('[data-testid^="branch-photo-"]')).toHaveCount(0);
   });
 
-  test('D-721 крок «Філія»: фото з alt і 640×480; на телефоні — лише в обраній картці, клік по фото обирає філію', async ({
+  test('D-721 крок «Філія»: на ≥640 мініатюри з alt і 640×480 вантажаться одразу; на телефоні до вибору — жодного запиту фото, після — рівно один', async ({
     page,
   }, testInfo) => {
+    const photoRequests: string[] = [];
+    page.on('request', (r) => {
+      if (/\/_next\/image\?.*branches/.test(r.url())) photoRequests.push(r.url());
+    });
     await page.goto('/booking');
     await expectStep(page, 'branch', 'Філія');
     await page.evaluate(() => document.fonts.ready);
+    await page.waitForLoadState('networkidle');
     const mobile = testInfo.project.name === 'mobile';
 
     for (const slug of ['obolon', 'pozniaky', 'teremky']) {
       const img = page.getByTestId(`branch-option-photo-${slug}`);
       await expect(img).toHaveAttribute('alt', ALTS[slug] ?? /./);
-      // Картки в першому екрані — eager; на телефоні невибрані фото сховані й не вантажаться.
+      // Мініатюри в першому екрані ≥640 — eager; на телефоні <picture> бере прозорий data-GIF замість фото.
       await expect(img).toHaveAttribute('loading', 'eager');
       if (mobile) await expect(img).toBeHidden();
       else await expectPhoto(img, slug);
     }
+    expect(photoRequests).toHaveLength(mobile ? 0 : 3);
     // alt не дописується до назви радіокнопки (фото поза <label>).
     await expect(page.getByRole('radio', { name: /AutoHex Оболонь/ })).not.toHaveAccessibleName(
       /з вулиці/,
@@ -163,12 +170,20 @@ test.describe('PHOTOS фото філій і прев’ю посилань', ()
     await saveScreenshot(page, testInfo, 'PHOTOS', 'booking-branch', { fullPage: false });
 
     await chooseBranch(page, 'AutoHex Позняки');
-    const chosen = page.getByTestId('branch-option-photo-pozniaky');
-    await expectPhoto(chosen, 'pozniaky');
-    if (mobile) await expect(page.getByTestId('branch-option-photo-obolon')).toBeHidden();
+    const chosen = page.getByTestId('branch-option-photo-chosen-pozniaky');
+    if (mobile) {
+      await expectPhoto(chosen, 'pozniaky');
+      expect(Math.round((await chosen.boundingBox())?.width ?? 0)).toBe(192);
+      await expect(page.getByTestId('branch-option-photo-chosen-obolon')).toHaveCount(0);
+    } else {
+      // На ≥640 фото обраної картки не потрібне (є мініатюра): display:none + lazy — без запиту.
+      await expect(chosen).toBeHidden();
+    }
+    await page.waitForLoadState('networkidle');
+    expect(photoRequests).toHaveLength(mobile ? 1 : 3);
+    if (mobile) expect(photoRequests[0]).toContain('pozniaky');
     await expectNoHorizontalScroll(page);
     expect(await findSmallTapTargets(page)).toEqual([]);
-    if (mobile) expect(Math.round((await chosen.boundingBox())?.width ?? 0)).toBe(192);
     await saveScreenshot(page, testInfo, 'PHOTOS', 'booking-branch-chosen', { fullPage: false });
 
     // Клік по фото (не по тексту) теж обирає філію — уся картка є зоною вибору.
