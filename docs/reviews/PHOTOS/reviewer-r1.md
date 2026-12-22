@@ -32,7 +32,7 @@
    PHOTOS.spec.ts:182 перевірку, що на `/services` `og:title` містить «Послуги і ціни». (Завдання: «чи не зламано SEO/metadata інших сторінок».)
 2. [важливо] apps/web/src/components/booking/step-branch.tsx:110 — усі фото в кроці «Філія» `loading="lazy"`, хоча на ≥640 вони
    в першому екрані. Next під час e2e пише: `Image with src "/images/branches/obolon.webp" was detected as the Largest Contentful Paint (LCP).
-   Please add the loading="eager" property if this image is above the fold.` Порушує вимогу задачі «lazy поза першим екраном» і
+Please add the loading="eager" property if this image is above the fold.` Порушує вимогу задачі «lazy поза першим екраном» і
    скіл images, п. 2. → Для карток кроку «Філія» `loading="eager"` (три мініатюри 128×96 у першому екрані; на телефоні невибрані —
    `display:none`, браузер їх не вантажить), тест у PHOTOS.spec.ts:154 — оновити.
 3. [важливо] docs/decisions.md — гілка відстає від `autohex-step1` на 3 коміти (c495cc7 prettier, 228035f/a4645ca з D-760);
