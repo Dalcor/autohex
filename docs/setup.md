@@ -45,12 +45,25 @@ esbuild не емітить метадані декораторів, і DI NestJ
 | `DATABASE_URL`      | `postgresql://autohex:autohex@localhost:5432/autohex`      | API, `db:migrate`, `db:seed`                                                                                                                    |
 | `TEST_DATABASE_URL` | `postgresql://autohex:autohex@localhost:5432/autohex_test` | `db:reset:test`, e2e                                                                                                                            |
 | `TRUST_PROXY_HOPS`  | `0`                                                        | API: скільки проксі перед ним (IP клієнта для rate limit, D-035)                                                                                |
+| `API_DOCS`          | увімкнено                                                  | API: `off` вимикає Swagger UI `/docs` і `/docs/openapi.json` (D-703)                                                                            |
 
 `API_URL` для `next start` треба задати **під час `next build`**: rewrite фіксується в збірці.
 
 Порти локально задаються **лише в команді**, не в `apps/api/.env` і `apps/web/.env.local`: змінні з команди
 перемагають файли, `API_PORT` перемагає і `PORT`, і `API_URL`, а `WEB_PORT` — `WEB_ORIGIN` (D-041). `npm run dev` запускає API і web
 паралельно з префіксами `[api]`/`[web]`; якщо один з них падає (зайнятий порт, немає бази), зупиняється все з кодом помилки.
+
+### Документація API (Swagger / OpenAPI)
+
+Swagger UI — `GET /docs` в API, специфікація OpenAPI 3.1 — `GET /docs/openapi.json` (D-700…D-704). Схеми тіл і відповідей
+генеруються з Zod-схем `packages/contracts`, тож документація змінюється разом з контрактом.
+
+- локально: `http://localhost:${API_PORT:-4000}/docs` або через сайт — `http://localhost:${WEB_PORT:-3000}/api/docs`;
+- production: `https://<домен-сайту>/api/docs` (rewrite Vercel → Render) або `https://<адреса-render>/docs`.
+
+«Try it out» для POST/PATCH пробуй зі сторінки на домені сайту (`/api/docs`): так працює cookie сесії адміністратора
+(`POST /auth/login` → `ah_session`) і перевірка `Origin` (D-403). Напряму з адреси API змінювальні запити отримають 403.
+Вимкнути документацію: `API_DOCS=off` в оточенні API (на Render — _Environment_), потім перезапуск.
 
 ### Паралельні модулі в окремих worktree (D-030)
 

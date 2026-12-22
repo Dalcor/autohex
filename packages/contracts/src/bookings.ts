@@ -25,6 +25,8 @@ export const ACTIVE_BOOKING_STATUSES = ['NEW', 'CONFIRMED', 'IN_PROGRESS'] as co
 
 /** Заголовок ідемпотентності POST /bookings: повтор з тим самим ключем не створює другу заявку (24 год). */
 export const IDEMPOTENCY_KEY_HEADER = 'idempotency-key';
+/** Допустимий ключ ідемпотентності: 8–100 символів A–Z, a–z, 0–9, «-», «_». Інший → 400. */
+export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_-]{8,100}$/;
 
 /** Номер, який бачить клієнт: 1042 → «AH-1042». */
 export function formatBookingNumber(n: number): string {
