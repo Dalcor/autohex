@@ -35,6 +35,18 @@ export async function expectPrimaryAtFormEnd(page: Page, name: string | RegExp =
   expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(48);
 }
 
+/**
+ * Поле з фокусом після помилки видно повністю: верх його підпису не під липкою шапкою сайту
+ * (`toBeInViewport` пропустив би поле, сховане під шапкою).
+ */
+export async function expectFieldBelowHeader(page: Page, id: string) {
+  await expect(page.locator(`#${id}`)).toBeFocused();
+  await expect(page.locator(`#${id}`)).toBeInViewport({ ratio: 1 });
+  const header = await page.getByRole('banner').boundingBox();
+  const label = await page.locator(`label[for="${id}"]`).boundingBox();
+  expect(header && label && label.y >= header.y + header.height).toBeTruthy();
+}
+
 export async function expectStep(page: Page, step: string, title: string) {
   await expect(page).toHaveURL(new RegExp(`/booking\\?step=${step}$`));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);

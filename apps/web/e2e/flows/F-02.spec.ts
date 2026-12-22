@@ -6,6 +6,7 @@ import {
   chooseSlot,
   checkService,
   dbBookings,
+  expectFieldBelowHeader,
   expectPrimaryAtFormEnd,
   expectPrimaryOnScreen,
   expectStep,
@@ -85,7 +86,7 @@ test.describe('F-02 Основний запис', () => {
       if (r.method() === 'POST' && r.url().includes('/api/')) posts.push(r.url());
     });
     await primary(page).click();
-    await expect(page.getByLabel('Ім’я')).toBeFocused();
+    await expectFieldBelowHeader(page, 'customer-name');
     for (const text of [
       'Вкажіть ім’я',
       'Вкажіть номер телефону',

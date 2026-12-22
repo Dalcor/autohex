@@ -6,6 +6,7 @@ import {
   chooseSlot,
   checkService,
   expectPrimaryAtFormEnd,
+  expectFieldBelowHeader,
   expectPrimaryOnScreen,
   expectStep,
   fillDetails,
@@ -69,6 +70,14 @@ test.describe('FIT Майстер вміщається на екран', () => {
     await checkService(page, /Заміна передніх гальмівних колодок/);
     await checkService(page, /Заміна моторної оливи/);
     await expect(page.getByTestId('services-summary')).toContainText('Обрано 2');
+    if (mobile) {
+      // Ціна під назвою (D-746): назва кожної послуги, і картки «Не знаю…», — не довше 2 рядків (24 px).
+      const titles = await page
+        .locator('[data-testid^="service-option-"] > span:nth-of-type(2) > span:first-child')
+        .evaluateAll((els) => els.map((el) => [el.textContent, el.getBoundingClientRect().height]));
+      expect(titles.length).toBeGreaterThan(5);
+      for (const [name, height] of titles) expect(height, String(name)).toBeLessThanOrEqual(52);
+    }
     await expectCompactStickyBar(page, mobile);
     // Вміст не ховається під панеллю: в кінці прокрутки останній рядок прайсу — над нею.
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -99,8 +108,7 @@ test.describe('FIT Майстер вміщається на екран', () => {
     await expectPrimaryAtFormEnd(page);
     // AC-M3-02: «Далі» внизу з порожньою формою → фокус і прокрутка до «Ім’я».
     await primary(page).click();
-    await expect(page.getByLabel('Ім’я')).toBeFocused();
-    await expect(page.getByLabel('Ім’я')).toBeInViewport();
+    await expectFieldBelowHeader(page, 'customer-name');
     // Шрифт у полях — 16 px (менший iOS збільшує при фокусі).
     for (const id of ['customer-name', 'customer-phone', 'car-model', 'car-year', 'car-plate']) {
       const size = await page
@@ -118,6 +126,12 @@ test.describe('FIT Майстер вміщається на екран', () => {
       expect(year && plate && Math.abs(year.y - plate.y) < 1).toBeTruthy();
     }
     await fillDetails(page, OLENA);
+    // Помилка лише в «Модель» посередині форми: фокус туди, підпис не під шапкою.
+    await page.getByLabel('Модель').fill('');
+    await expectPrimaryAtFormEnd(page);
+    await primary(page).click();
+    await expectFieldBelowHeader(page, 'car-model');
+    await page.getByLabel('Модель').fill(OLENA.model);
     await expectLayoutOk(page);
     await page.locator('#car-model').evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await shot(page, testInfo, 'details-middle');
