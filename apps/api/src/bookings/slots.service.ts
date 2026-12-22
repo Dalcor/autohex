@@ -3,9 +3,9 @@ import {
   addDays,
   bookingMessages,
   daysBetween,
-  formatKyivDateTime,
-  formatKyivTime,
+  formatNearestSlots,
   kyivDateKey,
+  nearestFreeSlots,
   type BranchHours,
   type SlotDay,
   type SlotsQuery,
@@ -16,7 +16,7 @@ import { Clock } from '../clock/clock';
 import { ApiException } from '../common/api-exception';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { bookingWindow, buildSlotDays, nearestFreeSlots } from './slots';
+import { bookingWindow, buildSlotDays } from './slots';
 
 /** Філія для розрахунку слотів і запису: графік і місткість (місткість назовні не віддається, D-202). */
 export type SlotBranch = {
@@ -112,18 +112,13 @@ export class SlotsService {
     branch: SlotBranch,
     startsAt: Date,
     now: Date,
-    message: (nearest: string[]) => string,
+    message: (nearest: string) => string,
   ): Promise<ApiException> {
     const { today, lastDate } = bookingWindow(now);
     const requested = kyivDateKey(startsAt);
     const from = requested > today && requested <= lastDate ? requested : today;
     const days = await this.days(branch, from, daysBetween(from, lastDate) + 1, now);
-    let nearest = nearestFreeSlots(days, startsAt);
-    if (nearest.length === 0) nearest = nearestFreeSlots(days, now);
-    const labels = nearest.map((at) =>
-      kyivDateKey(at) === requested ? formatKyivTime(at) : formatKyivDateTime(at),
-    );
-    const text = message(labels);
+    const text = message(formatNearestSlots(nearestFreeSlots(days, startsAt), requested));
     return new ApiException('CONFLICT', text, { startsAt: text });
   }
 }

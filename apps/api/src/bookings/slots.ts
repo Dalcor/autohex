@@ -95,16 +95,3 @@ export function buildSlotDays(input: SlotDaysInput): SlotDay[] {
   }
   return result;
 }
-
-/** Найближчі вільні слоти після (не включно) моменту `after` — для тексту 409 і підсвітки. */
-export function nearestFreeSlots(days: readonly SlotDay[], after: Date, count = 2): Date[] {
-  const found: Date[] = [];
-  for (const day of days) {
-    for (const s of day.slots) {
-      const at = new Date(s.startsAt);
-      if (s.available && at.getTime() > after.getTime()) found.push(at);
-      if (found.length >= count) return found;
-    }
-  }
-  return found;
-}

@@ -2,7 +2,7 @@
 
 import { bookingMessages } from '@autohex/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useServices } from '@/components/services/use-services';
 import { branchesQuery } from '@/lib/branches';
@@ -14,7 +14,7 @@ import {
   isStepId,
   nextStep,
   prevStep,
-  stepUrl,
+  goToStep,
   type StepId,
 } from '@/lib/booking/steps';
 import { isSlotFree, slotsQuery } from '@/lib/slots';
@@ -101,7 +101,6 @@ const STEP_COMPONENTS = {
  * Крок, до якого ще рано (немає попередніх даних), замінюється на перший незаповнений.
  */
 export function BookingWizard() {
-  const router = useRouter();
   const sp = useSearchParams();
   const hydrated = useDraftHydrated();
   const draft = useBookingDraft();
@@ -109,21 +108,18 @@ export function BookingWizard() {
   const query = sp.toString();
   const entry = useMemo(() => parseEntryParams(new URLSearchParams(query)), [query]);
 
-  const onResolved = useCallback(
-    (init: Partial<BookingDraft>) => {
-      useBookingDraft.getState().startFresh(init);
-      router.replace(stepUrl(firstMissingStep(useBookingDraft.getState())));
-    },
-    [router],
-  );
+  const onResolved = useCallback((init: Partial<BookingDraft>) => {
+    useBookingDraft.getState().startFresh(init);
+    goToStep(firstMissingStep(useBookingDraft.getState()), 'replace');
+  }, []);
 
   const requested: StepId | null = isStepId(stepParam) ? stepParam : null;
   const allowed = requested !== null && canOpenStep(requested, draft);
 
   useEffect(() => {
     if (!hydrated || stepParam === null) return;
-    if (!allowed) router.replace(stepUrl(firstMissingStep(useBookingDraft.getState())));
-  }, [hydrated, stepParam, allowed, router]);
+    if (!allowed) goToStep(firstMissingStep(useBookingDraft.getState()), 'replace');
+  }, [hydrated, stepParam, allowed]);
 
   if (!hydrated) return <WizardSkeleton />;
   if (stepParam === null) {
@@ -139,8 +135,8 @@ export function BookingWizard() {
     <WizardLayout step={requested}>
       <Step
         key={requested}
-        onNext={() => next && router.push(stepUrl(next))}
-        onBack={prev ? () => router.push(stepUrl(prev)) : undefined}
+        onNext={() => next && goToStep(next)}
+        onBack={prev ? () => goToStep(prev) : undefined}
       />
     </WizardLayout>
   );

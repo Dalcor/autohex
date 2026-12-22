@@ -6,7 +6,8 @@ import { cn } from '@/lib/cn';
 import { DraftSummary } from './draft-summary';
 
 /**
- * Каркас кроку: «Крок 3 з 5», шкала з 5 відрізків, заголовок кроку; праворуч на десктопі — «Ваш запис».
+ * Каркас кроку: «Крок 3 з 5», шкала з 5 відрізків (на мобільному), заголовок кроку; праворуч на десктопі —
+ * «Ваш запис» (крім «Перевірки»).
  * Після переходу на інший крок фокус переходить на заголовок — скрінрідер читає, де клієнт.
  */
 export function WizardLayout({
@@ -37,7 +38,8 @@ export function WizardLayout({
           <p className="text-sm font-medium text-ink-muted">
             Крок {n} з {STEPS.length}
           </p>
-          <div aria-hidden className="mt-2 grid grid-cols-5 gap-2">
+          {/* На lg послідовність кроків показує «Ваш запис» праворуч — шкала там була б другим індикатором. */}
+          <div aria-hidden className="mt-2 grid grid-cols-5 gap-2 lg:hidden">
             {STEPS.map((s, i) => (
               <span key={s} className={cn('h-1 rounded-sm', i < n ? 'bg-ink' : 'bg-line')} />
             ))}
@@ -52,7 +54,8 @@ export function WizardLayout({
           {lead && <div className="mt-2 text-ink-muted">{lead}</div>}
           <div className="mt-6 flex flex-1 flex-col lg:mt-8">{children}</div>
         </div>
-        <aside className="hidden lg:col-span-4 lg:block">
+        {/* На «Перевірці» основна колонка вже і є зведенням — бічна панель лише дублювала б її. */}
+        <aside className={cn('hidden lg:col-span-4', step !== 'review' && 'lg:block')}>
           <div className="sticky top-28">
             <DraftSummary current={step} />
           </div>

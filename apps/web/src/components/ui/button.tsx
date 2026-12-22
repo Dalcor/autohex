@@ -12,7 +12,9 @@ const base =
   'aria-busy:cursor-progress aria-busy:opacity-100 aria-busy:active:translate-y-0';
 
 const variants: Record<Variant, string> = {
-  primary: 'on-accent bg-accent text-ink hover:bg-accent-hover',
+  // Неактивна головна — сіра, а не бліда жовта: інакше читається як «майже активна».
+  primary:
+    'on-accent bg-accent text-ink hover:bg-accent-hover disabled:bg-line disabled:text-ink-muted disabled:opacity-100 disabled:hover:bg-line',
   dark: 'bg-ink text-paper hover:bg-ink/85',
   secondary: 'border-2 border-ink text-ink hover:bg-ink hover:text-paper',
   'secondary-on-dark': 'border-2 border-paper text-paper hover:bg-paper hover:text-ink',

@@ -14,14 +14,16 @@ type WizardBarProps = {
   primaryLabel?: string;
   onPrimary: () => void;
   loading?: boolean;
+  /** Головна дія недоступна (дані кроку не завантажились): кнопка неактивна. */
+  primaryDisabled?: boolean;
   primaryType?: 'button' | 'submit';
   /** id форми, якщо кнопка відправляє форму поза нею. */
   form?: string;
 };
 
 /**
- * Нижня панель кроку майстра: «Назад» і головна дія. На мобільному — sticky внизу екрана,
- * щоб «Далі» було видно без прокрутки (AC-M3-17); з lg — звичайний рядок під кроком.
+ * Нижня панель кроку майстра: «Назад» і головна дія. Липка внизу вікна на всіх ширинах, щоб
+ * «Далі» було видно без прокрутки (AC-M3-17), навіть коли крок довший за екран (прайс послуг).
  */
 export function WizardBar({
   summary,
@@ -30,6 +32,7 @@ export function WizardBar({
   primaryLabel = 'Далі',
   onPrimary,
   loading,
+  primaryDisabled,
   primaryType = 'button',
   form,
 }: WizardBarProps) {
@@ -62,6 +65,7 @@ export function WizardBar({
           className="flex-1 sm:flex-none sm:px-12"
           onClick={primaryType === 'button' ? onPrimary : undefined}
           loading={loading}
+          disabled={primaryDisabled}
         >
           {primaryLabel}
         </Button>

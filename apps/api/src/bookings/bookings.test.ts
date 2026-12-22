@@ -222,7 +222,7 @@ describe('Онлайн-запис (API)', () => {
     const sunday = await post(body({ startsAt: '2027-01-17T10:00:00+02:00' }));
     expect(sunday.status).toBe(409);
     expect(sunday.body.message).toBe(
-      'Цей час уже недоступний. Оберіть інший — найближчі вільні: пн, 18 січня, 08:00, пн, 18 січня, 08:30.',
+      'Цей час уже недоступний. Оберіть інший — найближчі вільні: пн, 18 січня: 08:00, 08:30.',
     );
     expect(await prisma.booking.count()).toBe(0);
   });

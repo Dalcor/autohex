@@ -1,6 +1,6 @@
 'use client';
 
-import type { Service } from '@autohex/contracts';
+import { bookingMessages, MAX_BOOKING_SERVICES, type Service } from '@autohex/contracts';
 import { Check } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { ServicesEmpty } from '@/components/services/services-empty';
@@ -16,6 +16,7 @@ import { selectionSummary } from '@/lib/booking/totals';
 import { cn } from '@/lib/cn';
 import { formatDuration, formatServicePrice } from '@/lib/format';
 import type { StepProps } from './step-props';
+import { CallInstead } from './call-instead';
 import { useDraftData } from './use-draft-data';
 import { WizardBar } from './wizard-bar';
 
@@ -107,7 +108,10 @@ export function StepServices({ onNext, onBack }: StepProps) {
 
   const term = normalize(search);
   const categories = useMemo(() => {
-    const all = query.data?.categories ?? [];
+    // Огляд уже стоїть окремо у рамці «Не знаю, потрібна діагностика» — у списку категорій його не дублюємо.
+    const all = (query.data?.categories ?? [])
+      .map((c) => ({ ...c, services: c.services.filter((s) => s.slug !== INSPECTION_SLUG) }))
+      .filter((c) => c.services.length > 0);
     if (!term) return all;
     return all
       .map((c) => ({
@@ -120,6 +124,10 @@ export function StepServices({ onNext, onBack }: StepProps) {
   }, [query.data, term]);
 
   const onToggle = (slug: string) => {
+    if (!selected.includes(slug) && selected.length >= MAX_BOOKING_SERVICES) {
+      setError(`${bookingMessages.servicesMax}.`);
+      return;
+    }
     toggle(slug);
     setError(null);
   };
@@ -133,6 +141,7 @@ export function StepServices({ onNext, onBack }: StepProps) {
         isEmpty={(d) => d.categories.length === 0}
         empty={<ServicesEmpty />}
         errorMessage="Не вдалося завантажити послуги. Спробуйте ще раз."
+        errorActions={<CallInstead />}
       >
         {(data) => {
           const inspection = data.categories
@@ -204,6 +213,7 @@ export function StepServices({ onNext, onBack }: StepProps) {
         }
         error={error}
         onBack={onBack}
+        primaryDisabled={query.isError}
         onPrimary={() => (selected.length ? onNext() : setError('Оберіть хоча б одну послугу.'))}
       />
     </>

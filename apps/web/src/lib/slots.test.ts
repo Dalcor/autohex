@@ -1,11 +1,10 @@
-import type { SlotDay } from '@autohex/contracts';
+import { nearestFreeSlots, type SlotDay } from '@autohex/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   bookButtonLabel,
   dayLabel,
   firstFreeSlot,
   isSlotFree,
-  nearestFree,
   nextDateWithSlots,
   slotLabel,
 } from './slots';
@@ -47,7 +46,7 @@ describe('слоти на клієнті', () => {
   });
 
   it('AC-M3-06 найближчі вільні після зайнятого 10:00 — 10:30 і 11:00; наступна дата з місцями', () => {
-    expect(nearestFree(days, '2027-01-14T10:00:00+02:00')).toEqual([
+    expect(nearestFreeSlots(days, '2027-01-14T10:00:00+02:00')).toEqual([
       '2027-01-14T10:30:00+02:00',
       '2027-01-14T11:00:00+02:00',
     ]);

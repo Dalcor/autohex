@@ -5,7 +5,10 @@ import {
   formatUaPhone,
   normalizeUaPhone,
   slotsQuerySchema,
+  formatNearestSlots,
+  nearestFreeSlots,
   slotTakenMessage,
+  type SlotDay,
 } from './bookings';
 
 const valid = {
@@ -110,9 +113,46 @@ describe('slotsQuerySchema і тексти', () => {
   });
 
   it('AC-M3-05 текст конфлікту з найближчими вільними', () => {
-    expect(slotTakenMessage(['10:30', '11:00'])).toBe(
+    expect(slotTakenMessage('10:30, 11:00')).toBe(
       'Цей час щойно зайняли. Оберіть інший — найближчі вільні: 10:30, 11:00.',
     );
-    expect(slotTakenMessage([])).toBe('Цей час щойно зайняли. Оберіть інший.');
+    expect(slotTakenMessage('')).toBe('Цей час щойно зайняли. Оберіть інший.');
+  });
+
+  const day = (date: string, times: [string, boolean][]): SlotDay => ({
+    date,
+    isWorkingDay: true,
+    slots: times.map(([t, available]) => ({ startsAt: `${date}T${t}:00+02:00`, available })),
+  });
+
+  it('AC-M3-06 найближчі вільні після зайнятого — того ж дня лише час, іншого — з днем', () => {
+    const days = [
+      day('2027-01-14', [
+        ['10:00', false],
+        ['10:30', true],
+        ['11:00', true],
+      ]),
+    ];
+    const nearest = nearestFreeSlots(days, '2027-01-14T10:00:00+02:00');
+    expect(nearest).toEqual(['2027-01-14T10:30:00+02:00', '2027-01-14T11:00:00+02:00']);
+    expect(formatNearestSlots(nearest, '2027-01-14')).toBe('10:30, 11:00');
+  });
+
+  it('найближчі на інших днях групуються за днем; після обраного вільних немає — найближчі взагалі', () => {
+    const days = [
+      day('2027-01-16', [['15:30', true]]),
+      day('2027-01-18', [
+        ['08:00', true],
+        ['08:30', true],
+      ]),
+    ];
+    const after = nearestFreeSlots(days, '2027-01-16T15:30:00+02:00');
+    expect(formatNearestSlots(after, '2027-01-16')).toBe('пн, 18 січня: 08:00, 08:30');
+    const mixed = nearestFreeSlots(days, '2027-01-16T15:00:00+02:00');
+    expect(formatNearestSlots(mixed, '2027-01-16')).toBe('15:30; пн, 18 січня: 08:00');
+    expect(nearestFreeSlots(days, '2027-02-01T10:00:00+02:00')).toEqual([
+      '2027-01-16T15:30:00+02:00',
+      '2027-01-18T08:00:00+02:00',
+    ]);
   });
 });

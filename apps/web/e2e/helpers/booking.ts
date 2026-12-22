@@ -53,6 +53,7 @@ export type Details = {
   make: string;
   model: string;
   year?: string;
+  email?: string;
 };
 
 export async function fillDetails(page: Page, d: Details) {
@@ -64,6 +65,7 @@ export async function fillDetails(page: Page, d: Details) {
   await page.getByRole('option', { name: d.make, exact: true }).click();
   await page.getByLabel('Модель').fill(d.model);
   if (d.year) await page.getByLabel(/Рік випуску/).fill(d.year);
+  if (d.email) await page.getByLabel('Email').fill(d.email);
   await page.getByRole('checkbox', { name: /Погоджуюся на обробку/ }).check();
 }
 
@@ -78,7 +80,14 @@ export const OLENA: Details = {
 /** Проходить майстер від філії до «Перевірки» (крок за кроком, як клієнт). */
 export async function walkToReview(
   page: Page,
-  opts: { branch?: string; services?: (string | RegExp)[]; date?: string; time?: string } = {},
+  opts: {
+    branch?: string;
+    services?: (string | RegExp)[];
+    date?: string;
+    time?: string;
+    /** Email клієнта (M6: копія листа клієнту). */
+    email?: string;
+  } = {},
 ) {
   await page.goto('/booking');
   await expectStep(page, 'branch', 'Філія');
@@ -92,7 +101,7 @@ export async function walkToReview(
   await chooseSlot(page, opts.date ?? '2027-01-14', opts.time ?? '10:00');
   await primary(page).click();
   await expectStep(page, 'details', 'Авто і контакти');
-  await fillDetails(page, OLENA);
+  await fillDetails(page, { ...OLENA, email: opts.email });
   await primary(page).click();
   await expectStep(page, 'review', 'Перевірка');
 }
@@ -149,13 +158,11 @@ export async function bookViaApi(
 }
 
 /**
- * Скріншот кроку майстра в docs/screenshots/M3: на мобільному — вікно 360×740 (так видно sticky-панель
- * там, де її бачить клієнт; на знімку всієї сторінки вона «висить» посередині), на десктопі — уся сторінка.
+ * Скріншот кроку майстра в docs/screenshots/M3 — вікно (360×740 / 1440×900), як його бачить клієнт:
+ * на знімку всієї сторінки липкі шапка і панель кроку «висіли» б посередині кадру.
  */
 export async function bookingShot(page: Page, testInfo: TestInfo, name: string) {
-  await saveScreenshot(page, testInfo, 'M3', name, {
-    fullPage: testInfo.project.name !== 'mobile',
-  });
+  await saveScreenshot(page, testInfo, 'M3', name, { fullPage: false });
 }
 
 /** Стан майстра з sessionStorage (zustand persist) — що вже обрано після переходу за посиланням. */

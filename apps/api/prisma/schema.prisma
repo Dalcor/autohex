@@ -184,3 +184,29 @@ model BookingStatusChange {
 
   @@index([bookingId, createdAt])
 }
+
+// ── M6. Сповіщення (docs/spec.md, M6) ───────────────────────────────────────────
+// bookingId без зв’язку з Booking: журнал листів не заважає видаленню заявок і не змінює модель M3/M5.
+
+enum NotificationChannel {
+  EMAIL
+  SMS
+}
+
+enum NotificationStatus {
+  SENT
+  FAILED
+}
+
+model NotificationLog {
+  id        String              @id @default(cuid())
+  channel   NotificationChannel
+  to        String
+  template  String // "booking-created-admin", "booking-created-customer"
+  bookingId String?
+  status    NotificationStatus
+  error     String? // технічний текст лише для логів, не показується в UI
+  createdAt DateTime            @default(now()) @db.Timestamptz
+
+  @@index([bookingId])
+}

@@ -52,6 +52,12 @@ test.describe('F-06 Повний день і вихідний', () => {
     await expect(calendar.getByRole('heading', { name: 'Січень 2027' })).toBeVisible();
     await expect(calendar.getByRole('heading', { name: 'Лютий 2027' })).toBeVisible();
     await expect(calendar.getByRole('button', { name: 'нд, 31 січня, вихідний' })).toBeDisabled();
+    // Зони натискання і прокрутка — саме з відкритим календарем (7 колонок на 360 px).
+    await expectNoHorizontalScroll(page);
+    expect(await findSmallTapTargets(page)).toEqual([]);
+    const cell = await calendar.getByRole('button', { name: 'пт, 12 лютого' }).boundingBox();
+    expect(cell?.width ?? 0).toBeGreaterThanOrEqual(48);
+    expect(cell?.height ?? 0).toBeGreaterThanOrEqual(48);
     await bookingShot(page, testInfo, 'F-06-booking-other-dates');
     // 12 лютого — поза стрічкою з 14 днів, але в межах +30.
     await calendar.getByRole('button', { name: 'пт, 12 лютого' }).click();

@@ -16,8 +16,8 @@ import {
 import { TECH_WORDS, visibleText } from '../helpers/dom';
 
 /**
- * F-02. Основний запис клієнта від головної (M0 → M3), кроки 1–11. Кроки 9 (лист M6) і 12–13 (адмінка M4/M5)
- * перевіряються в модулях M6 і M5 — їх у гілці M3 ще немає.
+ * F-02. Основний запис клієнта від головної (M0 → M3 → M6), кроки 1–11, крок 9 — разом з листом філії (M6).
+ * Кроки 12–13 (адмінка M5) перевіряє модуль M5.
  */
 test.describe('F-02 Основний запис', () => {
   test.beforeEach(async ({ resetDb, freezeTime }) => {
@@ -25,9 +25,10 @@ test.describe('F-02 Основний запис', () => {
     await freezeTime();
   });
 
-  test('F-02 AC-M3-01 AC-M3-02 AC-M3-03 AC-M3-07 AC-M3-10 AC-M3-15 AC-M3-17 від шапки до сторінки успіху', async ({
+  test('F-02 AC-M3-01 AC-M3-02 AC-M3-03 AC-M3-07 AC-M3-10 AC-M3-15 AC-M3-17 AC-M6-01 від шапки до сторінки успіху', async ({
     page,
     request,
+    readMail,
   }, testInfo) => {
     // 1. «Записатися» в шапці → /booking, майстер на кроці «Філія».
     await page.goto('/');
@@ -165,6 +166,12 @@ test.describe('F-02 Основний запис', () => {
       startsAt: '2027-01-14T10:00:00+02:00',
     });
     expect(rows[0]?.services).toHaveLength(2);
+    // 9. MockMailSender отримав лист на obolon@autohex.local з номером у темі (AC-M6-01); клієнт без email — лише один лист.
+    await expect.poll(async () => (await readMail()).length).toBe(1);
+    const [mail] = await readMail();
+    expect(mail?.to).toBe('obolon@autohex.local');
+    expect(mail?.subject).toContain('AH-');
+    expect(mail?.subject).toBe('Нова заявка AH-1 · Оболонь · чт 14.01 10:00');
 
     // 11. Перезавантаження: дані на місці, стан майстра очищено (AC-M3-15).
     await page.reload();

@@ -8,7 +8,7 @@ import {
 } from '@autohex/contracts';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch, type FieldErrors } from 'react-hook-form';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select } from '@/components/ui/select';
@@ -100,6 +100,8 @@ function errorAt(errors: FieldErrors<BookingDetailsInput>, path: string): string
 export function StepDetails({ onNext, onBack }: StepProps) {
   const stored = useBookingDraft((s) => s.details);
   const setDetails = useBookingDraft((s) => s.setDetails);
+  /** Щойно обрали «Інша» — після закриття списку фокус іде в поле «Яка марка». */
+  const focusOtherMake = useRef(false);
   const [otherMake, setOtherMake] = useState(
     () => Boolean(stored.car.make) && !isKnownMake(stored.car.make),
   );
@@ -193,13 +195,20 @@ export function StepDetails({ onNext, onBack }: StepProps) {
                 if (v === OTHER) {
                   setOtherMake(true);
                   setValue('car.make', '');
-                  requestAnimationFrame(() => document.getElementById('car-make-other')?.focus());
+                  focusOtherMake.current = true;
                   return;
                 }
                 setOtherMake(false);
                 setValue('car.make', v, { shouldValidate: formState.isSubmitted });
               }}
               error={otherMake ? undefined : err('car.make')}
+              onCloseAutoFocus={(e) => {
+                // Radix повертає фокус на список уже після вибору — перехоплюємо і ведемо в «Яка марка».
+                if (!focusOtherMake.current) return;
+                focusOtherMake.current = false;
+                e.preventDefault();
+                document.getElementById('car-make-other')?.focus();
+              }}
             />
             {otherMake && (
               <TextField

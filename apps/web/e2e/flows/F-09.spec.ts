@@ -135,7 +135,7 @@ test.describe('F-09 Швидкий запис з головної', () => {
     await primary(page).click();
     await expectStep(page, 'services', 'Послуги');
     await expect(
-      page.getByRole('checkbox', { name: /^Огляд і консультація майстра/ }),
+      page.getByRole('checkbox', { name: /^Не знаю, потрібна діагностика/ }),
     ).toBeChecked();
   });
 

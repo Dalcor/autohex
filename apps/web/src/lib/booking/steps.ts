@@ -64,3 +64,20 @@ export function canOpenStep(step: StepId, d: DraftChoice): boolean {
 export function stepUrl(step: StepId): string {
   return `/booking?step=${step}`;
 }
+
+/**
+ * Перехід між кроками майстра без запиту до сервера (D-324): крок живе лише в адресі, а сторінка /booking
+ * та сама, тож нативний `history.pushState`/`replaceState` — App Router синхронізує його з `useSearchParams`.
+ * `router.push` тягнув би RSC-відповідь і без мережі відкривав би сторінку помилки браузера.
+ * Кнопки браузера «Назад»/«Вперед», перезавантаження й посилання `?step=` працюють як зі звичайною адресою.
+ */
+export function goToStep(step: StepId, mode: 'push' | 'replace' = 'push'): void {
+  const url = stepUrl(step);
+  if (mode === 'replace') {
+    window.history.replaceState(null, '', url);
+    return;
+  }
+  window.history.pushState(null, '', url);
+  // Новий крок — з початку сторінки, як після звичайного переходу.
+  window.scrollTo({ top: 0 });
+}

@@ -1,14 +1,10 @@
-import type { Service } from '@autohex/contracts';
-import { formatDuration, formatUAH } from '@/lib/format';
+import { formatTotal, type Service } from '@autohex/contracts';
+import { formatDuration } from '@/lib/format';
 
 type Priced = Pick<Service, 'priceUah' | 'priceType' | 'durationMin'>;
 
-/** Сума робіт: «від», якщо хоч одна ціна мінімальна; 0 — «безкоштовно». */
-export function formatTotal(items: readonly Pick<Service, 'priceUah' | 'priceType'>[]): string {
-  const sum = items.reduce((acc, s) => acc + s.priceUah, 0);
-  if (sum === 0) return 'безкоштовно';
-  return formatUAH(sum, { from: items.some((s) => s.priceType === 'FROM') });
-}
+/** Сума робіт — з контрактів (D-657), щоб лист і сайт писали її однаково. */
+export { formatTotal } from '@autohex/contracts';
 
 export function totalMinutes(items: readonly Pick<Service, 'durationMin'>[]): number {
   return items.reduce((acc, s) => acc + s.durationMin, 0);

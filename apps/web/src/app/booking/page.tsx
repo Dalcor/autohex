@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default function BookingPage() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader bookingCta={false} />
       <Suspense fallback={<WizardSkeleton />}>
         <BookingWizard />
       </Suspense>

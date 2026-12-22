@@ -230,7 +230,7 @@ export class BookingsService {
     branch: SlotBranch,
     startsAt: Date,
     now: Date,
-    message: (nearest: string[]) => string,
+    message: (nearest: string) => string,
   ): Promise<ApiException> {
     return this.slots.conflict(branch, startsAt, now, message);
   }
