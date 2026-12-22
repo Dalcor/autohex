@@ -34,11 +34,13 @@ const md = [
 ].join('\n');
 
 describe('image-slots', () => {
-  it('реальний docs/image-prompts.md розбирається, усі виходи — .webp', () => {
+  it('реальний docs/image-prompts.md розбирається, усі виходи — .webp, прев’ю og-* — .jpg (D-724)', () => {
     const { prefix, slots } = loadImagePrompts();
     expect(prefix).toContain('No glossy stock-photo look');
     expect(slots.map((s) => s.slot)).toContain('hero-workshop');
-    for (const s of slots) for (const o of s.outputs) expect(o.path.endsWith('.webp')).toBe(true);
+    for (const s of slots)
+      for (const o of s.outputs)
+        expect(o.path.endsWith(s.slot.startsWith('og-') ? '.jpg' : '.webp')).toBe(true);
   });
 
   it('складає промпт з префікса, сцени і співвідношення сторін', () => {

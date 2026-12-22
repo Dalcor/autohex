@@ -21,6 +21,32 @@ export async function expectPrimaryOnScreen(page: Page, name: string | RegExp = 
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(48);
 }
 
+/**
+ * Кроки-форми («Авто і контакти», «Перевірка», D-740): кнопка — звичайний блок у кінці форми, не липка;
+ * після прокрутки до неї вона повністю у вікні й має висоту ≥ 48 px.
+ */
+export async function expectPrimaryAtFormEnd(page: Page, name: string | RegExp = 'Далі') {
+  const bar = page.getByTestId('wizard-bar');
+  await expect(bar).toHaveAttribute('data-sticky', 'false');
+  expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe('static');
+  const button = primary(page, name);
+  await button.scrollIntoViewIfNeeded();
+  await expect(button).toBeInViewport({ ratio: 1 });
+  expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(48);
+}
+
+/**
+ * Поле з фокусом після помилки видно повністю: верх його підпису не під липкою шапкою сайту
+ * (`toBeInViewport` пропустив би поле, сховане під шапкою).
+ */
+export async function expectFieldBelowHeader(page: Page, id: string) {
+  await expect(page.locator(`#${id}`)).toBeFocused();
+  await expect(page.locator(`#${id}`)).toBeInViewport({ ratio: 1 });
+  const header = await page.getByRole('banner').boundingBox();
+  const label = await page.locator(`label[for="${id}"]`).boundingBox();
+  expect(header && label && label.y >= header.y + header.height).toBeTruthy();
+}
+
 export async function expectStep(page: Page, step: string, title: string) {
   await expect(page).toHaveURL(new RegExp(`/booking\\?step=${step}$`));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);

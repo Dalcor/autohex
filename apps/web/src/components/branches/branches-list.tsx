@@ -25,7 +25,7 @@ export function BranchesEmpty() {
 
 /**
  * Сторінка /branches: усі активні філії з розкривним графіком (docs/spec.md, M2 «UI») і кнопкою
- * з найближчим вільним часом філії (D-043).
+ * з найближчим вільним часом філії (D-043) і фото філії (D-721).
  */
 export function BranchesList() {
   const query = useQuery(branchesQuery);
@@ -34,20 +34,21 @@ export function BranchesList() {
     <div data-testid="branches-list">
       <QueryView
         query={query}
-        skeleton={<BranchRowsSkeleton />}
+        skeleton={<BranchRowsSkeleton photo />}
         isEmpty={(list) => list.length === 0}
         empty={<BranchesEmpty />}
         errorMessage={BRANCHES_LOAD_ERROR}
       >
         {(branches) => (
           <ul className="border-t border-ink">
-            {branches.map((b) => (
+            {branches.map((b, i) => (
               <BranchRow
                 key={b.slug}
                 branch={b}
                 title={b.name}
                 heading="h2"
                 schedule="week"
+                photo={i === 0 ? 'eager' : 'lazy'}
                 book={branchBookAction(b.slug, states.get(b.slug))}
               />
             ))}

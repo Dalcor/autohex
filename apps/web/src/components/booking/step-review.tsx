@@ -33,7 +33,7 @@ import { WizardBar } from './wizard-bar';
  */
 function Row({ title, step, children }: { title: string; step: StepId; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[1fr_auto] items-start gap-x-4 border-b border-line py-4 sm:grid-cols-[12rem_1fr_auto] sm:gap-x-6">
+    <div className="grid grid-cols-[1fr_auto] items-start gap-x-4 border-b border-line pb-2 sm:grid-cols-[12rem_1fr_auto] sm:gap-x-6 sm:py-4">
       <dt className="flex min-h-12 items-center font-semibold sm:min-h-0">{title}</dt>
       {/* wrap-anywhere: довгий email чи слово в коментарі переноситься, а не дає прокрутку на 360 px. */}
       <dd className="col-span-2 row-start-2 min-w-0 wrap-anywhere sm:col-span-1 sm:col-start-2 sm:row-start-1">
@@ -59,7 +59,7 @@ function ReviewSkeleton() {
       {[2, 2, 3, 1, 2].map((lines, i) => (
         <div
           key={i}
-          className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 border-b border-line py-4 sm:grid-cols-[12rem_1fr_auto] sm:gap-x-6"
+          className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 border-b border-line py-2 sm:grid-cols-[12rem_1fr_auto] sm:gap-x-6 sm:py-4"
         >
           <Skeleton className="h-6 w-28" />
           <div className="col-span-2 row-start-2 flex flex-col gap-2 sm:col-span-1 sm:col-start-2 sm:row-start-1">
@@ -206,17 +206,12 @@ export function StepReview({ onBack }: StepProps) {
           </Row>
         </dl>
       )}
-      <p className="mt-6 max-w-[68ch] text-ink-muted">
+      <p className="mt-4 max-w-[68ch] text-ink-muted sm:mt-6">
         Адміністратор зателефонує протягом 30 хвилин у робочий час, щоб підтвердити запис.
       </p>
+      {/* Кнопка — у кінці зведення, не липка (D-740): «Разом» уже видно в рядку «Послуги» над нею. */}
       <WizardBar
-        summary={
-          ready && (
-            <p data-testid="review-total" className="font-semibold lg:hidden">
-              Разом {formatTotal(services)}
-            </p>
-          )
-        }
+        sticky={false}
         error={error}
         onBack={onBack}
         primaryLabel="Підтвердити запис"

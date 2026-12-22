@@ -422,7 +422,7 @@ test.describe('M3 коло 2: «Перевірка» без даних, шапк
     await expect(page.getByTestId('booking-review')).toContainText(
       'Заміна передніх гальмівних колодок',
     );
-    await expect(page.getByTestId('review-total')).toContainText('Разом 700');
+    expect(plain(await page.getByTestId('booking-review').innerText())).toMatch(/Разом\s+700 ₴/);
     await expect(primary(page, 'Підтвердити запис')).toBeEnabled();
   });
 

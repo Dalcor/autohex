@@ -5,7 +5,7 @@ import { BranchesPageShell } from './page-shell';
 export default function BranchesLoading() {
   return (
     <BranchesPageShell footer={false}>
-      <BranchRowsSkeleton />
+      <BranchRowsSkeleton photo />
     </BranchesPageShell>
   );
 }
