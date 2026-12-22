@@ -61,3 +61,23 @@ AC-M3-17 вимагає sticky «Далі» «на кожному кроці». 
 ## Перевірки
 
 `npm run check` — зелено; `npm run build` — зелено; повний e2e (WEB_PORT=3111 API_PORT=4111, база `autohex_fit_test`) — 464 passed, 14 skipped, 0 failed.
+
+## Коло 2 (design-r1, reviewer-r1)
+
+Спершу злито `autohex-step1` (SWAGGER, CI); у `docs/decisions.md` збережено D-700…D-712, D-740…D-750, D-760 без дублів.
+
+- design 1 [важливо] — `ServiceOption` (`step-services.tsx`): на < 640 px ціна під назвою й тривалістю (`flex-wrap`, `basis-full pl-10`),
+  від `sm` — праворуч. Картка «Не знаю, потрібна діагностика»: назва в 1 рядок, опис у 2. Тест: назва кожного рядка прайсу ≤ 2 рядків
+  (`M3-fit.spec.ts`, блок «Послуги»). D-746.
+- design 2 — у картці в рамці немає нижньої лінії рядка (`[&>label]:border-b-0`). D-746.
+- design 3 — «Рік випуску» і «Держномер» притиснуті донизу клітинки (`self-end`). D-747.
+- design 4 — «Оберіть марку» від `sm`, «Оберіть» на телефоні (`Select.placeholder: ReactNode`). D-747.
+- design 5 — `PRICE_NOTE`: нерозривний пробіл перед тире. D-748.
+- design 6 — плитка дня 88 px на телефоні: видно 3 плитки й зріз четвертої. D-749.
+- reviewer 1 — D-744 уточнено (діалог скасування, демо); M5 `F-12-cancel-dialog-*` і M0 `design-system-*` перезняті.
+- reviewer 2 — `Select` має `title` з повною назвою обраного.
+- reviewer 3 — `expectFieldBelowHeader` (`helpers/booking.ts`): верх підпису ≥ низу шапки; у `M3-fit.spec.ts` («Ім’я» і помилка лише
+  в «Модель») і `F-02.spec.ts`. Посилена перевірка знайшла справжню ваду на десктопі: браузер ставив «Ім’я» під липку шапку —
+  тепер фокус з `preventScroll` і поле в центр вікна (D-750).
+
+Перевірки кола 2: `npm run check` — зелено; `npm run build` — зелено; повний e2e — 464 passed, 14 skipped, 0 failed.
