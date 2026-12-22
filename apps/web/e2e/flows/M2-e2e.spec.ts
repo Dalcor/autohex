@@ -325,7 +325,7 @@ test.describe('M2 e2e: помилки 500 і справжній offline', () => 
     await saveScreenshot(page, testInfo, 'M2', 'branches-offline');
 
     await context.setOffline(false);
-    await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    // Мережа повернулась — запит повторюється сам, без кнопки (refetchOnReconnect, D-090).
     await expect(list.getByTestId('branch-obolon')).toBeVisible({ timeout: 15_000 });
     await expect(list.getByRole('alert')).toHaveCount(0);
   });
@@ -357,7 +357,7 @@ test.describe('M2 e2e: помилки 500 і справжній offline', () => 
     await saveScreenshot(page, testInfo, 'M2', 'home-offline', { fullPage: false });
 
     await context.setOffline(false);
-    await hero.getByRole('button', { name: 'Оновити' }).click();
+    // Мережа повернулась — запит повторюється сам, без кнопки (refetchOnReconnect, D-090).
     await expect(hero).toContainText('3 філії в Києві:', { timeout: 15_000 });
   });
 
@@ -395,7 +395,7 @@ test.describe('M2 e2e: помилки 500 і справжній offline', () => 
     });
 
     await context.setOffline(false);
-    await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    // Мережа повернулась — запит повторюється сам, без кнопки (refetchOnReconnect, D-090).
     await expect(footer.getByRole('link', { name: '044 334 12 90' })).toBeVisible({
       timeout: 15_000,
     });

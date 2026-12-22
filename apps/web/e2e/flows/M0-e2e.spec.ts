@@ -82,7 +82,7 @@ test.describe('F-07 помилки — доповнення e2e', () => {
     expect(box?.height, 'інлайн-блок, а не на весь екран').toBeLessThan(240);
 
     await context.setOffline(false);
-    await block.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    // Мережа повернулась — запит повторюється сам, без кнопки (refetchOnReconnect, D-090).
     await expect(block.getByText('Сервер записів')).toBeVisible({ timeout: 15_000 });
     await expect(block.getByText('База даних')).toBeVisible();
     await expect(block.getByRole('alert')).toHaveCount(0);

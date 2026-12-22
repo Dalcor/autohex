@@ -703,7 +703,7 @@ test.describe('M3 e2e: offline і 500 на кроках', () => {
     expectHumanMessage(await visibleText(alert));
     await shot(page, testInfo, 'e2e-booking-slots-offline');
     await context.setOffline(false);
-    await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    // Мережа повернулась — запит повторюється сам, без кнопки (refetchOnReconnect, D-090).
     await expect(page.getByTestId('slot').first()).toHaveText('11:30');
   });
 
