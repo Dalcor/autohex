@@ -60,6 +60,22 @@ test.describe('FIT Майстер вміщається на екран', () => {
     await expectCompactStickyBar(page, mobile);
     await chooseBranch(page, 'AutoHex Оболонь');
     await expectCompactStickyBar(page, mobile);
+    // Фото обраної філії (module/photos) і остання філія не ховаються під панеллю.
+    const barTop = async () => (await page.getByTestId('wizard-bar').boundingBox())?.y ?? 0;
+    const photo = page.getByTestId(
+      mobile ? 'branch-option-photo-chosen-obolon' : 'branch-option-photo-obolon',
+    );
+    await photo.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+    expect(
+      ((await photo.boundingBox())?.y ?? Infinity) + ((await photo.boundingBox())?.height ?? 0),
+    ).toBeLessThanOrEqual(await barTop());
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const lastBranch = await page
+      .locator('[data-testid^="branch-option-"]:not([data-testid*="photo"])')
+      .last()
+      .boundingBox();
+    expect(lastBranch && lastBranch.y + lastBranch.height <= (await barTop())).toBeTruthy();
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expectLayoutOk(page);
     await shot(page, testInfo, 'branch');
     await primary(page).click();
