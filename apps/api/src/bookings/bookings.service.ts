@@ -117,6 +117,8 @@ export class BookingsService {
           estimatedUah: services.reduce((sum, s) => sum + s.priceUah, 0),
           estimatedMin: services.reduce((sum, s) => sum + s.durationMin, 0),
           consentAt: now,
+          // Той самий «зараз», що й у перевірках слотів і в історії статусів (x-test-now у тестах, D-091).
+          createdAt: now,
           services: {
             create: services.map((s) => ({
               serviceId: s.id,

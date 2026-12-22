@@ -35,6 +35,11 @@ test.describe('F-05 Немає мережі під час відправки', (
     await bookingShot(page, testInfo, 'F-05-booking-offline');
 
     await context.setOffline(false);
+    // Мережа повернулась: запит відправки (мутація) сам не повторюється (D-090) — помилка на місці, заявки немає,
+    // доки клієнт не натисне ще раз.
+    await page.waitForTimeout(1_500);
+    await expect(bar.getByRole('alert')).toHaveText(apiMessages.network);
+    expect(await dbBookings(request)).toHaveLength(0);
     await primary(page, 'Підтвердити запис').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ви записані');
     expect(await dbBookings(request)).toHaveLength(1);

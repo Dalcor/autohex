@@ -107,6 +107,8 @@ describe('Онлайн-запис (API)', () => {
     });
     expect(saved.startsAt.toISOString()).toBe('2027-01-14T08:00:00.000Z');
     expect(saved.consentAt.toISOString()).toBe(new Date(NOW).toISOString());
+    // createdAt — той самий «зараз» сервісу, що й consentAt та історія статусів (D-091).
+    expect(saved.createdAt.toISOString()).toBe(new Date(NOW).toISOString());
     expect(
       saved.services.map((s) => [s.nameSnapshot, s.priceSnapshot, s.priceType]).sort(),
     ).toEqual([

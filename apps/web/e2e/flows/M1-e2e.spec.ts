@@ -407,7 +407,7 @@ test.describe('F-07 e2e: стани /services і головної', () => {
       { timeout: 15_000 },
     );
 
-    // Мережа повернулась — прайс підтягується сам (повторний запит при відновленні з’єднання),
+    // Мережа повернулась — прайс підтягується сам (refetchOnReconnect на подію online, D-090),
     // без натискання «Спробувати ще раз».
     await context.setOffline(false);
     await expect(categorySection(page, 'Ходова')).toBeVisible({ timeout: 15_000 });

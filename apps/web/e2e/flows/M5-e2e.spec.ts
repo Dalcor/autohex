@@ -500,7 +500,7 @@ test.describe('M5 e2e-приймання', () => {
     await expectNoHorizontalScroll(page);
     await saveScreenshot(page, testInfo, 'M5', 'M5-e2e-list-offline');
     await page.context().setOffline(false);
-    await alert.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    // Мережа повернулась — запит повторюється сам, без кнопки (refetchOnReconnect, D-090).
     await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
 
     await bookingRows(page).first().getByRole('link').click();
