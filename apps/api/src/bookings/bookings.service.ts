@@ -4,6 +4,7 @@ import {
   createBookingResponseSchema,
   duplicateBookingMessage,
   formatBookingNumber,
+  IDEMPOTENCY_KEY_PATTERN,
   kyivIso,
   slotTakenMessage,
   slotUnavailableMessage,
@@ -23,9 +24,6 @@ import { SlotsService, type SlotBranch } from './slots.service';
 
 /** Скільки зберігаємо відповідь за ключем ідемпотентності (docs/spec.md, M3 «Стани»). */
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
-/** Ключ ідемпотентності: UUID або інший випадковий рядок з безпечних символів. */
-const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,100}$/;
-
 /** Те, що повертає транзакція створення: готова відповідь або «слот повний». */
 type TxResult =
   | { kind: 'created'; response: CreateBookingResponse; bookingId: string; email: string | null }
@@ -253,7 +251,7 @@ export class BookingsService {
 
   private checkKey(raw: string | undefined): string | undefined {
     if (raw === undefined || raw === '') return undefined;
-    if (!IDEMPOTENCY_KEY.test(raw)) {
+    if (!IDEMPOTENCY_KEY_PATTERN.test(raw)) {
       throw ApiException.validation({ 'idempotency-key': 'Невалідний ключ запиту.' });
     }
     return raw;
