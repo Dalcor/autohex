@@ -208,7 +208,13 @@ export function StepServices({ onNext, onBack }: StepProps) {
               {summary}
             </p>
           ) : (
-            <p className="text-ink-muted">Оберіть послугу або «Не знаю, потрібна діагностика».</p>
+            // На телефоні — коротко, в один рядок: липка панель не вища за 96 px (D-741).
+            <p className="text-ink-muted">
+              <span className="lg:hidden">Оберіть послугу або діагностику.</span>
+              <span className="hidden lg:inline">
+                Оберіть послугу або «Не знаю, потрібна діагностика».
+              </span>
+            </p>
           )
         }
         error={error}
