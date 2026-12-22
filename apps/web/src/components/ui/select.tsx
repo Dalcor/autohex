@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Select as RadixSelect } from 'radix-ui';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -50,8 +50,21 @@ export function Select({
   const autoId = useId();
   const fieldId = id ?? autoId;
   const labelId = `${fieldId}-label`;
-  // Повна назва обраного — у підказці: у вузькому полі значення обрізається «…».
-  const current = options.find((o) => o.value === (props.value ?? props.defaultValue))?.label;
+  // Повна назва обраного — підказкою, лише коли значення справді обрізане «…» (вузьке поле) і лише в
+  // контрольованому режимі (у неконтрольованому значення тут невідоме). `title` стоїть на тексті, а не на кнопці:
+  // так він не стає доступним описом і скрінрідер не читає назву двічі.
+  const current = props.value ? options.find((o) => o.value === props.value)?.label : undefined;
+  const valueRef = useRef<HTMLSpanElement>(null);
+  const [clipped, setClipped] = useState(false);
+  useEffect(() => {
+    const el = valueRef.current;
+    if (!el || !current) return;
+    const sync = () => setClipped(el.scrollWidth > el.clientWidth);
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [current]);
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
@@ -64,7 +77,6 @@ export function Select({
           aria-labelledby={labelId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedById(fieldId, error, hint)}
-          title={current}
           className={cn(
             'flex min-h-12 w-full items-center justify-between gap-2 rounded-md border-2 bg-surface px-4 text-left text-base text-ink outline-none transition-colors',
             'focus-visible:border-ink data-[placeholder]:text-ink-muted data-[state=open]:border-ink',
@@ -73,7 +85,11 @@ export function Select({
           )}
         >
           {/* Довга назва у вузькому полі (марка в пів рядка на 360 px) обрізається «…», а не ламає рядок. */}
-          <span className="min-w-0 truncate">
+          <span
+            ref={valueRef}
+            title={current && clipped ? current : undefined}
+            className="min-w-0 truncate"
+          >
             <RadixSelect.Value placeholder={placeholder} />
           </span>
           <RadixSelect.Icon>

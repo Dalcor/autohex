@@ -71,9 +71,10 @@ test.describe('FIT Майстер вміщається на екран', () => {
     await checkService(page, /Заміна моторної оливи/);
     await expect(page.getByTestId('services-summary')).toContainText('Обрано 2');
     if (mobile) {
-      // Ціна під назвою (D-746): назва кожної послуги, і картки «Не знаю…», — не довше 2 рядків (24 px).
+      // Ціна під назвою (D-746): назва кожної послуги, і картки «Не знаю…», — не довше 2 рядків.
+      // Поріг 52 px = 2 рядки × 24 px (line-height body 16/1.5) + 4 px запасу на округлення; 3 рядки — 72 px.
       const titles = await page
-        .locator('[data-testid^="service-option-"] > span:nth-of-type(2) > span:first-child')
+        .getByTestId('service-title')
         .evaluateAll((els) => els.map((el) => [el.textContent, el.getBoundingClientRect().height]));
       expect(titles.length).toBeGreaterThan(5);
       for (const [name, height] of titles) expect(height, String(name)).toBeLessThanOrEqual(52);
@@ -132,6 +133,17 @@ test.describe('FIT Майстер вміщається на екран', () => {
     await primary(page).click();
     await expectFieldBelowHeader(page, 'car-model');
     await page.getByLabel('Модель').fill(OLENA.model);
+    if (mobile) {
+      // Обрізана «…» марка має підказку з повною назвою; коротка — без неї (D-744).
+      const makeValue = page.locator('#car-make > span').first();
+      await expect(makeValue).not.toHaveAttribute('title');
+      await page.getByRole('combobox', { name: 'Марка' }).click();
+      await page.getByRole('option', { name: 'Mercedes-Benz', exact: true }).click();
+      await expect(makeValue).toHaveAttribute('title', 'Mercedes-Benz');
+      await page.getByRole('combobox', { name: 'Марка' }).click();
+      await page.getByRole('option', { name: OLENA.make, exact: true }).click();
+      await expect(makeValue).not.toHaveAttribute('title');
+    }
     await expectLayoutOk(page);
     await page.locator('#car-model').evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await shot(page, testInfo, 'details-middle');

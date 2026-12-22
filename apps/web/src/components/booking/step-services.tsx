@@ -61,7 +61,9 @@ function ServiceOption({
         {checked && <Check className="size-4" strokeWidth={3} />}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="font-semibold">{title ?? service.name}</span>
+        <span data-testid="service-title" className="font-semibold">
+          {title ?? service.name}
+        </span>
         <span className="text-sm text-ink-muted">
           {meta ?? `близько ${formatDuration(service.durationMin)}`}
         </span>

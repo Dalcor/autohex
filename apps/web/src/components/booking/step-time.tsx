@@ -83,7 +83,7 @@ function DayStrip({
                 onClick={() => onSelect(d.date)}
                 className={cn(
                   // relative: sr-only-підписи (absolute) лишаються всередині стрічки, а не розширюють сторінку.
-                  'relative flex min-h-20 w-22 shrink-0 flex-col sm:w-20 items-center justify-start rounded-md border-2 px-2 pt-2 pb-2 transition-colors',
+                  'relative flex min-h-20 w-22 shrink-0 flex-col items-center justify-start rounded-md border-2 px-2 pt-2 pb-2 transition-colors sm:w-20',
                   active
                     ? 'border-ink bg-ink text-paper'
                     : 'border-line-strong bg-surface hover:border-ink',
@@ -211,7 +211,7 @@ function TimeSkeleton() {
     <div aria-hidden data-testid="slots-skeleton" className="flex flex-col gap-6">
       <div className="flex gap-2 overflow-hidden">
         {Array.from({ length: 7 }, (_, i) => (
-          <Skeleton key={i} className="h-20 w-20 shrink-0 rounded-md" />
+          <Skeleton key={i} className="h-20 w-22 shrink-0 rounded-md sm:w-20" />
         ))}
       </div>
       <Skeleton className="h-6 w-56" />
