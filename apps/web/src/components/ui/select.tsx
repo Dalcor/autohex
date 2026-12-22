@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Select as RadixSelect } from 'radix-ui';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -14,8 +14,8 @@ export type SelectProps = {
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
-  /** Текст, коли нічого не обрано: «Оберіть марку». */
-  placeholder?: string;
+  /** Текст, коли нічого не обрано: «Оберіть марку» (можна різний для ширин — ReactNode). */
+  placeholder?: ReactNode;
   hint?: string;
   error?: string;
   optional?: boolean;
@@ -50,6 +50,21 @@ export function Select({
   const autoId = useId();
   const fieldId = id ?? autoId;
   const labelId = `${fieldId}-label`;
+  // Повна назва обраного — підказкою, лише коли значення справді обрізане «…» (вузьке поле) і лише в
+  // контрольованому режимі (у неконтрольованому значення тут невідоме). `title` стоїть на тексті, а не на кнопці:
+  // так він не стає доступним описом і скрінрідер не читає назву двічі.
+  const current = props.value ? options.find((o) => o.value === props.value)?.label : undefined;
+  const valueRef = useRef<HTMLSpanElement>(null);
+  const [clipped, setClipped] = useState(false);
+  useEffect(() => {
+    const el = valueRef.current;
+    if (!el || !current) return;
+    const sync = () => setClipped(el.scrollWidth > el.clientWidth);
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [current]);
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
@@ -69,7 +84,14 @@ export function Select({
             error ? 'border-danger' : 'border-line-strong',
           )}
         >
-          <RadixSelect.Value placeholder={placeholder} />
+          {/* Довга назва у вузькому полі (марка в пів рядка на 360 px) обрізається «…», а не ламає рядок. */}
+          <span
+            ref={valueRef}
+            title={current && clipped ? current : undefined}
+            className="min-w-0 truncate"
+          >
+            <RadixSelect.Value placeholder={placeholder} />
+          </span>
           <RadixSelect.Icon>
             <ChevronDown aria-hidden className="size-5 shrink-0 text-ink-muted" />
           </RadixSelect.Icon>

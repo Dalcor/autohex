@@ -128,7 +128,12 @@ export function StepDetails({ onNext, onBack }: StepProps) {
 
   const focusFirstError = (e: FieldErrors<BookingDetailsInput>) => {
     const first = fieldOrder(otherMake).find(([path]) => errorAt(e, path));
-    if (first) document.getElementById(first[1])?.focus();
+    const el = first && document.getElementById(first[1]);
+    if (!el) return;
+    // Фокус без браузерної прокрутки (вона ставить поле впритул до краю — під липку шапку сайту),
+    // потім поле — в центр вікна, разом з підписом над ним.
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'center' });
   };
 
   const phone = register('customer.phone', {
@@ -147,9 +152,10 @@ export function StepDetails({ onNext, onBack }: StepProps) {
       onSubmit={handleSubmit(() => onNext(), focusFirstError)}
       className="flex flex-1 flex-col"
     >
-      <div className="flex flex-col gap-8">
-        <fieldset className="grid gap-6 sm:grid-cols-2">
-          <legend className="mb-4 text-xl font-bold">Ваші контакти</legend>
+      {/* Щільніше на телефоні (D-742): поля 16 px між собою, 24 між групами; на ≥ sm — як було. */}
+      <div className="flex flex-col gap-6 sm:gap-8">
+        <fieldset className="grid gap-4 sm:grid-cols-2 sm:gap-6">
+          <legend className="mb-2 text-lg font-bold sm:mb-4 sm:text-xl">Ваші контакти</legend>
           <TextField
             id="customer-name"
             label="Ім’я"
@@ -164,7 +170,7 @@ export function StepDetails({ onNext, onBack }: StepProps) {
             inputMode="tel"
             autoComplete="tel"
             placeholder="Напр. 067 123 45 67"
-            hint="Адміністратор подзвонить, щоб підтвердити запис"
+            hint="Подзвонимо, щоб підтвердити запис"
             error={err('customer.phone')}
             {...phone}
           />
@@ -182,13 +188,19 @@ export function StepDetails({ onNext, onBack }: StepProps) {
           />
         </fieldset>
 
-        <fieldset className="grid gap-6 sm:grid-cols-2">
-          <legend className="mb-4 text-xl font-bold">Авто</legend>
-          <div className="flex flex-col gap-6">
+        {/* Марка+модель і рік+номер — парами в рядок і на 360 px: поля короткі (D-742). */}
+        <fieldset className="grid grid-cols-2 gap-4 sm:gap-6">
+          <legend className="mb-2 text-lg font-bold sm:mb-4 sm:text-xl">Авто</legend>
+          <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
             <Select
               id="car-make"
               label="Марка"
-              placeholder="Оберіть марку"
+              placeholder={
+                <>
+                  <span className="sm:hidden">Оберіть</span>
+                  <span className="hidden sm:inline">Оберіть марку</span>
+                </>
+              }
               options={makeOptions}
               value={otherMake ? OTHER : isKnownMake(make) ? make : ''}
               onValueChange={(v) => {
@@ -222,6 +234,7 @@ export function StepDetails({ onNext, onBack }: StepProps) {
           </div>
           <TextField
             id="car-model"
+            className="min-w-0"
             label="Модель"
             placeholder={`Напр. ${modelExample[make] ?? 'Octavia'}`}
             error={err('car.model')}
@@ -229,6 +242,7 @@ export function StepDetails({ onNext, onBack }: StepProps) {
           />
           <TextField
             id="car-year"
+            className="min-w-0 self-end"
             label="Рік випуску"
             optional
             inputMode="numeric"
@@ -239,10 +253,11 @@ export function StepDetails({ onNext, onBack }: StepProps) {
           />
           <TextField
             id="car-plate"
+            className="min-w-0 self-end"
             label="Держномер"
             optional
             autoCapitalize="characters"
-            placeholder="Напр. АА 1234 ВВ"
+            placeholder="АА 1234 ВВ"
             error={err('car.plate')}
             {...register('car.plate')}
           />
@@ -253,6 +268,7 @@ export function StepDetails({ onNext, onBack }: StepProps) {
           label="Що відбувається з авто"
           optional
           maxLength={500}
+          rows={3}
           hint="Майстер прочитає перед візитом"
           error={err('comment')}
           {...register('comment')}
@@ -291,7 +307,7 @@ export function StepDetails({ onNext, onBack }: StepProps) {
         </div>
       </div>
 
-      <WizardBar onBack={onBack} primaryType="submit" onPrimary={() => undefined} />
+      <WizardBar sticky={false} onBack={onBack} primaryType="submit" onPrimary={() => undefined} />
     </form>
   );
 }

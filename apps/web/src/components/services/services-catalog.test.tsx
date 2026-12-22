@@ -214,7 +214,7 @@ describe('PopularServices', () => {
     expect(await screen.findAllByRole('link')).toHaveLength(4);
     expect(screen.queryByText(/Послуги оновлюються/)).not.toBeInTheDocument();
     expect(
-      screen.getByText(/Ціни за роботу\. Запчастини — за чеком або ваші\./),
+      screen.getByText(/Ціни за роботу\. Запчастини\s— за чеком або ваші\./),
     ).toBeInTheDocument();
   });
 });
