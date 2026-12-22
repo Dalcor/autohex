@@ -2,6 +2,7 @@
 
 import type { Branch } from '@autohex/contracts';
 import { MapPin, Phone } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Disclosure } from '@/components/ui/disclosure';
@@ -15,6 +16,7 @@ import {
   statusLabel,
   weekSchedule,
 } from '@/lib/branches';
+import { branchPhoto } from '@/lib/branch-photos';
 import { cn } from '@/lib/cn';
 import { routeUrl } from '@/lib/site';
 
@@ -68,7 +70,19 @@ type BranchRowProps = {
   book: { href: string; label: string };
   /** `summary` — графік одним рядком під адресою; `week` — розкривний графік по днях (/branches). */
   schedule?: 'summary' | 'week';
+  /**
+   * Фото філії (/branches, D-721): `eager` — перший рядок, він у першому екрані; `lazy` — решта.
+   * Без пропа (головна) або без фото для slug — рядок без фото.
+   */
+  photo?: 'eager' | 'lazy';
 };
+
+/**
+ * Сітка рядка. Телефон: колонка тексту + мініатюра 112×84 праворуч від назви (D-721).
+ * ≥1024: 12 колонок — фото 2, назва 3, адреса 3, телефон і кнопки 4.
+ */
+const ROW_GRID =
+  'grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 border-b border-line py-6 lg:grid-cols-12 lg:gap-6';
 
 /**
  * Рядок філії: назва і статус, адреса з графіком, телефон, «Записатися» і «Маршрут».
@@ -80,20 +94,36 @@ export function BranchRow({
   heading: Heading = 'h3',
   book,
   schedule = 'summary',
+  photo: photoLoading,
 }: BranchRowProps) {
+  const photo = photoLoading ? branchPhoto(branch.slug) : undefined;
   return (
     <li
       data-testid={`branch-${branch.slug}`}
-      className={cn(
-        'grid gap-2 border-b border-line py-6 lg:grid-cols-12 lg:gap-6',
-        schedule === 'week' ? 'lg:items-start' : 'lg:items-center',
-      )}
+      className={cn(ROW_GRID, schedule === 'week' || photo ? 'lg:items-start' : 'lg:items-center')}
     >
-      <div className="lg:col-span-3">
+      {photo && (
+        <Image
+          src={photo.src}
+          alt={photo.alt}
+          width={photo.width}
+          height={photo.height}
+          loading={photoLoading}
+          sizes="(min-width: 1024px) 180px, 112px"
+          data-testid={`branch-photo-${branch.slug}`}
+          className="col-start-2 row-start-1 aspect-[4/3] w-28 rounded-lg object-cover lg:col-span-2 lg:col-start-1 lg:w-full"
+        />
+      )}
+      <div
+        className={cn(
+          'col-start-1 row-start-1 min-w-0',
+          photo ? 'lg:col-span-3 lg:col-start-3' : 'col-span-2 lg:col-span-3',
+        )}
+      >
         <Heading className="text-xl font-bold">{title}</Heading>
         <BranchStatus branch={branch} className="mt-2" />
       </div>
-      <div className="flex flex-col lg:col-span-3">
+      <div className="col-span-2 flex flex-col lg:col-span-3">
         <p className="flex items-start gap-2">
           <Icon icon={MapPin} className="mt-0.5 text-ink-muted" />
           <span>
@@ -109,52 +139,86 @@ export function BranchRow({
           </Disclosure>
         )}
       </div>
-      <a
-        href={phoneHref(branch.phone)}
-        className="flex min-h-12 items-center gap-2 self-start font-semibold whitespace-nowrap lg:col-span-2 lg:self-auto"
+      {/* З фото на ≥1024 телефон стоїть над кнопками в одній колонці: колонки віддано фото. */}
+      <div
+        className={cn(
+          'col-span-2 grid gap-2',
+          photo ? 'lg:col-span-4 lg:justify-items-end' : 'lg:col-span-6 lg:grid-cols-6 lg:gap-6',
+        )}
       >
-        <Icon icon={Phone} className="text-ink-muted" />
-        {formatPhone(branch.phone)}
-      </a>
-      {/* Кнопка з часом («Записатися на завтра, 08:00») може не вміститися поряд з «Маршрут»
-          на 360 px — тоді «Маршрут» переноситься на другий рядок, без горизонтальної прокрутки. */}
-      <div className="flex flex-wrap gap-2 lg:col-span-4 lg:justify-end">
-        <Button asChild variant="dark" className="grow lg:grow-0">
-          <Link href={book.href}>{book.label}</Link>
-        </Button>
-        <Button asChild variant="secondary" className="grow lg:grow-0">
-          <a href={routeUrl(branch.lat, branch.lng)} target="_blank" rel="noopener noreferrer">
-            Маршрут
-          </a>
-        </Button>
+        <a
+          href={phoneHref(branch.phone)}
+          className={cn(
+            'flex min-h-12 items-center gap-2 self-start font-semibold whitespace-nowrap',
+            !photo && 'lg:col-span-2 lg:self-auto',
+          )}
+        >
+          <Icon icon={Phone} className="text-ink-muted" />
+          {formatPhone(branch.phone)}
+        </a>
+        {/* Кнопка з часом («Записатися на завтра, 08:00») може не вміститися поряд з «Маршрут»
+            на 360 px — тоді «Маршрут» переноситься на другий рядок, без горизонтальної прокрутки. */}
+        <div className={cn('flex flex-wrap gap-2 lg:justify-end', !photo && 'lg:col-span-4')}>
+          <Button asChild variant="dark" className="grow lg:grow-0">
+            <Link href={book.href}>{book.label}</Link>
+          </Button>
+          <Button asChild variant="secondary" className="grow lg:grow-0">
+            <a href={routeUrl(branch.lat, branch.lng)} target="_blank" rel="noopener noreferrer">
+              Маршрут
+            </a>
+          </Button>
+        </div>
       </div>
     </li>
   );
 }
 
-/** Скелетон списку філій: ті самі рядки й висоти, що й BranchRow. */
-export function BranchRowsSkeleton({ count = 3 }: { count?: number }) {
+/**
+ * Скелетон списку філій: ті самі рядки й висоти, що й BranchRow.
+ * `photo` — місце під фото тих самих розмірів (/branches); без нього — як на головній.
+ */
+export function BranchRowsSkeleton({
+  count = 3,
+  photo = false,
+}: {
+  count?: number;
+  photo?: boolean;
+}) {
   return (
     <ul aria-hidden className="border-t border-ink">
       {Array.from({ length: count }, (_, i) => (
-        <li
-          key={i}
-          className="grid gap-2 border-b border-line py-6 lg:grid-cols-12 lg:items-center lg:gap-6"
-        >
-          <div className="flex flex-col gap-2 lg:col-span-3">
-            <Skeleton className="h-7 w-40" />
-            <Skeleton className="h-5 w-36" />
+        <li key={i} className={cn(ROW_GRID, photo ? 'lg:items-start' : 'lg:items-center')}>
+          {photo && (
+            <Skeleton className="col-start-2 row-start-1 aspect-[4/3] w-28 rounded-lg lg:col-span-2 lg:col-start-1 lg:w-full" />
+          )}
+          <div
+            className={cn(
+              'col-start-1 row-start-1 flex flex-col gap-2',
+              photo ? 'lg:col-span-3 lg:col-start-3' : 'col-span-2 lg:col-span-3',
+            )}
+          >
+            <Skeleton className="h-7 w-40 max-w-full" />
+            <Skeleton className="h-5 w-36 max-w-full" />
           </div>
-          <div className="flex flex-col gap-2 lg:col-span-3">
+          <div className="col-span-2 flex flex-col gap-2 lg:col-span-3">
             <Skeleton className="h-6 w-64 max-w-full" />
             <Skeleton className="h-5 w-52 max-w-full" />
           </div>
-          <div className="flex min-h-12 items-center lg:col-span-2">
-            <Skeleton className="h-6 w-36" />
-          </div>
-          <div className="flex gap-2 lg:col-span-4 lg:justify-end">
-            <Skeleton className="h-12 flex-1 rounded-md lg:w-52 lg:flex-none" />
-            <Skeleton className="h-12 flex-1 rounded-md lg:w-28 lg:flex-none" />
+          <div
+            className={cn(
+              'col-span-2 grid gap-2',
+              photo
+                ? 'lg:col-span-4 lg:justify-items-end'
+                : 'lg:col-span-6 lg:grid-cols-6 lg:gap-6',
+            )}
+          >
+            <div className={cn('flex min-h-12 items-center', !photo && 'lg:col-span-2')}>
+              <Skeleton className="h-6 w-36" />
+            </div>
+            <div className={cn('flex w-full gap-2 lg:justify-end', !photo && 'lg:col-span-4')}>
+              <Skeleton className="h-12 flex-1 rounded-md lg:w-52 lg:flex-none" />
+              <Skeleton className="h-12 flex-1 rounded-md lg:w-28 lg:flex-none" />
+            </div>
           </div>
         </li>
       ))}
