@@ -106,7 +106,7 @@ describe('M5 Адмінка: заявки (API)', () => {
         estimatedUah: 700,
         estimatedMin: 45,
         consentAt: new Date(NOW),
-        // Без createdAt — now() бази, як у заявки з сайту (M3): новіші — пізніші.
+        // Без createdAt — now() бази: новіші — пізніші. Заявка з сайту (M3) бере «зараз» сервісу (D-091).
         createdAt: s.createdAt,
       },
     });
@@ -239,6 +239,30 @@ describe('M5 Адмінка: заявки (API)', () => {
       code: 'NOT_FOUND',
       message: 'Такої заявки немає. Перевірте посилання або відкрийте список заявок.',
     });
+  });
+
+  it('AC-M5-05 заявка з сайту: «Створена» і «Створено клієнтом» в історії — той самий «зараз», що й зміни статусу', async () => {
+    const created = await http()
+      .post('/bookings')
+      .set(TEST_NOW_HEADER, NOW)
+      .send({
+        branchSlug: 'obolon',
+        serviceSlugs: ['oil-change'],
+        startsAt: THU_10,
+        customer: { name: 'Олена', phone: '067 123 45 67' },
+        car: { make: 'Toyota', model: 'Corolla' },
+        consent: true,
+      });
+    expect(created.status).toBe(201);
+    const [item] = (await list('?status=NEW')).items;
+    expect(item?.createdAt).toBe(NOW);
+    const res = await patch(`/admin/bookings/${item?.id ?? ''}/status`, { status: 'CONFIRMED' });
+    const card = adminBookingSchema.parse(res.body);
+    expect(card.createdAt).toBe(NOW);
+    expect(card.history.map((h) => [h.toStatus, h.createdAt])).toEqual([
+      ['NEW', NOW],
+      ['CONFIRMED', NOW],
+    ]);
   });
 
   it('AC-M5-05 «Підтвердити» → «Підтверджена», в історії — ім’я адміністратора і час; подія для сповіщень', async () => {
