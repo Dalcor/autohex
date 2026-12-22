@@ -26,4 +26,14 @@ describe('resolveSiteUrl', () => {
   it('D-722 без змінних — http://localhost:3000', () => {
     expect(resolveSiteUrl({}).href).toBe('http://localhost:3000/');
   });
+
+  it('D-722 production-деплой Vercel без адреси сайту падає з поясненням, а не підставляє localhost', () => {
+    expect(() => resolveSiteUrl({ VERCEL_ENV: 'production' })).toThrow(/NEXT_PUBLIC_SITE_URL/);
+    expect(
+      resolveSiteUrl({
+        VERCEL_ENV: 'production',
+        VERCEL_PROJECT_PRODUCTION_URL: 'autohex.vercel.app',
+      }).href,
+    ).toBe('https://autohex.vercel.app/');
+  });
 });

@@ -18,12 +18,16 @@ const SITE_TITLE = 'AutoHex — ремонт авто в Києві з ціно�
 const SITE_DESCRIPTION =
   'СТО AutoHex на Оболоні, Позняках і Теремках. Ціни на роботу на сайті, онлайн-запис на вільний час.';
 
-/** Прев’ю посилань у месенджерах і соцмережах — одне на всі сторінки (D-722, docs/image-prompts.md, og-default). */
+/**
+ * Прев’ю посилань у месенджерах і соцмережах — одне на всі сторінки (D-722, docs/image-prompts.md, og-default).
+ * title/description в openGraph і twitter не задаємо: Next бере їх із title/description кожної сторінки.
+ */
 const OG_IMAGE = {
-  url: '/images/og/default.webp',
+  // JPEG, а не WebP: Viber і частина WhatsApp не показують WebP у прев’ю (D-724).
+  url: '/images/og/default.jpg',
   width: 1200,
   height: 630,
-  type: 'image/webp',
+  type: 'image/jpeg',
   alt: 'Майстерня AutoHex: майстер працює під авто на підйомнику',
 };
 
@@ -36,14 +40,10 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'uk_UA',
     siteName: 'AutoHex',
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
     images: [OG_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
     images: [OG_IMAGE],
   },
 };
