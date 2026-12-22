@@ -9,7 +9,7 @@
  * Вибір варіанта — assets/images/selection.json: { "<slot>": "<файл у raw/<slot>/>" }.
  * Немає вибору → береться перший файл за іменем, і це позначається у звіті.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import {
@@ -62,7 +62,8 @@ async function writeOutput(
     last = { kb: Math.round(buffer.length / 1024), quality, buffer };
     if (last.kb <= out.maxKb) break;
   }
-  await sharp(last.buffer).toFile(target);
+  // Буфер уже закодовано з підібраною якістю — пишемо як є (sharp(...).toFile перекодував би ще раз з якістю за замовчуванням).
+  writeFileSync(target, last.buffer);
   return { kb: last.kb, quality: last.quality, overLimit: last.kb > out.maxKb };
 }
 
