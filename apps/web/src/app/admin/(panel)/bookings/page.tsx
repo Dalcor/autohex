@@ -1,19 +1,18 @@
 import type { Metadata } from 'next';
-import { Card } from '@/components/ui/card';
+import { Suspense } from 'react';
+import { BookingsPage } from '@/components/admin/bookings/bookings-page';
+import { BookingsPageSkeleton } from '@/components/admin/bookings/bookings-page-skeleton';
 
 export const metadata: Metadata = { title: 'Заявки' };
 
 /**
- * `/admin/bookings` — сюди веде вхід (AC-M4-01). Список заявок, фільтри і стани будує M5 у цьому ж файлі;
- * у M4 тут лише заголовок розділу і пояснення (D-404).
+ * `/admin/bookings` — список заявок (docs/spec.md, M5). Фільтри читаються з адреси в браузері
+ * (`useSearchParams`), тому сторінка — у Suspense зі скелетоном тієї самої структури.
  */
 export default function AdminBookingsPage() {
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-[1.75rem] leading-tight font-bold lg:text-[2.5rem]">Заявки</h1>
-      <Card className="max-w-2xl">
-        <p>Тут з’явиться список заявок з сайту: нові вгорі, з телефоном клієнта і часом візиту.</p>
-      </Card>
-    </div>
+    <Suspense fallback={<BookingsPageSkeleton />}>
+      <BookingsPage />
+    </Suspense>
   );
 }

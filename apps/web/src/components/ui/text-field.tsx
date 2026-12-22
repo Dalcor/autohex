@@ -9,6 +9,8 @@ export type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   optional?: boolean;
   /** Незмінний префікс у полі, напр. «+380». */
   prefix?: ReactNode;
+  /** Кнопка-іконка 48×48 всередині поля праворуч (напр. «Очистити пошук»). */
+  trailing?: ReactNode;
   ref?: Ref<HTMLInputElement>;
 };
 
@@ -19,6 +21,7 @@ export function TextField({
   error,
   optional,
   prefix,
+  trailing,
   id,
   className,
   ...props
@@ -42,9 +45,13 @@ export function TextField({
           id={inputId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedById(inputId, error, hint)}
-          className={inputClass(error, prefix ? 'pl-16' : undefined)}
+          className={inputClass(
+            error,
+            cn(prefix ? 'pl-16' : undefined, trailing ? 'pr-12' : undefined),
+          )}
           {...props}
         />
+        {trailing && <div className="absolute inset-y-0 right-0 flex items-center">{trailing}</div>}
       </div>
       <FieldMessage id={inputId} error={error} hint={hint} />
     </div>

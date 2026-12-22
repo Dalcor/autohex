@@ -77,7 +77,6 @@ model Service {
 }
 
 // ── M3. Онлайн-запис (docs/spec.md, M3) ──────────────────────────────────────────
-// Зв’язок `history BookingStatusChange[]` додає M5 разом з моделлю історії статусів (D-301).
 
 enum BookingStatus {
   NEW
@@ -110,6 +109,7 @@ model Booking {
   createdAt     DateTime         @default(now()) @db.Timestamptz
   updatedAt     DateTime         @updatedAt @db.Timestamptz
   services      BookingService[]
+  history       BookingStatusChange[] // M5: журнал змін статусу
 
   @@index([branchId, startsAt])
   @@index([status, createdAt])
@@ -165,6 +165,24 @@ model Session {
   createdAt DateTime @default(now()) @db.Timestamptz
 
   @@index([userId])
+}
+
+// ── M5. Адмінка: заявки (docs/spec.md, M5) ───────────────────────────────────────
+
+/// Журнал змін статусу заявки адміністратором. Створення заявки клієнтом тут не пишеться — API показує
+/// його з `Booking.createdAt` першим записом історії «Створено клієнтом» (D-501). `userId` — без зв’язку
+/// з `User`, як у спеці: історія не залежить від облікових записів.
+model BookingStatusChange {
+  id         String         @id @default(cuid())
+  bookingId  String
+  booking    Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  fromStatus BookingStatus?
+  toStatus   BookingStatus
+  userId     String?
+  note       String?
+  createdAt  DateTime       @default(now()) @db.Timestamptz
+
+  @@index([bookingId, createdAt])
 }
 
 // ── M6. Сповіщення (docs/spec.md, M6) ───────────────────────────────────────────

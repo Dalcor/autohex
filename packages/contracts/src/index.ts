@@ -11,5 +11,6 @@ export * from './auth';
 export * from './branches';
 export * from './time';
 export * from './bookings';
+export * from './admin-bookings';
 export * from './format';
 export * from './notifications';

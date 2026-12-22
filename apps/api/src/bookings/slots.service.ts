@@ -2,6 +2,10 @@ import {
   ACTIVE_BOOKING_STATUSES,
   addDays,
   bookingMessages,
+  daysBetween,
+  formatNearestSlots,
+  kyivDateKey,
+  nearestFreeSlots,
   type BranchHours,
   type SlotDay,
   type SlotsQuery,
@@ -98,5 +102,23 @@ export class SlotsService {
       capacity: branch.slotCapacity,
       taken,
     });
+  }
+
+  /**
+   * 409 «Цей час щойно зайняли / уже недоступний» з найближчими вільними часами після обраного
+   * (або найближчими взагалі) у `fields.startsAt` — для запису клієнта (M3) і перенесення в адмінці (M5).
+   */
+  async conflict(
+    branch: SlotBranch,
+    startsAt: Date,
+    now: Date,
+    message: (nearest: string) => string,
+  ): Promise<ApiException> {
+    const { today, lastDate } = bookingWindow(now);
+    const requested = kyivDateKey(startsAt);
+    const from = requested > today && requested <= lastDate ? requested : today;
+    const days = await this.days(branch, from, daysBetween(from, lastDate) + 1, now);
+    const text = message(formatNearestSlots(nearestFreeSlots(days, startsAt), requested));
+    return new ApiException('CONFLICT', text, { startsAt: text });
   }
 }

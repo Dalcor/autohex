@@ -10,6 +10,7 @@ import { Logo, LogoMark } from '@/components/ui/logo';
 import { PasswordField } from '@/components/ui/password-field';
 import { TextField } from '@/components/ui/text-field';
 import { formatUAH } from '@/lib/format';
+import { AdminDemo } from './admin-demo';
 import { AnchorTabsDemo } from './anchor-tabs-demo';
 import { ApiHealthDemo } from './api-health-demo';
 import { FormDemo } from './form-demo';
@@ -139,6 +140,10 @@ export default function DesignSystemPage() {
               <Badge tone="muted">Скасована</Badge>
             </li>
           </ul>
+        </Section>
+
+        <Section title="Адмінка: фільтри, сторінки, тост, підтвердження">
+          <AdminDemo />
         </Section>
 
         <Section title="Іконки">

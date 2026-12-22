@@ -34,9 +34,8 @@ test.describe('F-15 Неавторизований доступ до API адм�
         })
       ).status(),
     ).toBe(200);
-    // Адміністратора AdminGuard пропускає; самого списку заявок до M5 немає.
-    expect((await admin.get('/api/admin/bookings')).status()).not.toBe(401);
-    expect((await admin.get('/api/admin/bookings')).status()).not.toBe(403);
+    // Адміністратора AdminGuard пропускає до списку заявок (M5).
+    expect((await admin.get('/api/admin/bookings')).status()).toBe(200);
     await Promise.all([anon.dispose(), customer.dispose(), admin.dispose()]);
   });
 
