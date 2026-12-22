@@ -24,7 +24,6 @@ import { SlotsService, type SlotBranch } from './slots.service';
 
 /** Скільки зберігаємо відповідь за ключем ідемпотентності (docs/spec.md, M3 «Стани»). */
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
-/** Ключ ідемпотентності: UUID або інший випадковий рядок з безпечних символів. */
 /** Те, що повертає транзакція створення: готова відповідь або «слот повний». */
 type TxResult =
   | { kind: 'created'; response: CreateBookingResponse; bookingId: string; email: string | null }
