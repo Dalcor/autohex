@@ -58,8 +58,25 @@ export function WizardBar({
     sync();
     const observer = new ResizeObserver(sync);
     observer.observe(el);
+    // Браузер докручує до самого елемента з фокусом, а в рядку-чекбоксі чи радіо це прихований input угорі рядка —
+    // решта рядка (назва, ціна) лишалась під панеллю. Докручуємо весь рядок (<label>) над панеллю (D-751).
+    let frame = 0;
+    const onFocusIn = (e: FocusEvent) => {
+      const target = e.target;
+      if (!(target instanceof HTMLElement) || el.contains(target)) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const row = target.closest('label') ?? target;
+        if (row.getBoundingClientRect().bottom > el.getBoundingClientRect().top) {
+          row.scrollIntoView({ block: 'nearest' });
+        }
+      });
+    };
+    document.addEventListener('focusin', onFocusIn);
     return () => {
       observer.disconnect();
+      document.removeEventListener('focusin', onFocusIn);
+      cancelAnimationFrame(frame);
       root.style.scrollPaddingBottom = '';
     };
   }, [sticky]);

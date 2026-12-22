@@ -111,8 +111,8 @@ async function expectCompactSticky(page: Page, mobile: boolean) {
 }
 
 /**
- * На кроці з липкою панеллю фокус з клавіатури не ховається під панель повністю (WCAG 2.4.11, D-743).
- * Часткове перекриття рядка (нижній край під панеллю) повертаємо для звіту.
+ * На кроці з липкою панеллю фокус з клавіатури не ховається під панель (WCAG 2.4.11, D-743): ні повністю, ні частково —
+ * рядок з фокусом (весь <label>, з назвою й ціною) докручується над панеллю (D-751).
  */
 async function tabFocusVsBar(page: Page, presses: number): Promise<string[]> {
   const bar = page.getByTestId('wizard-bar');
@@ -120,6 +120,10 @@ async function tabFocusVsBar(page: Page, presses: number): Promise<string[]> {
   const partial: string[] = [];
   for (let i = 0; i < presses; i++) {
     await page.keyboard.press('Tab');
+    // Докрутка рядка — у наступному кадрі після focusin.
+    await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    );
     const res = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
       if (
@@ -142,6 +146,7 @@ async function tabFocusVsBar(page: Page, presses: number): Promise<string[]> {
       partial.push(`${res.name}: ${Math.round(res.bottom - barBox.y)} px під панеллю`);
   }
   expect(hidden, 'фокус повністю під липкою панеллю').toEqual([]);
+  expect(partial, 'рядок з фокусом частково під липкою панеллю').toEqual([]);
   return partial;
 }
 
