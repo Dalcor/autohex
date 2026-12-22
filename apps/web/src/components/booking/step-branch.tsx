@@ -107,11 +107,12 @@ export function StepBranch({ onNext }: StepProps) {
                         alt={photo.alt}
                         width={photo.width}
                         height={photo.height}
-                        loading="lazy"
-                        sizes="(min-width: 640px) 128px, 240px"
+                        // Картки — у першому екрані: eager. На телефоні невибрані фото display:none — не вантажаться.
+                        loading="eager"
+                        sizes="(min-width: 640px) 128px, 192px"
                         data-testid={`branch-option-photo-${b.slug}`}
                         className={cn(
-                          'ml-9 aspect-[4/3] w-60 max-w-[calc(100%-2.25rem)] rounded-md object-cover',
+                          'ml-9 aspect-[4/3] w-48 max-w-[calc(100%-2.25rem)] rounded-md object-cover',
                           'sm:ml-0 sm:block sm:w-32 sm:max-w-none sm:shrink-0 sm:self-start',
                           active ? 'block' : 'hidden',
                         )}

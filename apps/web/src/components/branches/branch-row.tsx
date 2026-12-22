@@ -78,7 +78,7 @@ type BranchRowProps = {
 };
 
 /**
- * Сітка рядка. Телефон: колонка тексту + мініатюра 112×84 праворуч від назви (D-721).
+ * Сітка рядка. Телефон: колонка тексту + мініатюра 96×72 праворуч від назви і статусу (D-721).
  * ≥1024: 12 колонок — фото 2, назва 3, адреса 3, телефон і кнопки 4.
  */
 const ROW_GRID =
@@ -109,9 +109,9 @@ export function BranchRow({
           width={photo.width}
           height={photo.height}
           loading={photoLoading}
-          sizes="(min-width: 1024px) 180px, 112px"
+          sizes="(min-width: 1024px) 180px, 96px"
           data-testid={`branch-photo-${branch.slug}`}
-          className="col-start-2 row-start-1 aspect-[4/3] w-28 rounded-lg object-cover lg:col-span-2 lg:col-start-1 lg:w-full"
+          className="col-start-2 row-start-1 aspect-[4/3] w-24 rounded-lg object-cover lg:col-span-2 lg:col-start-1 lg:w-full"
         />
       )}
       <div
@@ -150,7 +150,8 @@ export function BranchRow({
           href={phoneHref(branch.phone)}
           className={cn(
             'flex min-h-12 items-center gap-2 self-start font-semibold whitespace-nowrap',
-            !photo && 'lg:col-span-2 lg:self-auto',
+            // З фото колонки вирівняні за верхом: -12 px ставлять текст телефону на рівень назви, зона лишається 48.
+            photo ? 'lg:-mt-3' : 'lg:col-span-2 lg:self-auto',
           )}
         >
           <Icon icon={Phone} className="text-ink-muted" />
@@ -189,7 +190,7 @@ export function BranchRowsSkeleton({
       {Array.from({ length: count }, (_, i) => (
         <li key={i} className={cn(ROW_GRID, photo ? 'lg:items-start' : 'lg:items-center')}>
           {photo && (
-            <Skeleton className="col-start-2 row-start-1 aspect-[4/3] w-28 rounded-lg lg:col-span-2 lg:col-start-1 lg:w-full" />
+            <Skeleton className="col-start-2 row-start-1 aspect-[4/3] w-24 rounded-lg lg:col-span-2 lg:col-start-1 lg:w-full" />
           )}
           <div
             className={cn(
@@ -212,7 +213,7 @@ export function BranchRowsSkeleton({
                 : 'lg:col-span-6 lg:grid-cols-6 lg:gap-6',
             )}
           >
-            <div className={cn('flex min-h-12 items-center', !photo && 'lg:col-span-2')}>
+            <div className={cn('flex min-h-12 items-center', photo ? 'lg:-mt-3' : 'lg:col-span-2')}>
               <Skeleton className="h-6 w-36" />
             </div>
             <div className={cn('flex w-full gap-2 lg:justify-end', !photo && 'lg:col-span-4')}>
