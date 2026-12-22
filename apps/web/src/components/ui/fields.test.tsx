@@ -66,4 +66,11 @@ describe('QueryProvider', () => {
     expect(opts.queries?.networkMode).toBe('always');
     expect(opts.mutations?.networkMode).toBe('always');
   });
+
+  it('F-07 після відновлення мережі запит з помилкою перезапитується сам (D-090)', () => {
+    const client = makeQueryClient();
+    expect(client.getDefaultOptions().queries?.refetchOnReconnect).toBe(true);
+    // TanStack за networkMode 'always' без явного значення вимикає refetchOnReconnect — перевіряємо підсумок.
+    expect(client.defaultQueryOptions({ queryKey: ['x'] }).refetchOnReconnect).toBe(true);
+  });
 });
