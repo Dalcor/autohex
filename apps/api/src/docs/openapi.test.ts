@@ -1,4 +1,9 @@
-import { createBookingSchema, loginSchema, SESSION_COOKIE } from '@autohex/contracts';
+import {
+  apiErrorSchema,
+  createBookingSchema,
+  loginSchema,
+  SESSION_COOKIE,
+} from '@autohex/contracts';
 import type { INestApplication } from '@nestjs/common';
 import { Validator } from '@seriousme/openapi-schema-validator';
 import type { Express } from 'express';
@@ -132,6 +137,56 @@ describe('OpenAPI-документ', () => {
     expect(Object.keys(doc.paths['/auth/login']?.post?.responses ?? {}).sort()).toEqual(
       ['200', '400', '401', '403', '429'].sort(),
     );
+  });
+});
+
+describe('Коди помилок у документі', () => {
+  const STATUS: Record<string, string> = {
+    VALIDATION_ERROR: '400',
+    UNAUTHORIZED: '401',
+    FORBIDDEN: '403',
+    NOT_FOUND: '404',
+    CONFLICT: '409',
+    RATE_LIMITED: '429',
+  };
+  type ErrorResponse = { content: { 'application/json': { example: unknown } } };
+
+  it('лише 400/401/403/404/409/429, приклад — валідний ApiError з кодом свого статусу', () => {
+    for (const [path, ops] of Object.entries(doc.paths)) {
+      for (const [method, op] of Object.entries(ops)) {
+        for (const [status, response] of Object.entries(op.responses)) {
+          if (Number(status) < 400) continue;
+          const where = `${method.toUpperCase()} ${path} ${status}`;
+          expect(['400', '401', '403', '404', '409', '429'], where).toContain(status);
+          const example = apiErrorSchema.parse(
+            (response as ErrorResponse).content['application/json'].example,
+          );
+          expect(STATUS[example.code], where).toBe(status);
+        }
+      }
+    }
+  });
+
+  it('задокументовані 400 справді приходять від API у форматі ApiError', async () => {
+    const app = await makeApp({ testSupport: false, prisma: fakePrisma() });
+    try {
+      const server = app.getHttpServer();
+      const badJson = await request(server)
+        .post('/auth/logout')
+        .set('content-type', 'application/json')
+        .send('{')
+        .expect(400);
+      expect(apiErrorSchema.parse(badJson.body).code).toBe('VALIDATION_ERROR');
+      expect(doc.paths['/auth/logout']?.post?.responses).toHaveProperty('400');
+
+      const invalid = await request(server).post('/bookings').send({}).expect(400);
+      const body = apiErrorSchema.parse(invalid.body);
+      expect(Object.keys(body.fields ?? {})).toEqual(
+        expect.arrayContaining(['branchSlug', 'consent']),
+      );
+    } finally {
+      await app.close();
+    }
   });
 });
 

@@ -200,6 +200,8 @@ export function buildOpenApiDocument(options: OpenApiOptions = {}): JsonSchema {
         '',
         '**Помилки** — завжди JSON `ApiError`: `code` для програми, `message` українською для людини,',
         '`fields` — тексти помилок окремих полів (шлях через крапку, напр. `customer.phone`).',
+        'В операціях описано коди 400, 401, 403, 404, 409 і 429, які API справді повертає. Будь-який запит може',
+        'також отримати 500 `INTERNAL` (напр. недоступна база) — окремо в операціях не повторюється.',
         '',
         `**Адмінка.** Ендпоінти \`/admin/*\` і \`/auth/me\` потребують cookie \`${SESSION_COOKIE}\`, яку ставить`,
         '`POST /auth/login`. Без сесії — 401, з сесією не адміністратора — 403.',
@@ -395,7 +397,16 @@ export function buildOpenApiDocument(options: OpenApiOptions = {}): JsonSchema {
           operationId: 'logout',
           summary: 'Вихід',
           description: 'Видаляє сесію й очищає cookie. Без сесії — теж 204.',
-          responses: responses([['204', { description: 'Сесію завершено' }], errors.crossSite()]),
+          responses: responses([
+            ['204', { description: 'Сесію завершено' }],
+            // Тіло не потрібне, але JSON-парсер спільний: зламаний JSON з `content-type: application/json` → 400.
+            error('Тіло з `content-type: application/json` не є коректним JSON', {
+              code: 'VALIDATION_ERROR',
+              message: apiMessages.badJson,
+              fields: {},
+            }),
+            errors.crossSite(),
+          ]),
         },
       },
       '/auth/me': {
