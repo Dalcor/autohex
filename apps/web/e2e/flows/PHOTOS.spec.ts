@@ -71,7 +71,7 @@ test.describe('PHOTOS фото філій і прев’ю посилань', ()
       await expectPhoto(img, slug);
     }
 
-    // На телефоні мініатюра стоїть праворуч від назви і не ширша за 112 px; на ≥1024 — у своїй колонці.
+    // На телефоні мініатюра 96×72 праворуч від назви (менше, ніж 112×84, — рядок майже не росте); на ≥1024 — у своїй колонці.
     const photo = await page.getByTestId('branch-photo-obolon').boundingBox();
     const title = await page
       .getByTestId('branch-obolon')
@@ -80,7 +80,7 @@ test.describe('PHOTOS фото філій і прев’ю посилань', ()
     expect(photo && title).toBeTruthy();
     if (photo && title) {
       if (testInfo.project.name === 'mobile') {
-        expect(Math.round(photo.width)).toBe(112);
+        expect(Math.round(photo.width)).toBe(96);
         expect(photo.x).toBeGreaterThan(title.x);
       } else {
         expect(photo.x).toBeLessThan(title.x);
@@ -151,7 +151,8 @@ test.describe('PHOTOS фото філій і прев’ю посилань', ()
     for (const slug of ['obolon', 'pozniaky', 'teremky']) {
       const img = page.getByTestId(`branch-option-photo-${slug}`);
       await expect(img).toHaveAttribute('alt', ALTS[slug] ?? /./);
-      await expect(img).toHaveAttribute('loading', 'lazy');
+      // Картки в першому екрані — eager; на телефоні невибрані фото сховані й не вантажаться.
+      await expect(img).toHaveAttribute('loading', 'eager');
       if (mobile) await expect(img).toBeHidden();
       else await expectPhoto(img, slug);
     }
@@ -167,7 +168,8 @@ test.describe('PHOTOS фото філій і прев’ю посилань', ()
     if (mobile) await expect(page.getByTestId('branch-option-photo-obolon')).toBeHidden();
     await expectNoHorizontalScroll(page);
     expect(await findSmallTapTargets(page)).toEqual([]);
-    await saveScreenshot(page, testInfo, 'PHOTOS', 'booking-branch-chosen');
+    if (mobile) expect(Math.round((await chosen.boundingBox())?.width ?? 0)).toBe(192);
+    await saveScreenshot(page, testInfo, 'PHOTOS', 'booking-branch-chosen', { fullPage: false });
 
     // Клік по фото (не по тексту) теж обирає філію — уся картка є зоною вибору.
     if (!mobile) {
@@ -179,17 +181,41 @@ test.describe('PHOTOS фото філій і прев’ю посилань', ()
     }
   });
 
-  test('D-722 головна: og:image і twitter:image — абсолютна адреса default.webp 1200×630 з alt', async ({
+  test('D-721 крок «Філія» з клавіатури: Tab на радіокнопку — видимий контур картки, стрілка обирає наступну філію', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/booking');
+    await expectStep(page, 'branch', 'Філія');
+    const focusedRadio = () =>
+      page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.type === 'radio');
+    for (let i = 0; i < 30 && !(await focusedRadio()); i++) await page.keyboard.press('Tab');
+    expect(await focusedRadio()).toBe(true);
+
+    const card = page.getByTestId('branch-option-obolon');
+    await expect(page.getByRole('radio', { name: /AutoHex Оболонь/ })).toBeFocused();
+    await expect(card).toHaveCSS('outline-style', 'solid');
+    await expect(card).toHaveCSS('outline-width', '3px');
+    await saveScreenshot(page, testInfo, 'PHOTOS', 'booking-branch-keyboard', { fullPage: false });
+
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('radio', { name: /AutoHex Позняки/ })).toBeChecked();
+    await expect(page.getByRole('radio', { name: /AutoHex Позняки/ })).toBeFocused();
+    await expect(page.getByTestId('branch-option-pozniaky')).toHaveCSS('outline-style', 'solid');
+    await expect(card).not.toHaveCSS('outline-style', 'solid');
+  });
+
+  test('D-722 D-724 og:image і twitter:image — абсолютна адреса default.jpg 1200×630 з alt; заголовок і опис прев’ю — свої на кожній сторінці', async ({
     page,
     request,
   }, testInfo) => {
     await page.goto('/');
     const meta = (sel: string) => page.locator(sel).first().getAttribute('content');
     const og = await meta('meta[property="og:image"]');
-    expect(og).toMatch(/^https?:\/\/[^/]+\/images\/og\/default\.webp$/);
+    expect(og).toMatch(/^https?:\/\/[^/]+\/images\/og\/default\.jpg$/);
     expect(await meta('meta[property="og:image:width"]')).toBe('1200');
     expect(await meta('meta[property="og:image:height"]')).toBe('630');
-    expect(await meta('meta[property="og:image:type"]')).toBe('image/webp');
+    expect(await meta('meta[property="og:image:type"]')).toBe('image/jpeg');
+    expect(await meta('meta[property="og:title"]')).toBe(await page.title());
     expect(await meta('meta[property="og:image:alt"]')).toMatch(/^Майстерня AutoHex/);
     expect(await meta('meta[property="og:locale"]')).toBe('uk_UA');
     expect(await meta('meta[name="twitter:card"]')).toBe('summary_large_image');
@@ -198,13 +224,21 @@ test.describe('PHOTOS фото філій і прев’ю посилань', ()
     // Файл справді віддається сайтом (шлях з og:image на поточному сервері).
     const res = await request.get(new URL(og ?? '', 'http://x').pathname);
     expect(res.status()).toBe(200);
-    expect(res.headers()['content-type']).toContain('image/webp');
+    expect(res.headers()['content-type']).toContain('image/jpeg');
+    expect((await res.body()).length).toBeLessThanOrEqual(300 * 1024);
 
-    // Прев’ю є й на інших сторінках (метадані з app/layout.tsx).
+    // Прев’ю є й на інших сторінках, а заголовок і опис — саме цієї сторінки, не головної.
     await page.goto('/branches');
     expect(await meta('meta[property="og:image"]')).toBe(og);
+    await page.goto('/services');
+    expect(await meta('meta[property="og:image"]')).toBe(og);
+    expect(await meta('meta[property="og:title"]')).toContain('Послуги і ціни');
+    expect(await meta('meta[name="twitter:title"]')).toContain('Послуги і ціни');
+    expect(await meta('meta[property="og:description"]')).toBe(
+      await meta('meta[name="description"]'),
+    );
     if (testInfo.project.name === 'desktop') {
-      await page.goto('/images/og/default.webp');
+      await page.goto('/images/og/default.jpg');
       await saveScreenshot(page, testInfo, 'PHOTOS', 'og-default', { fullPage: false });
     }
   });
