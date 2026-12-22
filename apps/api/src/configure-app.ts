@@ -8,6 +8,8 @@ import { ApiExceptionFilter } from './common/api-exception.filter';
 import { ConfigError } from './common/config-error';
 import { sameOriginOnly } from './common/same-origin';
 import { toApiError } from './common/to-api-error';
+import { apiDocsEnabled, mountApiDocs } from './docs/api-docs';
+import { buildOpenApiDocument } from './docs/openapi';
 
 export const MISSING_WEB_ORIGIN =
   'WEB_ORIGIN не задано: у production потрібна адреса сайту, напр. https://autohex.vercel.app (docs/setup.md, D-658)';
@@ -36,6 +38,9 @@ export function configureApp(app: INestApplication, options: AppOptions): void {
   // Кількість проксі перед API (Render, Vercel), щоб req.ip був IP клієнта для rate limit (D-035).
   const hops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
   if (hops > 0) server.set('trust proxy', hops);
+
+  // Swagger UI і OpenAPI на /docs (D-701); API_DOCS=off вимикає (D-703).
+  if (apiDocsEnabled()) mountApiDocs(server, buildOpenApiDocument());
 
   const webOrigin = resolveWebOrigin();
   // Змінювальні запити з чужого сайту (CSRF) — 403 ще до розбору тіла (D-403).
