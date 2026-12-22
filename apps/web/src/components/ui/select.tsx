@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Select as RadixSelect } from 'radix-ui';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -14,8 +14,8 @@ export type SelectProps = {
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
-  /** Текст, коли нічого не обрано: «Оберіть марку». */
-  placeholder?: string;
+  /** Текст, коли нічого не обрано: «Оберіть марку» (можна різний для ширин — ReactNode). */
+  placeholder?: ReactNode;
   hint?: string;
   error?: string;
   optional?: boolean;
@@ -50,6 +50,8 @@ export function Select({
   const autoId = useId();
   const fieldId = id ?? autoId;
   const labelId = `${fieldId}-label`;
+  // Повна назва обраного — у підказці: у вузькому полі значення обрізається «…».
+  const current = options.find((o) => o.value === (props.value ?? props.defaultValue))?.label;
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
@@ -62,6 +64,7 @@ export function Select({
           aria-labelledby={labelId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedById(fieldId, error, hint)}
+          title={current}
           className={cn(
             'flex min-h-12 w-full items-center justify-between gap-2 rounded-md border-2 bg-surface px-4 text-left text-base text-ink outline-none transition-colors',
             'focus-visible:border-ink data-[placeholder]:text-ink-muted data-[state=open]:border-ink',

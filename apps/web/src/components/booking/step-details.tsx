@@ -128,7 +128,12 @@ export function StepDetails({ onNext, onBack }: StepProps) {
 
   const focusFirstError = (e: FieldErrors<BookingDetailsInput>) => {
     const first = fieldOrder(otherMake).find(([path]) => errorAt(e, path));
-    if (first) document.getElementById(first[1])?.focus();
+    const el = first && document.getElementById(first[1]);
+    if (!el) return;
+    // Фокус без браузерної прокрутки (вона ставить поле впритул до краю — під липку шапку сайту),
+    // потім поле — в центр вікна, разом з підписом над ним.
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'center' });
   };
 
   const phone = register('customer.phone', {
@@ -190,7 +195,12 @@ export function StepDetails({ onNext, onBack }: StepProps) {
             <Select
               id="car-make"
               label="Марка"
-              placeholder="Оберіть"
+              placeholder={
+                <>
+                  <span className="sm:hidden">Оберіть</span>
+                  <span className="hidden sm:inline">Оберіть марку</span>
+                </>
+              }
               options={makeOptions}
               value={otherMake ? OTHER : isKnownMake(make) ? make : ''}
               onValueChange={(v) => {
@@ -232,7 +242,7 @@ export function StepDetails({ onNext, onBack }: StepProps) {
           />
           <TextField
             id="car-year"
-            className="min-w-0"
+            className="min-w-0 self-end"
             label="Рік випуску"
             optional
             inputMode="numeric"
@@ -243,7 +253,7 @@ export function StepDetails({ onNext, onBack }: StepProps) {
           />
           <TextField
             id="car-plate"
-            className="min-w-0"
+            className="min-w-0 self-end"
             label="Держномер"
             optional
             autoCapitalize="characters"

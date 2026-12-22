@@ -25,7 +25,10 @@ function normalize(s: string): string {
   return s.toLocaleLowerCase('uk').replace(/['ʼ`]/g, '’').trim();
 }
 
-/** Рядок-чекбокс: зона натискання — весь рядок; назва, тривалість, ціна стовпцем праворуч. */
+/**
+ * Рядок-чекбокс: зона натискання — весь рядок. Від sm ціна стовпцем праворуч; на телефоні — під назвою й тривалістю,
+ * щоб довга ціна («безкоштовно», «від 1 800 ₴») не стискала назву у вузьку колонку (D-746).
+ */
 function ServiceOption({
   service,
   title,
@@ -43,7 +46,7 @@ function ServiceOption({
     <label
       data-testid={`service-option-${service.slug}`}
       className={cn(
-        'flex min-h-16 cursor-pointer items-start gap-4 border-b border-line py-4',
+        'flex min-h-16 cursor-pointer flex-wrap items-start gap-x-4 gap-y-1 border-b border-line py-4 sm:flex-nowrap',
         'has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
       )}
     >
@@ -63,7 +66,7 @@ function ServiceOption({
           {meta ?? `близько ${formatDuration(service.durationMin)}`}
         </span>
       </span>
-      <span className="shrink-0 text-right font-semibold tabular">
+      <span className="basis-full pl-10 font-semibold tabular sm:shrink-0 sm:basis-auto sm:pl-0 sm:text-right">
         {formatServicePrice(service)}
       </span>
     </label>
@@ -160,7 +163,8 @@ export function StepServices({ onNext, onBack }: StepProps) {
               />
 
               {inspection && (
-                <div className="rounded-md border-2 border-ink bg-surface px-4">
+                // Рамка картки вже обводить рядок — власна нижня лінія рядка дала б подвійну.
+                <div className="rounded-md border-2 border-ink bg-surface px-4 [&>label]:border-b-0">
                   <ServiceOption
                     service={inspection}
                     title="Не знаю, потрібна діагностика"
