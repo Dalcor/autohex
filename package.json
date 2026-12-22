@@ -37,8 +37,12 @@
   },
   "allowScripts": {
     "@prisma/engines@7.10.1": true,
+    "@scarf/scarf@1.4.0": false,
     "@swc/core@1.16.32": true,
     "esbuild@0.28.2": true,
     "prisma@7.10.1": true
+  },
+  "scarfSettings": {
+    "enabled": false
   }
 }
