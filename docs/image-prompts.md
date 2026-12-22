@@ -3,20 +3,20 @@
 Цей файл — **джерело правди** для зображень. Його читають обидва скрипти:
 
 - `scripts/generate-images.ts` генерує варіанти через Gemini API в `assets/images/raw/<slot>/`;
-- `scripts/process-images.ts` бере обраний варіант, конвертує у WebP, ріже під розміри і кладе туди, де його чекає сайт.
+- `scripts/process-images.ts` бере обраний варіант, конвертує у WebP (прев’ю og-* — у JPEG, D-724), ріже під розміри і кладе туди, де його чекає сайт.
 
 Машинно читаються лише блок ` ```prompt-prefix ` і блоки ` ```image-slot ` (JSON). Решта тексту — для людей.
 Правила зображень — `docs/design.md` (розділ 6) і скіл `.claude/skills/images`.
 
 ## Перелік місць
 
-| Слот              | Сторінка · секція                                          | Призначення                                | Генерація             | Вихідні файли (WebP)                                     | Варіантів | Коли потрібне        |
-| ----------------- | ---------------------------------------------------------- | ------------------------------------------ | --------------------- | -------------------------------------------------------- | --------- | -------------------- |
-| `hero-workshop`   | `/` · герой (десктоп ≥1024)                                | Показати реальну майстерню й роботу руками | 4:3                   | `apps/web/public/images/home/hero-workshop.webp` 960×720 | 3         | зараз (дизайн-проба) |
-| `branch-obolon`   | `/branches` · рядок філії; крок «Філія» в записі           | Клієнт упізнає місце, коли під’їде         | 4:3                   | `apps/web/public/images/branches/obolon.webp` 640×480    | 3         | M2                   |
-| `branch-pozniaky` | те саме                                                    | те саме                                    | 4:3                   | `apps/web/public/images/branches/pozniaky.webp` 640×480  | 3         | M2                   |
-| `branch-teremky`  | те саме                                                    | те саме                                    | 4:3                   | `apps/web/public/images/branches/teremky.webp` 640×480   | 3         | M2                   |
-| `og-default`      | усі сторінки · прев’ю посилання в месенджерах і соцмережах | Впізнаване прев’ю без тексту на картинці   | 16:9 → обрізка 1.91:1 | `apps/web/public/images/og/default.webp` 1200×630        | 3         | M0                   |
+| Слот              | Сторінка · секція                                          | Призначення                                | Генерація             | Вихідні файли (WebP; og — JPEG)                                | Варіантів | Коли потрібне        |
+| ----------------- | ---------------------------------------------------------- | ------------------------------------------ | --------------------- | -------------------------------------------------------------- | --------- | -------------------- |
+| `hero-workshop`   | `/` · герой (десктоп ≥1024)                                | Показати реальну майстерню й роботу руками | 4:3                   | `apps/web/public/images/home/hero-workshop.webp` 960×720       | 3         | зараз (дизайн-проба) |
+| `branch-obolon`   | `/branches` · рядок філії; крок «Філія» в записі           | Клієнт упізнає місце, коли під’їде         | 4:3                   | `apps/web/public/images/branches/obolon.webp` 640×480          | 3         | M2                   |
+| `branch-pozniaky` | те саме                                                    | те саме                                    | 4:3                   | `apps/web/public/images/branches/pozniaky.webp` 640×480        | 3         | M2                   |
+| `branch-teremky`  | те саме                                                    | те саме                                    | 4:3                   | `apps/web/public/images/branches/teremky.webp` 640×480         | 3         | M2                   |
+| `og-default`      | усі сторінки · прев’ю посилання в месенджерах і соцмережах | Впізнаване прев’ю без тексту на картинці   | 16:9 → обрізка 1.91:1 | `apps/web/public/images/og/default.jpg` 1200×630 (JPEG, D-724) | 3         | M0                   |
 
 Логотип, іконки й ілюстрації сюди не входять: логотип — SVG-компонент, іконки — `lucide-react`, SVG-ілюстрації заборонені.
 
@@ -113,7 +113,7 @@ Strictly no text, letters, numbers, signs, posters, licence plates, logos or wat
   "aspectRatio": "16:9",
   "variants": 3,
   "alt": "Майстерня AutoHex: авто на підйомнику",
-  "outputs": [{ "path": "apps/web/public/images/og/default.webp", "width": 1200, "height": 630, "maxKb": 200 }],
+  "outputs": [{ "path": "apps/web/public/images/og/default.jpg", "width": 1200, "height": 630, "maxKb": 300 }],
   "scene": "Wide, calm view along a clean workshop aisle with two cars raised on lifts, one mechanic working under the nearer car on the right, the left half of the frame quieter (wall with neatly hung tools in soft focus). Subject kept away from the top and bottom edges so a 1.91:1 crop works."
 }
 ```

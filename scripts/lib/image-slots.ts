@@ -41,8 +41,12 @@ function assertSlot(value: unknown, index: number): ImageSlot {
   if (!Array.isArray(v.outputs) || v.outputs.length === 0)
     throw new Error(`${where}: потрібен хоча б один outputs`);
   for (const o of v.outputs) {
-    if (!o.path?.endsWith('.webp'))
-      throw new Error(`${where}: вихідний файл має бути .webp (${o.path})`);
+    // Виняток (D-724): прев’ю посилань (слоти og-*) — JPEG, бо Viber і частина WhatsApp не показують WebP у прев’ю.
+    const jpegAllowed = v.slot.startsWith('og-') && o.path?.endsWith('.jpg');
+    if (!o.path?.endsWith('.webp') && !jpegAllowed)
+      throw new Error(
+        `${where}: вихідний файл має бути .webp; .jpg — лише для прев’ю og-* (${o.path})`,
+      );
     if (!(o.width > 0 && o.height > 0 && o.maxKb > 0))
       throw new Error(`${where}: width, height, maxKb мають бути > 0`);
   }
