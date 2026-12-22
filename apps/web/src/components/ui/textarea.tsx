@@ -55,7 +55,9 @@ export function Textarea({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedById(fieldId, error, hint)}
         className={cn(
-          'min-h-32 w-full resize-y rounded-md border-2 bg-surface px-4 py-2 text-base text-ink outline-none transition-colors',
+          // Мінімальна висота — за `rows`: 4 рядки ≈ 128 px, 3 (коментар у майстрі на телефоні) ≈ 96 px.
+          rows >= 4 ? 'min-h-32' : 'min-h-24',
+          'w-full resize-y rounded-md border-2 bg-surface px-4 py-2 text-base text-ink outline-none transition-colors',
           'placeholder:text-ink-muted focus:border-ink',
           error ? 'border-danger' : 'border-line-strong',
         )}

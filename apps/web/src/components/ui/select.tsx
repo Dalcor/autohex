@@ -69,7 +69,10 @@ export function Select({
             error ? 'border-danger' : 'border-line-strong',
           )}
         >
-          <RadixSelect.Value placeholder={placeholder} />
+          {/* Довга назва у вузькому полі (марка в пів рядка на 360 px) обрізається «…», а не ламає рядок. */}
+          <span className="min-w-0 truncate">
+            <RadixSelect.Value placeholder={placeholder} />
+          </span>
           <RadixSelect.Icon>
             <ChevronDown aria-hidden className="size-5 shrink-0 text-ink-muted" />
           </RadixSelect.Icon>
