@@ -33,6 +33,8 @@ import {
   type LoginInput,
 } from '@autohex/contracts';
 import { z } from 'zod';
+import { SESSION_TTL_MS } from '../auth/session-cookie';
+import { zodIssuesToFields } from '../common/zod-validation.pipe';
 
 /**
  * Специфікація OpenAPI 3.1 для API AutoHex (D-700). Схеми тіл і відповідей — не вручну, а з Zod-схем
@@ -118,9 +120,24 @@ function error(description: string, example: ApiError): [string, JsonSchema] {
   ];
 }
 
+/** Поля помилки, які `ZodValidationPipe` поверне на `invalid`. Валідний приклад — помилка розробника. */
+function invalidFields(schema: z.ZodType, invalid: unknown): Record<string, string> {
+  const result = schema.safeParse(invalid);
+  if (result.success) throw new Error('OpenAPI: приклад помилки 400 проходить валідацію');
+  return zodIssuesToFields(result.error.issues);
+}
+
 const errors = {
-  validation: (description: string, fields: Record<string, string>) =>
-    error(description, { code: 'VALIDATION_ERROR', message: apiMessages.validation, fields }),
+  /**
+   * Приклад 400 — не вигаданий текст, а те, що API справді відповість: `invalid` проганяється тією ж
+   * Zod-схемою і тим самим `zodIssuesToFields`, що й у `ZodValidationPipe`.
+   */
+  validation: (description: string, schema: z.ZodType, invalid: unknown) =>
+    error(description, {
+      code: 'VALIDATION_ERROR',
+      message: apiMessages.validation,
+      fields: invalidFields(schema, invalid),
+    }),
   unauthorized: (description = 'Немає сесії адміністратора або вона прострочена.') =>
     error(description, { code: 'UNAUTHORIZED', message: apiMessages.unauthorized }),
   forbidden: (description = 'Сесія є, але роль не ADMIN.') =>
@@ -279,8 +296,8 @@ export function buildOpenApiDocument(options: OpenApiOptions = {}): JsonSchema {
           ],
           responses: responses([
             ['200', json('Дні зі слотами', ref('SlotsResponse'))],
-            errors.validation('Невірна дата чи кількість днів', {
-              from: 'Дата у форматі РРРР-ММ-ДД',
+            errors.validation('Невірна дата чи кількість днів', slotsQuerySchema, {
+              from: '2027-02-30',
             }),
             errors.notFound('Такої філії немає', bookingMessages.branchNotFound),
           ]),
@@ -314,7 +331,12 @@ export function buildOpenApiDocument(options: OpenApiOptions = {}): JsonSchema {
             ['201', json('Заявку створено', ref('CreateBookingResponse'))],
             errors.validation(
               'Невірні поля форми, послуги вже немає в прайсі або невалідний ключ повтору',
-              { 'customer.phone': bookingMessages.phone, consent: bookingMessages.consent },
+              createBookingSchema,
+              {
+                ...createBookingExample,
+                customer: { ...createBookingExample.customer, phone: '12345' },
+                consent: false,
+              },
             ),
             errors.crossSite(),
             errors.notFound('Такої філії немає', bookingMessages.branchNotFound),
@@ -373,14 +395,15 @@ export function buildOpenApiDocument(options: OpenApiOptions = {}): JsonSchema {
                 ...json('Вхід виконано', ref('AuthResponse')),
                 headers: {
                   'Set-Cookie': {
-                    description: `\`${SESSION_COOKIE}=<токен>; Path=/; HttpOnly; SameSite=Lax\``,
+                    description: `\`${SESSION_COOKIE}=<токен>; Max-Age=${SESSION_TTL_MS / 1000}; Path=/; HttpOnly; SameSite=Lax\`; у production ще й \`Secure\`. Max-Age оновлюється, поки адміністратор працює.`,
                     schema: { type: 'string' },
                   },
                 },
               },
             ],
-            errors.validation('Порожній чи невірний email або пароль', {
-              email: authMessages.emailFormat,
+            errors.validation('Порожній чи невірний email або пароль', loginSchema, {
+              email: 'admin',
+              password: 'пароль',
             }),
             error('Невірний email або пароль (однаковий текст для обох випадків)', {
               code: 'UNAUTHORIZED',
@@ -440,7 +463,10 @@ export function buildOpenApiDocument(options: OpenApiOptions = {}): JsonSchema {
           }),
           responses: responses([
             ['200', json('Сторінка заявок', ref('AdminBookingList'))],
-            errors.validation('Невірний фільтр', { dateTo: adminBookingMessages.dateRange }),
+            errors.validation('Невірний фільтр', adminBookingsQuerySchema, {
+              dateFrom: '2027-01-14',
+              dateTo: '2027-01-10',
+            }),
             errors.unauthorized(),
             errors.forbidden(),
           ]),
@@ -472,9 +498,7 @@ export function buildOpenApiDocument(options: OpenApiOptions = {}): JsonSchema {
           }),
           responses: responses([
             ['200', json('Оновлена заявка', ref('AdminBooking'))],
-            errors.validation('Немає змін або нотатка задовга', {
-              _form: adminBookingMessages.nothingToUpdate,
-            }),
+            errors.validation('Немає змін або нотатка задовга', updateAdminBookingSchema, {}),
             errors.unauthorized(),
             errors.adminWriteForbidden(),
             errors.notFound('Такої заявки немає', adminBookingMessages.notFound),
@@ -499,8 +523,8 @@ export function buildOpenApiDocument(options: OpenApiOptions = {}): JsonSchema {
           requestBody: body(ref('ChangeBookingStatusRequest'), { status: 'CONFIRMED' }),
           responses: responses([
             ['200', json('Заявка з новим статусом', ref('AdminBooking'))],
-            errors.validation('Невідомий статус або задовга причина', {
-              status: 'Невідомий статус',
+            errors.validation('Невідомий статус або задовга причина', changeBookingStatusSchema, {
+              status: 'ARCHIVED',
             }),
             errors.unauthorized(),
             errors.adminWriteForbidden(),

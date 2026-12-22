@@ -37,24 +37,29 @@ const ASSETS: Record<string, string> = {
 /**
  * Усі посилання відносні (`docs/…` від сторінки `/docs`), тож сторінка однаково працює напряму з API
  * (`/docs`) і через сайт (`/api/docs`), не знаючи префікса проксі (D-702).
+ * `?v=<версія swagger-ui-dist>` у посиланнях на статику: її кешують на добу, тож після оновлення пакета браузер
+ * одразу бере новий бандл, а не старий разом з новим `init.js` (той — `no-cache`).
  */
-const HTML = `<!doctype html>
+function docsHtml(version: string): string {
+  const v = `?v=${encodeURIComponent(version)}`;
+  return `<!doctype html>
 <html lang="uk">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>AutoHex API — документація</title>
-<link rel="icon" type="image/png" href="docs/favicon-32x32.png">
-<link rel="stylesheet" href="docs/swagger-ui.css">
+<link rel="icon" type="image/png" href="docs/favicon-32x32.png${v}">
+<link rel="stylesheet" href="docs/swagger-ui.css${v}">
 </head>
 <body>
 <div id="swagger-ui"></div>
-<script src="docs/swagger-ui-bundle.js"></script>
+<script src="docs/swagger-ui-bundle.js${v}"></script>
 <script src="docs/init.js"></script>
 </body>
 </html>
 `;
+}
 
 /** Ініціалізація окремим файлом, а не inline: CSP без 'unsafe-inline' для скриптів. */
 const INIT_JS = `window.ui = SwaggerUIBundle({
@@ -77,9 +82,12 @@ function securityHeaders(res: Response): void {
   });
 }
 
-function swaggerUiDir(): string {
+/** Каталог і версія встановленого `swagger-ui-dist`. */
+function swaggerUi(): { dir: string; version: string } {
   const require = createRequire(__filename);
-  return dirname(require.resolve('swagger-ui-dist/package.json'));
+  const pkg = require.resolve('swagger-ui-dist/package.json');
+  const { version } = require(pkg) as { version: string };
+  return { dir: dirname(pkg), version };
 }
 
 /**
@@ -87,7 +95,8 @@ function swaggerUiDir(): string {
  * до маршрутів Nest: лише GET і лише ці шляхи, тож ні `/__test__/*`, ні інші маршрути вони не перехоплюють.
  */
 export function mountApiDocs(server: Express, document: object): void {
-  const dir = swaggerUiDir();
+  const { dir, version } = swaggerUi();
+  const html = docsHtml(version);
   const json = JSON.stringify(document);
 
   server.get(DOCS_PATH, (req: Request, res: Response) => {
@@ -98,7 +107,7 @@ export function mountApiDocs(server: Express, document: object): void {
       res.redirect(301, '../docs');
       return;
     }
-    res.set('cache-control', 'no-cache').type('html').send(HTML);
+    res.set('cache-control', 'no-cache').type('html').send(html);
   });
 
   server.get(OPENAPI_JSON_PATH, (_req: Request, res: Response) => {

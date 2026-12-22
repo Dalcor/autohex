@@ -7,6 +7,7 @@ import {
 import type { INestApplication } from '@nestjs/common';
 import { Validator } from '@seriousme/openapi-schema-validator';
 import type { Express } from 'express';
+import { createRequire } from 'node:module';
 import request from 'supertest';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { makeApp } from '../../test/make-app';
@@ -38,25 +39,29 @@ const fakePrisma = () => ({
   $disconnect: vi.fn(),
 });
 
+type RouteLayer = { name: string; method?: string };
+type RouterLayer = { route?: { path: string; stack: RouteLayer[] } };
+
 /**
- * Усі маршрути express після init Nest: «GET /branches/{slug}». Middleware на шлях (AdminAuthMiddleware
- * на `/admin/*`) Nest реєструє для кожного HTTP-методу — такі шляхи (понад 5 методів) пропускаємо.
+ * Маршрути контролерів Nest після init: «GET /branches/{slug}». Беремо лише обробники, які Nest називає
+ * `<Контролер>.<метод>`; шари middleware на шлях (AdminAuthMiddleware на `/admin/*` Nest вішає на кожен
+ * HTTP-метод з обробником `handler`) і анонімні GET документації — не маршрути API. Тож новий `@Get()` на
+ * `@Controller('admin')` чи `@All()` потрапить у список, навіть якщо його шлях збігається з middleware.
  */
 function routesOf(app: INestApplication): string[] {
   const server = app.getHttpAdapter().getInstance() as Express & {
-    router: { stack: { route?: { path: string; methods: Record<string, boolean> } }[] };
+    router: { stack: RouterLayer[] };
   };
-  const byPath = new Map<string, Set<string>>();
+  const routes = new Set<string>();
   for (const { route } of server.router.stack) {
     if (!route) continue;
     const path = route.path.replace(/:(\w+)/g, '{$1}');
-    const methods = byPath.get(path) ?? new Set<string>();
-    for (const m of Object.keys(route.methods)) if (m !== '_all') methods.add(m.toUpperCase());
-    byPath.set(path, methods);
+    for (const layer of route.stack) {
+      if (!/^\w+Controller\.\w+$/.test(layer.name) || !layer.method) continue;
+      routes.add(`${layer.method.toUpperCase()} ${path}`);
+    }
   }
-  return [...byPath].flatMap(([path, methods]) =>
-    methods.size > 5 ? [] : [...methods].map((m) => `${m} ${path}`),
-  );
+  return [...routes];
 }
 
 describe('OpenAPI-документ', () => {
@@ -228,7 +233,12 @@ describe('Swagger UI на /docs', () => {
     const page = await request(server).get('/docs').expect(200);
     expect(page.headers['content-type']).toContain('text/html');
     expect(page.headers['content-security-policy']).toBe(DOCS_CSP);
-    expect(page.text).toContain('docs/swagger-ui-bundle.js');
+    // Версія пакета в адресі статики: оновлення swagger-ui-dist скидає добовий кеш (D-711).
+    const { version } = createRequire(__filename)('swagger-ui-dist/package.json') as {
+      version: string;
+    };
+    expect(page.text).toContain(`docs/swagger-ui-bundle.js?v=${version}`);
+    expect(page.text).toContain(`docs/swagger-ui.css?v=${version}`);
     expect(page.text).not.toMatch(/<script>(?!<)/);
 
     const json = await request(server).get('/docs/openapi.json').expect(200);
