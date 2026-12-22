@@ -64,6 +64,12 @@ export function WizardBar({
     };
   }, [sticky]);
 
+  // Нелипка панель: помилка над кнопкою зсуває кнопку вниз — прокручуємо, щоб і текст, і кнопка були у вікні.
+  useEffect(() => {
+    if (sticky || !error) return;
+    bar.current?.scrollIntoView({ block: 'nearest' });
+  }, [sticky, error]);
+
   // На телефоні липка панель компактна (md-кнопки 48 px), на lg і в нелипкому варіанті — кнопки 56 px.
   const size = sticky ? 'md' : 'lg';
   const grow = sticky ? 'lg:min-h-14 lg:text-lg' : undefined;
