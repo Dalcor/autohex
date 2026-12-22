@@ -48,3 +48,24 @@
 - Фото в секції «Філії» на головній — місце фото в image-prompts.md лише `/branches` і крок «Філія».
 - Окремі OG-картинки для сторінок і JPEG-копія OG — не потрібні зараз (D-722, як скасувати).
 - alt у слотах `docs/image-prompts.md` не змінено: це задум для генерації; alt у коді описує фактичні фото (D-723).
+
+## Коло 2
+
+Злито `autohex-step1` (конфлікт у decisions.md: D-700…D-712, D-720…D-724, D-760 — без дублів, один прогін prettier); після мержу — `npm install` (нова залежність SWAGGER).
+
+| Зауваження | Що зроблено                                                                                                                                                                                           | Перевірка                                               |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| R1         | `openGraph`/`twitter` у layout без title/description — Next бере їх зі сторінки (`og:title` /services = «Послуги і ціни · AutoHex»)                                                                   | `PHOTOS.spec.ts:207`                                    |
+| R2         | фото кроку «Філія» `eager`                                                                                                                                                                            | `PHOTOS.spec.ts:143`                                    |
+| R4         | `og/default.jpg` 1200×630, 102 КБ, з `og-default-owner.jpg` через `images:process`; WebP прибрано; скрипт і валідація слотів дозволяють `.jpg` лише для `og-*`; D-724, design.md §6, image-prompts.md | `PHOTOS.spec.ts:207`, `scripts/lib/image-slots.test.ts` |
+| R5         | `VERCEL_ENV=production` без адреси — `resolveSiteUrl` кидає помилку, `next.config.ts` її викликає → падає збірка                                                                                      | `site-url.test.ts:30`                                   |
+| R6         | setup.md: статичні сторінки — під час збірки, динамічні — у рантаймі, після зміни _Redeploy_                                                                                                          | —                                                       |
+| R7         | Tab на радіо → контур 3 px на картці, ArrowDown обирає й фокусує наступну                                                                                                                             | `PHOTOS.spec.ts:184`                                    |
+| R8         | D-724 тепер існує (OG у JPEG) — посилання «D-720…D-724» коректне                                                                                                                                      | —                                                       |
+| R9         | D-721: «eager без priority» — явний виняток зі скілу images п. 2 з причиною                                                                                                                           | —                                                       |
+| Дизайн 1   | мініатюра /branches на телефоні 96×72 (+скелетон), рядок росте на ~16 px; D-721 виправлено                                                                                                            | `PHOTOS.spec.ts:60`, `:102`                             |
+| Дизайн 2   | фото обраної картки на телефоні 192×144; `booking-branch-chosen` знято в межах вікна                                                                                                                  | `PHOTOS.spec.ts:143`                                    |
+| Дизайн 3   | телефон на /branches ≥1024 `lg:-mt-3` (зона 48 лишається), так само в скелетоні                                                                                                                       | скріншот `PHOTOS/branches-desktop.png`                  |
+
+Перевірки: `npm run check` зелений (web 106 тестів), `npm run build` зелений, повний `npm run e2e` — 474 passed, 14 skipped, 0 failed.
+Нові скріншоти: `docs/screenshots/PHOTOS/booking-branch-keyboard-{mobile,desktop}.png`; решта PHOTOS і M2/M3 (рядки /branches, крок «Філія») оновлені.
